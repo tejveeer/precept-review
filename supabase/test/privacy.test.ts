@@ -117,6 +117,7 @@ describe("someone signed out", () => {
       "public.save_day('2020-01-01', '[]')",
       "public.change_precepts('[]')",
       "public.reorder_precepts('{}')",
+      "public.time_zones()",
       "private.begin_save()",
     ])
       expect((await errorFrom(as(null, (q) => q(`select ${call}`)))).code, call).toBe(DENIED);
@@ -162,5 +163,46 @@ describe("deleting an account", () => {
     for (const table of TABLES)
       expect(await owner(`select 1 from public.${table} where user_id = $1`, [gone])).toEqual([]);
     expect(await everything()).toEqual(before);
+  });
+});
+
+describe("signing in with Google", () => {
+  it("keeps the email but never the name or photo", async () => {
+    const google = {
+      sub: "123",
+      email: "ana@example.test",
+      email_verified: true,
+      name: "Ana Example",
+      full_name: "Ana Example",
+      avatar_url: "https://example.test/ana.jpg",
+      picture: "https://example.test/ana.jpg",
+    };
+    const kept = { sub: "123", email: "ana@example.test", email_verified: true };
+    const user = await createUser();
+    await owner("update auth.users set raw_user_meta_data = $2 where id = $1", [user, google]);
+    await owner(
+      "insert into auth.identities (provider_id, user_id, identity_data, provider) values ('123', $1, $2, 'google')",
+      [user, google],
+    );
+    expect(
+      await owner(
+        `select u.raw_user_meta_data as "user", i.identity_data as identity
+         from auth.users u join auth.identities i on i.user_id = u.id where u.id = $1`,
+        [user],
+      ),
+    ).toEqual([{ user: kept, identity: kept }]);
+    await owner("delete from auth.users where id = $1", [user]);
+  });
+});
+
+describe("the time zone list", () => {
+  it("offers only zones a profile accepts", async () => {
+    const zones = await as(ben, (q) => q<{ zone: string }>("select public.time_zones() as zone"));
+    const names = zones.map((z) => z.zone);
+    expect(names).toContain("America/Toronto");
+    expect(names).toContain("UTC");
+    // The API returns at most 1,000 rows.
+    expect(names.length).toBeLessThan(1000);
+    expect(names.some((n) => n.startsWith("posix/"))).toBe(false);
   });
 });

@@ -6,3 +6,6 @@ dist/
 !.env.example
 .DS_Store
 coverage/
+expo-env.d.ts
+test-results/
+playwright-report/

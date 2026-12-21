@@ -1,0 +1,20 @@
+/** A problem worth showing as is. Anything else gets a general message. */
+export class AppError extends Error {}
+
+const MESSAGES: Record<string, string> = {
+  stale: "Something changed on another device. The latest version is shown now, so try again.",
+  title_taken: "You already have a precept with that title.",
+  invalid_timezone: "That time zone isn’t available. Choose another one.",
+};
+
+export function explain(error: unknown): string {
+  if (error instanceof AppError) return error.message;
+  const { message = "", code = "" } = (error ?? {}) as { message?: string; code?: string };
+  const known = MESSAGES[message];
+  if (known) return known;
+  if (/fetch|network/i.test(message))
+    return "Couldn’t connect. Check your internet connection and try again.";
+  if (code === "PGRST301" || code === "PGRST303")
+    return "Your sign-in has expired. Sign out, then sign in again.";
+  return "Something went wrong. Try again.";
+}

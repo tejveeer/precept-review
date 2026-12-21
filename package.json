@@ -13,11 +13,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "test:db": "pnpm --filter @precept-review/database test:db"
+    "test:db": "pnpm --filter @precept-review/database test:db",
+    "test:e2e": "pnpm --filter @precept-review/app build:web && pnpm --filter @precept-review/app test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "^3.10.3",
     "supabase": "^3.7.0",
     "typescript": "~6.0.3",

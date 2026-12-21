@@ -1,0 +1,40 @@
+import { useLocalSearchParams } from "expo-router";
+import { explain } from "../data/errors";
+import { signInWithGoogle } from "../data/session";
+import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
+import { Screen } from "../ui/screen";
+
+/** Why the user was sent back here. Never shows text taken from the address itself. */
+const REASONS: Record<string, string> = {
+  cancelled: "Sign-in was cancelled.",
+  failed: "Google sign-in didn’t work. Try again.",
+};
+
+export default function SignIn() {
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const { busy, problem, run } = useTask(explain);
+  return (
+    <Screen>
+      <Stack gap={24}>
+        <Stack gap={8}>
+          <Text variant="title">Precept review</Text>
+          <Text>
+            A daily review for the rules you set yourself. Free, with no ads, streaks or scores.
+          </Text>
+        </Stack>
+        <Problem message={problem ?? (reason ? (REASONS[reason] ?? null) : null)} />
+        <Button
+          kind="primary"
+          label={busy ? "Opening Google…" : "Continue with Google"}
+          disabled={busy}
+          onPress={() => {
+            run(signInWithGoogle);
+          }}
+        />
+        <Text variant="small" muted>
+          Your email address is kept to identify your account. Your name and photo are not.
+        </Text>
+      </Stack>
+    </Screen>
+  );
+}
