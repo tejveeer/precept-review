@@ -6,6 +6,7 @@ import {
 } from "@expo-google-fonts/instrument-sans";
 import { Stack as Routes } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccountProvider, needsFirstRun, useAccountState } from "../data/account";
 import { explain } from "../data/errors";
@@ -20,12 +21,14 @@ export default function RootLayout() {
     InstrumentSans_600SemiBold,
   });
   return (
-    <SafeAreaProvider>
-      <StatusBar style="auto" />
-      <SessionProvider>
-        <AccountProvider>{loaded || failed ? <Navigation /> : <Loading />}</AccountProvider>
-      </SessionProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider>
+        <StatusBar style="auto" />
+        <SessionProvider>
+          <AccountProvider>{loaded || failed ? <Navigation /> : <Loading />}</AccountProvider>
+        </SessionProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

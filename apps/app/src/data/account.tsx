@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AppState } from "react-native";
 import * as api from "./api";
 import { explain } from "./errors";
 import { useSession } from "./session";
@@ -24,6 +25,7 @@ interface AccountContextValue {
   reload: () => Promise<void>;
   setTimeZone: (timeZone: string) => Promise<void>;
   changePrecepts: (operations: readonly PreceptOperation[]) => Promise<void>;
+  reorderPrecepts: (preceptIds: readonly string[]) => Promise<void>;
 }
 
 /** True until a precept exists, so someone who left part-way through comes back to it. */
@@ -61,6 +63,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [userId, reload]);
 
+  // Coming back to the app picks up changes from other devices, and a new day.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") void reload();
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [reload]);
+
   const value = useMemo((): AccountContextValue => {
     let state: State = { status: "loading" };
     if (userId === null) state = { status: "signed_out" };
@@ -79,6 +91,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           await api.changePrecepts(operations, state.account.versions);
         } finally {
           // Also after a refusal, so the user sees what it conflicted with.
+          await reload();
+        }
+      },
+      reorderPrecepts: async (preceptIds) => {
+        try {
+          await api.reorderPrecepts(preceptIds);
+        } finally {
           await reload();
         }
       },

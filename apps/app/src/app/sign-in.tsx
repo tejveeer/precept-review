@@ -18,9 +18,7 @@ export default function SignIn() {
       <Stack gap={24}>
         <Stack gap={8}>
           <Text variant="title">Precept review</Text>
-          <Text>
-            A daily review for the rules you set yourself. Free, with no ads, streaks or scores.
-          </Text>
+          <Text>A daily review of the five precepts. Free, with no ads, streaks or scores.</Text>
         </Stack>
         <Problem message={problem ?? (reason ? (REASONS[reason] ?? null) : null)} />
         <Button

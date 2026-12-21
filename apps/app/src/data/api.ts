@@ -1,5 +1,7 @@
 import {
   changePreceptsOperations,
+  type Assessment,
+  type PlainDate,
   type PreceptOperation,
   type PreceptVersion,
 } from "@precept-review/core";
@@ -72,6 +74,36 @@ export async function changePrecepts(
     operations: changePreceptsOperations(operations, versions),
   });
   if (error) throw error;
+}
+
+export async function reorderPrecepts(preceptIds: readonly string[]): Promise<void> {
+  const { error } = await supabase.rpc("reorder_precepts", { precept_ids: preceptIds });
+  if (error) throw error;
+}
+
+interface AssessmentRow {
+  version_id: string;
+  date: string;
+  status: Assessment["status"];
+  observation: string | null;
+}
+
+/** Every assessment on or after a date. */
+export async function loadAssessmentsFrom(date: PlainDate): Promise<Assessment[]> {
+  const rows: AssessmentRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("assessments")
+      .select("version_id, date, status, observation")
+      .gte("date", date)
+      .order("id")
+      .range(rows.length, rows.length + PAGE - 1)
+      .overrideTypes<AssessmentRow[], { merge: false }>();
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows.map(({ version_id, ...rest }) => ({ versionId: version_id, ...rest }));
 }
 
 export async function loadTimeZones(): Promise<string[]> {

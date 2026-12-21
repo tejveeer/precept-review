@@ -20,56 +20,53 @@ test("a cancelled or broken sign-in is explained, without repeating the address"
   await expectAccessible(page);
 });
 
-test("first run: sign in, learn the statuses, create a precept", async ({ page }) => {
+const FIVE = ["Not killing", "Not stealing", "No sexual misconduct", "Not lying", "No intoxicants"];
+
+test("first run: learn the statuses and start with the five precepts", async ({ page }) => {
   await signIn(page, await createUser());
   await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
   for (const status of ["Stable", "Fragile", "Breached"])
     await expect(page.getByText(status, { exact: true })).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Create your first precept" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "The five precepts" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Save precept" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter a title.");
-
-  await page.getByLabel("Title").fill("Reading");
-  await page.getByLabel("Boundary (optional)").fill("10 pages before bed");
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Search time zones").fill("new york");
   await page.getByRole("button", { name: "America/New York" }).click();
-  await page.getByRole("button", { name: "Save precept" }).click();
+  await page.getByRole("button", { name: "Start with these" }).click();
 
   await expect(page.getByRole("heading", { name: "Precepts in effect" })).toBeVisible();
-  await expect(page.getByText("Reading")).toBeVisible();
-  await expect(page.getByText("10 pages before bed")).toBeVisible();
-  await expectAccessible(page);
-
   await page.reload();
-  await expect(page.getByText("Reading")).toBeVisible();
+  await expect(page.getByRole("group")).toHaveCount(5);
+  const shown = await page
+    .getByRole("group")
+    .evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")));
+  expect(shown).toEqual(FIVE);
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByText("America/New York")).toBeVisible();
 });
 
-test("the first run resumes if left before a precept is saved", async ({ page }) => {
+test("the first run resumes if left before it is finished", async ({ page }) => {
   await signIn(page, await createUser());
-  await page.getByRole("button", { name: "Create your first precept" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
   await page.goto("/precepts");
   await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
 });
 
-test("losing the connection while saving keeps what was typed", async ({ page }) => {
+test("losing the connection during the first run can be retried", async ({ page }) => {
   await signIn(page, await createUser());
-  await page.getByRole("button", { name: "Create your first precept" }).click();
-  await page.getByLabel("Title").fill("Reading");
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.route("**/rest/v1/**", (route) => route.abort());
-  await page.getByRole("button", { name: "Save precept" }).click();
+  await page.getByRole("button", { name: "Start with these" }).click();
   await expect(page.getByRole("alert")).toContainText("Couldn’t connect");
-  await expect(page.getByLabel("Title")).toHaveValue("Reading");
   await page.unroute("**/rest/v1/**");
-  await page.getByRole("button", { name: "Save precept" }).click();
-  await expect(page.getByRole("heading", { name: "Precepts in effect" })).toBeVisible();
+  await page.getByRole("button", { name: "Start with these" }).click();
+  await expect(page.getByRole("group")).toHaveCount(5);
 });
 
 test("a failed load can be retried", async ({ page }) => {

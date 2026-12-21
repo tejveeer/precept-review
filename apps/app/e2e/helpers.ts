@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { todayIn } from "@precept-review/core";
 import { expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
@@ -38,14 +39,43 @@ export async function api(session: Session, path: string, body: unknown) {
   if (!response.ok) throw new Error(`${path} failed: ${await response.text()}`);
 }
 
-/** A user who has finished the first run, with one precept. */
-export async function createSettledUser(title: string): Promise<Session> {
+/** A user who has finished the first run, with precepts that started on a given date. */
+export async function createSettledUser(
+  titles: string | string[],
+  from = "2026-01-01",
+): Promise<Session> {
   const session = await createUser();
-  await api(session, "profiles", { timezone: "America/Toronto" });
+  await api(session, "profiles", { timezone: TIME_ZONE });
   await api(session, "rpc/change_precepts", {
-    operations: [{ type: "create", title, boundary: null, effective_from: "2026-01-01" }],
+    operations: [titles].flat().map((title) => ({
+      type: "create",
+      title,
+      boundary: null,
+      effective_from: from,
+    })),
   });
   return session;
+}
+
+export const TIME_ZONE = "America/Toronto";
+export const today = () => todayIn(TIME_ZONE);
+
+/** Reviews every precept as Stable on the given days. */
+export async function review(session: Session, days: string[]) {
+  const versions = (await get(session, "precept_versions?select=id")) as { id: string }[];
+  for (const day of days)
+    await api(session, "rpc/save_day", {
+      day,
+      entries: versions.map(({ id }) => ({ version_id: id, status: "stable" })),
+    });
+}
+
+export async function get(session: Session, path: string): Promise<unknown> {
+  const response = await fetch(`${url}/rest/v1/${path}`, {
+    headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!response.ok) throw new Error(`${path} failed: ${await response.text()}`);
+  return response.json();
 }
 
 /** Stands in for Google: approves at once and signs in as the given user. */

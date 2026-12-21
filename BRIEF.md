@@ -2,7 +2,7 @@
 
 "Precept Review" is a working name and `example.org` a placeholder until a name and domain are chosen.
 
-A free, non-profit, multi-user version of an existing personal tool. People define **precepts** (behavioural and mental-training constraints they chose), assess each one daily, and look back by week. Web first, then Android. iOS only if there is concrete demand.
+A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
 
 The original page (`reference/index.html`, exported from Claude) is the behavioural reference. If this brief and the page disagree on day, week or precept behaviour, ask. Replace its Notion layer completely; do not port it.
 
@@ -12,7 +12,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 **Not in v1:** payments, donations, ads, social features, AI features, Notion sync, streaks or scores, push reminders, offline editing.
 
-**Tone:** precepts are not moral commitments. Never moralize, congratulate, console or suggest precepts inside the app. State facts only.
+**Tone:** precepts are trainings a person takes on, not rules the app enforces. Never moralize, congratulate or console. State facts only. The five precepts are the only ones the app offers. Keep wording neutral between traditions, and never explain what a precept requires; that is for the person and their teacher.
 
 ## 2. Architecture
 
@@ -127,7 +127,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - Google only, on web and Android.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
-- **First run:** explain the three statuses in one screen, then create the first precept. Give neutral format examples, not recommended precepts.
+- **First run:** explain the three statuses in one screen, then show the five precepts and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
 - **Export:** all data as JSON and CSV.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
@@ -140,7 +140,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 - Lighthouse 95 or higher on mobile for performance, accessibility and SEO.
 - `app.example.org` sends `noindex` and must not be blocked in robots.txt, or crawlers cannot see the instruction.
 - Verify in Google Search Console and submit the sitemap at launch.
-- Article topics to **validate with keyword data first**: daily self-review, evening review in Stoicism, personal rules, habit tracker alternatives. Write few and make them useful. No mass-generated pages.
+- Article topics to **validate with keyword data first**: the five precepts, practising the precepts daily, reflecting on a broken precept, precepts for lay practitioners. Write few and make them useful. No mass-generated pages.
 
 ## Later: MCP server
 
@@ -166,7 +166,7 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 
 ## 8. Privacy
 
-Entries can be very personal. Collect only email, time zone and what users write. No ad or tracking SDKs. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
+Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
 
 ## 9. Build order
 
