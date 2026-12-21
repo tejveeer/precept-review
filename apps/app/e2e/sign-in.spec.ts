@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { createSettledUser, createUser, expectAccessible, signIn } from "./helpers";
+import {
+  createSettledUser,
+  createUser,
+  expectAccessible,
+  get,
+  review,
+  signIn,
+  today,
+} from "./helpers";
 
 test("signed-out visitors see only the sign-in screen", async ({ page }) => {
   for (const path of ["/", "/precepts", "/settings", "/welcome", "/nowhere"]) {
@@ -112,4 +120,23 @@ test("the next person on the same device sees only their own precepts", async ({
   await signIn(page, await createSettledUser("Ben’s precept"));
   await expect(page.getByText("Ben’s precept")).toBeVisible();
   await expect(page.getByText("Ana’s precept")).toHaveCount(0);
+});
+
+test("erase all data and start again, after confirming", async ({ page }) => {
+  const session = await createSettledUser("Old precept");
+  await review(session, [today()]);
+  await signIn(page, session);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Erase all my data" }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Keep my data" }).click();
+  await page.getByRole("button", { name: "Erase all my data" }).click();
+  await page.getByRole("button", { name: "Erase everything" }).click();
+  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  expect(await get(session, "precept_versions?select=id")).toEqual([]);
+  expect(await get(session, "assessments?select=id")).toEqual([]);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Start with these" }).click();
+  await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
+  await expect(page.getByText("Old precept")).toHaveCount(0);
 });

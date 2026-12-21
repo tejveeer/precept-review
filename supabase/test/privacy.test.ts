@@ -118,6 +118,7 @@ describe("someone signed out", () => {
       "public.change_precepts('[]')",
       "public.reorder_precepts('{}')",
       "public.time_zones()",
+      "public.erase_my_data()",
       "private.begin_save()",
     ])
       expect((await errorFrom(as(null, (q) => q(`select ${call}`)))).code, call).toBe(DENIED);
@@ -145,11 +146,11 @@ describe("everything in the API", () => {
     expect([...tables, ...functions]).toEqual([]);
   });
 
-  it("has no function that runs with the owner's rights", async () => {
+  it("runs only one function with the owner's rights: erasing your own data", async () => {
     const functions = await owner(`
       select proname from pg_proc
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef`);
-    expect(functions).toEqual([]);
+    expect(functions).toEqual([{ proname: "erase_my_data" }]);
   });
 });
 
@@ -204,5 +205,21 @@ describe("the time zone list", () => {
     // The API returns at most 1,000 rows.
     expect(names.length).toBeLessThan(1000);
     expect(names.some((n) => n.startsWith("posix/"))).toBe(false);
+  });
+});
+
+describe("erasing your own data", () => {
+  it("removes everything you wrote, keeps your sign-in, and touches nobody else", async () => {
+    const before = await everything();
+    const eraser = await createUser();
+    const v = await addPrecept(eraser, "Mine");
+    await callSave(eraser, today(), [entry(v.id)]);
+    await as(eraser, (q) => q("select public.erase_my_data()"));
+    for (const table of TABLES)
+      expect(await owner(`select 1 from public.${table} where user_id = $1`, [eraser])).toEqual([]);
+    expect(await owner("select 1 from auth.users where id = $1", [eraser])).toHaveLength(1);
+    expect(await everything()).toEqual(before);
+    // They can start again.
+    await as(eraser, (q) => q("insert into public.profiles (timezone) values ('UTC')"));
   });
 });

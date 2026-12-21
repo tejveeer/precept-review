@@ -1,14 +1,18 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { signOut, useSession } from "../../data/session";
-import { Button, Problem, Stack, Text, useTask } from "../../ui/controls";
+import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { Screen } from "../../ui/screen";
 import { TimeZonePicker } from "../../ui/time-zone";
 
 export default function Settings() {
   const session = useSession();
-  const { timeZone, setTimeZone } = useAccount();
+  const { timeZone, setTimeZone, eraseData } = useAccount();
   const { busy, problem, run } = useTask(explain);
+  const [confirming, setConfirming] = useState(false);
+  const router = useRouter();
   return (
     <Screen underHeader>
       <Stack gap={24}>
@@ -37,6 +41,43 @@ export default function Settings() {
             run(signOut);
           }}
         />
+        <Stack gap={8}>
+          <Text variant="label">Start over</Text>
+          {confirming ? (
+            <Notice>
+              <Text>
+                This permanently deletes all your precepts and reviews, on every device. It can’t be
+                undone. You stay signed in and start again with the five precepts.
+              </Text>
+              <Button
+                kind="primary"
+                label={busy ? "Erasing…" : "Erase everything"}
+                disabled={busy}
+                onPress={() => {
+                  run(async () => {
+                    await eraseData();
+                    router.replace("/welcome");
+                  });
+                }}
+              />
+              <Button
+                label="Keep my data"
+                disabled={busy}
+                onPress={() => {
+                  setConfirming(false);
+                }}
+              />
+            </Notice>
+          ) : (
+            <Button
+              label="Erase all my data"
+              disabled={busy}
+              onPress={() => {
+                setConfirming(true);
+              }}
+            />
+          )}
+        </Stack>
       </Stack>
     </Screen>
   );
