@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Precept review</title>
+<meta name="claude:search" content="A personal precept review tool with three views: Day, Week and Precepts. A person records a Stable, Fragile or Breached status and an observation for each precept, browses weeks in a colour-coded grid, and edits, adds or retires precepts and their boundaries. It reads and writes the viewer's own Notion databases. A habit tracker or daily examen style page with a plum header.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17121c);--ink:light-dark(#1f1726,#f1ebf5);--mute:light-dark(#655a6e,#b3a6bd);--line:light-dark(#ddd5e2,#3b3144);--soft:light-dark(#f3eef6,#251d2d);--band:light-dark(#472058,#341641);--act:light-dark(#472058,#e0b8f2);--onact:light-dark(#fff,#2a1035);
+--Sb:light-dark(#d3eedb,#17432b);--Si:light-dark(#12502b,#b9eecb);--Fb:light-dark(#ffe5a3,#4f3a00);--Fi:light-dark(#643e00,#ffdf91);--Bb:light-dark(#ffd2cd,#5e1d1a);--Bi:light-dark(#85120e,#ffc6c0);--Lb:light-dark(#e6e1ea,#3a3143);--Li:light-dark(#51465a,#cfc3d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--act);color:var(--onact);border-color:var(--act);font-weight:600}
+input[type=text],input[type=date]{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px}
+:focus-visible{outline:3px solid light-dark(#a04cc4,#e0b8f2);outline-offset:2px}
+[hidden]{display:none!important}
+.in{max-width:760px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left))}
+header{background:var(--band);color:#fff;padding:18px 0 0}
+h1{font-size:22px;font-weight:600;margin:0 0 12px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;border-radius:10px 10px 0 0;flex:1;max-width:160px;color:#fff;font-weight:500}
+.tabs [aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:600}
+.tabs :focus-visible{outline-color:#fff;outline-offset:-4px}
+.nav{display:flex;align-items:center;gap:8px;padding:16px 0}
+.nav h2{font-size:20px;font-weight:600;margin:0;flex:1;line-height:1.2}
+.nav button{font-size:20px;width:44px;padding:0}.nav button.txt{font-size:15px;width:auto;padding:0 12px}
+.item{border-top:1px solid var(--line);padding:14px 0}
+.name{font-weight:600}.sub{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 8px}
+.seg button{padding:0 4px}
+[data-c=S].on{background:var(--Sb);color:var(--Si);border-color:var(--Si)}[data-c=F].on{background:var(--Fb);color:var(--Fi);border-color:var(--Fi)}[data-c=B].on{background:var(--Bb);color:var(--Bi);border-color:var(--Bi)}[data-c=L].on{background:var(--Lb);color:var(--Li);border-color:var(--Li)}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+.bar span{flex:1;font-size:14px;color:var(--mute)}
+#note{padding:12px 14px;border-radius:8px;background:var(--soft);margin-top:14px;overflow-wrap:anywhere}#note.bad{background:var(--Bb);color:var(--Bi)}#note button{margin:8px 8px 0 0;border-color:currentColor}
+table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+th{font-weight:400;font-size:13px;color:var(--mute);line-height:1.25}th[scope=row]{text-align:left;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+th:first-child{width:31%;text-align:left}td{padding:0}
+td.n{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+td button{display:block;width:100%;min-height:44px;padding:0;border-radius:5px;position:relative;font-weight:600;border-color:transparent}
+td button[data-c="."]{border:1px dashed var(--line);color:var(--mute)}td button.out{border-color:transparent}
+td button.on{border-color:transparent}td button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-1px}
+td i{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.key{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 12px}.key button{font-size:14px;padding:0 12px}
+.dim{opacity:.22}.det{min-height:104px;padding:14px 0}
+.head{display:flex;gap:8px;align-items:flex-start}.head>div{flex:1}.head button{padding:0 12px;font-size:15px}
+.ed{display:grid;gap:8px;margin-top:10px}.ed label{font-size:14px;color:var(--mute)}.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:20px;height:20px}
+#foot{display:flex;align-items:center;gap:10px;padding:16px 0 24px}#foot span{flex:1}#foot button{font-size:15px}
+.gone .name{text-decoration:line-through}
+.when{display:grid;gap:4px;max-width:240px;padding:14px 0}
+@media(max-width:480px){table{border-spacing:2px}th:first-child{width:27%}th{font-size:12px}th[scope=row]{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1>Precept review</h1><div class="tabs" role="tablist" aria-label="View"><button type="button" role="tab" id="t-day">Day</button><button type="button" role="tab" id="t-week">Week</button><button type="button" role="tab" id="t-precepts">Precepts</button></div></div></header>
+<main class="in"><div id="note" role="status" hidden></div><div id="view" role="tabpanel"><p class="sub">Connecting to Notion…</p></div><div id="foot" hidden><span class="sub" id="read"></span><button type="button" id="again">Refresh</button></div></main>
+<script>
+{
+// ---- Notion layout (the only place it is described)
+const SRV='Notion',DP='43db0b4c-8a65-8121-b27c-000bd438380d',DA='43db0b4c-8a65-8178-bd44-000bf3223789',TZ='America/Toronto';
+// Reads go through saved views: Notion does not meter them, unlike rows and SQL queries. VA must stay unfiltered and sorted by Date, newest first.
+const VA='https://app.notion.com/p/43db0b4c8a6581ddb9f0f8b94d2f588a?v=43db0b4c8a6581408dde000cf8be2ddc',VP=['43db0b4c8a6581538e74000ca9459719','43db0b4c8a658147963c000cb3c33053'].map(v=>'https://app.notion.com/p/43db0b4c8a6581fdad0af97833f466a0?v='+v);
+const FULL={S:'Stable',F:'Fragile',B:'Breached',L:'Satisfied (legacy)'},CODE=Object.fromEntries(Object.entries(FULL).map(([a,b])=>[b,a]));
+// ---- helpers
+const $=i=>document.getElementById(i);
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n.startsWith('on'))e[n]=v;else if(n==='value')e.value=v;else if(n==='checked')e.checked=v;else e.setAttribute(n,v===true?'':v)}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e};
+const dayOf=x=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(x),today=()=>dayOf(new Date());
+const dt=s=>new Date(s+'T12:00:00Z'),add=(s,n)=>{const d=dt(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const mon=s=>add(s,-((dt(s).getUTCDay()+6)%7)),fmt=(s,o)=>dt(s).toLocaleDateString('en-CA',{timeZone:'UTC',...o});
+const short=s=>fmt(s,{month:'short',day:'numeric'}),long=s=>fmt(s,{weekday:'long',month:'long',day:'numeric'});
+const pid=u=>((String(u).replace(/-/g,'').match(/[0-9a-f]{32}/i)||[''])[0]).toLowerCase();
+const clean=s=>String(s||'').replace(/\\([\\*~`$\[\]<>{}|^_])/g,'$1'); // Notion escapes some characters
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const applies=(p,d)=>(!p.from||p.from<=d)&&(!p.to||p.to>d);
+class Stop extends Error{}
+// ---- state
+let mcp=null,busy=false,P=[],R=[],next=null,ready=false,at=0,hi='',sel=null,ask=null;
+let S={view:'day',day:today(),week:mon(today()),draft:{},pe:{},adds:[],from:'',order:null};
+// ---- Notion calls
+// how: 'day' uses the copy read earlier today, if there is one; 'now' always asks Notion and replaces that copy; none is a write.
+async function call(tool,input,how){
+  const go=now=>mcp.callTool(SRV,tool,input,how?{cache:{staleTime:864e5,gcTime:864e5,...(now?{refresh:true}:{})}}:{cache:false});
+  const get=async now=>{try{return await go(now)}catch(e){if(!how||!e.retryable)throw e;await wait(Math.min(e.retryAfterMs||800,5000)+Math.random()*400);return go(now)}};
+  let r=await get(how==='now'),s=r.cache?.storedAt;
+  if(how==='day'&&s&&dayOf(new Date(s))!==today()){r=await get(true);s=r.cache?.storedAt}
+  let p=r.payload;if(p==null)p=(r.content||[]).find(c=>c.type==='text')?.text;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch{}}
+  return{p,s:s?+new Date(s):Date.now()}}
+// Only a view's first page is kept for the day: later pages shift when a record is added.
+async function page(view,c,props,how){const{p,s}=await call('notion-query-data-sources',{data:{mode:'view',view_url:view,page_size:100,...(props?{filter_properties:props}:{}),...(c?{start_cursor:c}:{})}},c?'now':how);
+  if(!p||!Array.isArray(p.results))throw new Stop('Notion sent an answer this page could not read.');return{rows:p.results,next:p.has_more?p.next_cursor:null,s}}
+async function all(view,how){const out=[];let c;do{const x=await page(view,c,null,how);out.push(...x.rows);c=x.next}while(c);return out}
+async function loadP(how='now'){const seen=new Set();P=(await Promise.all(VP.map(v=>all(v,how)))).flat().filter(r=>!seen.has(r.url)&&seen.add(r.url)).map((r,i)=>({i,ord:typeof r.Order==='number'?r.Order:null,id:pid(r.url),url:r.url,name:clean(r.Precept)||'Untitled',boundary:clean(r.Boundary),from:(r['date:Effective from:start']||'').slice(0,10),to:(r['date:Retired on:start']||'').slice(0,10)}))
+  .filter(p=>!(p.from&&p.to&&p.to<=p.from)).sort((a,b)=>(a.ord??1e9)-(b.ord??1e9)||(a.name===b.name?a.from.localeCompare(b.from):a.i-b.i))}
+// Order is one number per precept, shared by all its versions. Reordering is offered only when Notion has that column.
+const ordered=()=>P.some(p=>p.ord!=null),nextOrd=()=>Math.max(0,...P.map(p=>p.ord??0))+1;
+const openNames=()=>[...new Set(P.filter(p=>!p.to||p.to>today()).map(p=>p.name))];
+const has=d=>ready&&(!next||R.length&&R[R.length-1].date<d);
+async function older(d,how='now'){while(!has(d)){const x=await page(VA,ready?next:null,['Date','Precept','Status','Observation'],how),k=new Set(R.map(r=>r.url));
+    for(const r of x.rows)if(!k.has(r.url))R.push({url:r.url,date:(r['date:Date:start']||'').slice(0,10),p:pid(r.Precept),c:CODE[r.Status]||'.',o:clean(r.Observation)});
+    if(R.some((r,i)=>i&&r.date>R[i-1].date))throw new Stop('The “All assessments” view in Notion is no longer sorted by date, newest first. Restore that sorting, then reload.');if(!ready)at=x.s;next=x.next;ready=true}}
+const loadW=async(d,how='now')=>{R=[];next=null;ready=false;await older(d,how)};
+const range=async d=>{await loadW(d);return R.filter(r=>r.date>=d)};
+const recs=(d,p)=>R.filter(r=>r.date===d&&r.p===p.id);
+const dayP=d=>P.filter(p=>applies(p,d)||recs(d,p).length);
+const create=(ds,list)=>call('notion-create-pages',{parent:{type:'data_source_id',data_source_id:ds},allow_async:false,pages:list.map(properties=>({properties}))});
+const update=(url,properties)=>call('notion-update-page',{page_id:pid(url),command:'update_properties',allow_async:false,properties});
+// ---- messages
+const HELP={needs_reauth:'Your Notion sign-in has expired. Reconnect Notion in Claude’s Settings, under Connectors, then reload.',server_not_connected:'Notion isn’t connected for this page. Check it in Claude’s Settings, under Connectors, then reload.',selection_required:'You have more than one Notion connection. Choose one when Claude asks, then reload.',not_in_manifest:'This page isn’t allowed to use Notion. Reload and choose Allow when Claude asks.',approval_required:'Notion needs your approval. Try again and choose Allow when Claude asks.',blocked_by_policy:'This Notion action isn’t available to this page.',server_unavailable:'Notion isn’t answering right now. Try again in a moment.',response_too_large:'Notion sent back too much at once.'};
+const quota=e=>{const m=String(e?.message||'')+JSON.stringify(e?.result??'');if(!/usage_limit_reached|rate_limited|allowance/i.test(m))return'';const w=m.match(/about (\d+ (?:minute|hour|second)s?)/);return'Notion’s limit for this workspace is used up'+(w?'. It resets in about '+w[1]:', so wait a minute before trying again')+'.'};
+const why=e=>e instanceof Stop?e.message:quota(e)||HELP[e?.code]||(e?.code==='tool_error'?'Notion refused the request: '+String(e.message).slice(0,240):'Something went wrong while talking to Notion.');
+function note(t,bad,acts=[]){const n=$('note');n.hidden=!t;n.className=bad?'bad':'';n.replaceChildren(t||'',...(acts.length?[h('br'),...acts.map(([l,f])=>h('button',{type:'button',onclick:f},l))]:[]));if(t)n.scrollIntoView({block:'nearest'})}
+async function run(label,fn){if(busy)return;busy=true;note(label);draw();try{await fn()}catch(e){console.error(e?.code||e);note(why(e),true,[['Reload from Notion',()=>run('Loading…',fresh)]])}busy=false;draw()}
+async function fresh(){await Promise.all([loadP(),loadW(S.view==='week'?S.week:mon(S.day))]);note('')}
+// ---- navigation
+async function show(o){Object.assign(S,o);sel=null;ask=null;const w=S.view==='week'?S.week:mon(S.day);if(S.view!=='precepts'&&!has(w))await run('Loading…',async()=>{await older(w);note('')});else{note('');draw()}}
+// ---- day view
+const base=(d,p)=>{const r=recs(d,p)[0];return{c:r?r.c:'',o:r?r.o:''}};
+const cur=(d,p)=>S.draft[d]?.[p.id]||base(d,p);
+function edit(d,p,x){const b=base(d,p),old=S.draft[d]?.[p.id],n={b:old?.b||b,...cur(d,p),...x};(S.draft[d]??={})[p.id]=n;if(n.c===n.b.c&&n.o===n.b.o)delete S.draft[d][p.id];if(!Object.keys(S.draft[d]).length)delete S.draft[d]}
+function status(){const n=Object.keys(S.draft[S.day]||{}).length,b=$('save');if(!b)return;b.disabled=busy||!n;$('left').textContent=n?n+(n===1?' unsaved change':' unsaved changes'):dayP(S.day).every(p=>base(S.day,p).c)?'All saved':dayP(S.day).filter(p=>!base(S.day,p).c).length+' not assessed'}
+function dayView(){const d=S.day,t=today();
+  return[h('div',{class:'nav'},h('button',{type:'button','aria-label':'Previous day',disabled:busy,onclick:()=>show({day:add(d,-1)})},'‹'),h('h2',{},d===t?'Today, '+short(d):d===add(t,-1)?'Yesterday, '+short(d):long(d)),d<t&&h('button',{type:'button',class:'txt',disabled:busy,onclick:()=>show({day:t})},'Today'),h('button',{type:'button','aria-label':'Next day',disabled:busy||d>=t,onclick:()=>show({day:add(d,1)})},'›')),
+  h('button',{type:'button',disabled:busy,onclick:()=>{dayP(d).forEach(p=>edit(d,p,{c:'S'}));draw()}},'Mark all stable'),h('div',{style:'height:14px'}),
+  dayP(d).map(p=>{const v=cur(d,p);return h('section',{class:'item','aria-label':p.name},h('div',{class:'name'},p.name),p.boundary&&h('div',{class:'sub'},p.boundary),v.c==='L'&&h('div',{class:'sub'},'Recorded as satisfied on the older scale'),
+    h('div',{class:'seg',role:'group','aria-label':p.name+' status'},['S','F','B'].map(c=>h('button',{type:'button','data-c':c,class:v.c===c?'on':'','aria-pressed':String(v.c===c),disabled:busy,onclick:()=>{edit(d,p,{c:v.c===c&&!base(d,p).c?'':c});draw()}},FULL[c]))),
+    h('input',{type:'text',id:'o-'+p.id,value:v.o,placeholder:'Observation (optional)','aria-label':p.name+' observation',disabled:busy,oninput:e=>{edit(d,p,{o:e.target.value});status()}}))}),
+  h('div',{class:'bar'},h('span',{id:'left'}),h('button',{type:'button',class:'main',id:'save',onclick:saveDay},'Save review'))]}
+function saveDay(){const d=S.day,dr=S.draft[d]||{},ids=Object.keys(dr),name=i=>P.find(p=>p.id===i)?.name||'A precept';
+  const miss=ids.find(i=>!dr[i].c);if(miss)return note('Choose a status for '+name(miss)+' to keep its observation.',true);
+  run('Saving…',async()=>{const w=mon(d);await loadW(w);
+    const make=[],set=[];
+    for(const i of ids){const p=P.find(x=>x.id===i),x=dr[i],o=x.o.trim();if(!p)throw new Stop('A precept on this page no longer exists in Notion. Nothing was saved.');
+      const r=recs(d,p);if(r.length>1)throw new Stop(p.name+' has '+r.length+' records for this day. Nothing was saved. Remove the extra one in Notion first.');
+      const now=base(d,p);if(now.c!==x.b.c||now.o!==x.b.o){for(const j of ids){const q=P.find(y=>y.id===j);if(!q)continue;const y=dr[j],nb=base(d,q);for(const k of['c','o'])if(y[k]===y.b[k])y[k]=nb[k];y.b=nb}throw new Stop(p.name+' was changed in Notion after you opened this day (now '+(FULL[now.c]||'not assessed')+(now.o?': '+now.o:'')+'). Nothing was saved. Save again to use your version.')}
+      if(!r.length)make.push({Name:d+' · '+p.name,'date:Date:start':d,'date:Date:is_datetime':0,Precept:[p.url],Status:FULL[x.c],...(o?{Observation:o}:{})});
+      else{const u={};if(x.c!==now.c)u.Status=FULL[x.c];if(o!==now.o)u.Observation=o||null;if(Object.keys(u).length)set.push([r[0].url,u])}}
+    let err=null;try{if(make.length)await create(DA,make);for(const[u,q]of set)await update(u,q)}catch(e){err=e}
+    let bad=ids;for(let n=0;n<4&&bad.length;n++){if(n)await wait(900);await loadW(w);bad=ids.filter(i=>{const r=recs(d,{id:i});return r.length!==1||r[0].c!==dr[i].c||r[0].o.trim()!==dr[i].o.trim()});if(err)break}
+    for(const i of ids)if(!bad.includes(i))delete dr[i];if(!Object.keys(dr).length)delete S.draft[d];else for(const i of bad)dr[i].b=base(d,{id:i});
+    if(bad.length)throw new Stop('Not confirmed as saved: '+bad.map(name).join(', ')+'. '+(ids.length-bad.length)+' saved. Your entries are still here. Reload from Notion before saving again.'+(err?' '+why(err):''));
+    note('Saved and checked in Notion.')})}
+// ---- week view
+function weekView(){const w=S.week,t=today(),ds=[...Array(7)].map((_,i)=>add(w,i)),ps=P.filter(p=>ds.some(d=>applies(p,d)||recs(d,p).length)),cnt={S:0,F:0,B:0,L:0};let dup=0;
+  const body=ps.map(p=>{let st=0,n=0;const tds=ds.map(d=>{const r=recs(d,p);if(r.length>1)dup++;const c=r[0]?.c||'.',o=r[0]?.o||'',out=c==='.'&&!applies(p,d),fut=d>t;if(c in cnt)cnt[c]++;if(c==='S')st++;if('SFB'.includes(c))n++;
+      const lab=FULL[c]||(out?'Not in effect':fut?'Not yet due':'Not assessed'),k=d+p.id,x={d,p,lab,o,open:!fut&&!out};if(sel?.k===k)sel={k,...x};
+      return h('td',{},h('button',{type:'button','data-c':c,class:(c!=='.'?'on':'')+(out||fut?' out':'')+(hi&&c!==hi?' dim':''),'aria-pressed':String(sel?.k===k),'aria-label':p.name+', '+long(d)+': '+lab+(o?', '+o:''),onclick:()=>{sel=sel?.k===k?null:{k,...x};draw()}},c==='.'?(out||fut?'':'–'):c,o&&h('i')))});
+    const lbl=p.name+(p.from>w&&p.from<=ds[6]?' (from '+short(p.from)+')':'')+(p.to&&p.to<=ds[6]?' (until '+short(add(p.to,-1))+')':'');
+    return h('tr',{},h('th',{scope:'row'},lbl),tds,h('td',{class:'n'},n?st+'/'+n:'–'))});
+  return[h('div',{class:'nav'},h('button',{type:'button','aria-label':'Previous week',disabled:busy,onclick:()=>show({week:add(w,-7)})},'‹'),h('h2',{},short(w)+' to '+short(ds[6])),w<mon(t)&&h('button',{type:'button',class:'txt',disabled:busy,onclick:()=>show({week:mon(t)})},'This week'),h('button',{type:'button','aria-label':'Next week',disabled:busy||w>=mon(t),onclick:()=>show({week:add(w,7)})},'›')),
+  h('div',{class:'key',role:'group','aria-label':'Highlight a status'},Object.keys(cnt).filter(c=>c!=='L'||cnt.L).map(c=>h('button',{type:'button','data-c':c,class:!hi||hi===c?'on':'','aria-pressed':String(hi===c),onclick:()=>{hi=hi===c?'':c;draw()}},FULL[c]+' '+cnt[c]))),
+  h('table',{},h('thead',{},h('tr',{},h('th',{scope:'col'},'Precept'),ds.map(d=>h('th',{scope:'col'},fmt(d,{weekday:'short'}).replace('.',''),h('br'),String(dt(d).getUTCDate()))),h('th',{scope:'col',style:'text-align:right'},'Stable'))),h('tbody',{},body)),
+  dup?h('p',{class:'sub'},dup+' day has duplicate records in Notion.'):null,
+  h('div',{class:'det'},sel?[h('div',{class:'name'},sel.p.name+', '+sel.lab.toLowerCase()),h('div',{class:'sub'},long(sel.d)+(sel.o?' · '+sel.o:'')),sel.open&&h('button',{type:'button',style:'margin-top:10px',onclick:()=>show({view:'day',day:sel.d})},'Open this day')]:h('span',{class:'sub'},'Select a square for details. A dot marks an observation.'))]}
+// ---- precepts view
+const dflt=()=>S.from||R.some(r=>r.date===today())&&add(today(),1)||today();
+function orderView(){const l=S.order,mv=(i,n)=>{l.splice(i+n,0,l.splice(i,1)[0]);draw();const b=$((n<0?'up':'dn')+(i+n));(b.disabled?$((n<0?'dn':'up')+(i+n)):b).focus()};
+  return[h('div',{class:'nav'},h('h2',{},'Reorder precepts')),l.map((n,i)=>h('div',{class:'item head',style:'align-items:center'},h('div',{class:'name'},n),h('button',{type:'button',id:'up'+i,'aria-label':'Move '+n+' up',disabled:busy||!i,onclick:()=>mv(i,-1)},'↑'),h('button',{type:'button',id:'dn'+i,'aria-label':'Move '+n+' down',disabled:busy||i===l.length-1,onclick:()=>mv(i,1)},'↓'))),
+  h('div',{class:'bar'},h('span'),h('button',{type:'button',disabled:busy,onclick:()=>{S.order=null;note('');draw()}},'Cancel'),h('button',{type:'button',class:'main',disabled:busy,onclick:saveOrder},'Save order'))]}
+function saveOrder(){run('Saving…',async()=>{await loadP();const l=S.order,now=openNames();
+  if(now.length!==l.length||now.some(n=>!l.includes(n))){S.order=now;throw new Stop('Your precepts were changed in Notion after you started reordering. Nothing was saved. The latest list is shown now.')}
+  const wrong=()=>l.flatMap((n,i)=>P.filter(p=>p.name===n&&p.ord!==i+1).map(p=>[p,i+1]));let err=null;
+  try{for(const[p,n]of wrong())await update(p.url,{Order:n})}catch(e){err=e}
+  for(let n=0;n<4;n++){if(n)await wait(900);await loadP();if(!wrong().length||err)break}
+  if(wrong().length)throw new Stop('The new order was not fully saved. Save again to finish.'+(err?' '+why(err):''));
+  S.order=null;note('Order saved and checked in Notion.')})}
+function precView(){if(S.order)return orderView();const t=today(),ps=P.filter(p=>!p.to||p.to>t);
+  const fields=(e,who)=>[h('label',{},'Precept',h('input',{type:'text',id:'n-'+who,value:e.name,disabled:busy,oninput:x=>{e.name=x.target.value}})),h('label',{},'Boundary (optional)',h('input',{type:'text',id:'b-'+who,value:e.boundary,disabled:busy,oninput:x=>{e.boundary=x.target.value}}))];
+  return[h('div',{class:'nav'},h('h2',{},'Precepts in effect'),ordered()&&openNames().length>1&&!Object.keys(S.pe).length&&!S.adds.length&&h('button',{type:'button',class:'txt',disabled:busy,onclick:()=>{S.order=openNames();note('');draw()}},'Reorder'),h('button',{type:'button',class:'txt',disabled:busy,onclick:()=>{S.adds.push({name:'',boundary:''});draw();$('n-add'+(S.adds.length-1)).focus()}},'Add precept')),
+  S.adds.map((e,i)=>h('section',{class:'item','aria-label':'New precept'},h('div',{class:'head'},h('div',{class:'name'},'New precept'),h('button',{type:'button',disabled:busy,onclick:()=>{S.adds.splice(i,1);draw()}},'Discard')),h('div',{class:'ed'},fields(e,'add'+i)))),
+  ps.map(p=>{const e=S.pe[p.id],when=p.to?'Ends '+short(p.to):p.from?(p.from>t?'Starts ':'Since ')+short(p.from):'';
+    return h('section',{class:'item'+(e?.rm?' gone':''),'aria-label':p.name},h('div',{class:'head'},h('div',{},h('div',{class:'name'},p.name),h('div',{class:'sub'},p.boundary||'No boundary set'),when&&h('div',{class:'sub'},when)),
+      !p.to&&!e&&[h('button',{type:'button','aria-label':'Edit '+p.name,disabled:busy,onclick:()=>{S.pe[p.id]={name:p.name,boundary:p.boundary,fix:false};draw();$('b-'+p.id).focus()}},'Edit'),h('button',{type:'button','aria-label':'Remove '+p.name,disabled:busy,onclick:()=>{S.pe[p.id]={rm:true};draw()}},'Remove')],
+      e&&h('button',{type:'button',disabled:busy,onclick:()=>{delete S.pe[p.id];draw()}},e.rm?'Undo':'Cancel')),
+      e&&!e.rm&&h('div',{class:'ed'},fields(e,p.id),h('label',{class:'ck'},h('input',{type:'checkbox',id:'f-'+p.id,checked:e.fix,disabled:busy,onchange:x=>{e.fix=x.target.checked}}),'Only fixing the wording, same meaning')))}),
+  h('div',{class:'bar'},h('label',{class:'sub',style:'flex:1',for:'from'},'Changes apply from',h('input',{type:'date',id:'from',value:dflt(),disabled:busy,onchange:e=>{S.from=e.target.value}})),h('button',{type:'button',class:'main',disabled:busy,onclick:()=>savePrec()},'Save changes'))]}
+function savePrec(mode){const D=dflt(),t=today();note('');
+  const jobs=[],names=[];
+  for(const p of P.filter(p=>!p.to)){const e=S.pe[p.id];if(e?.rm){jobs.push({k:'rm',p});continue}
+    const n=(e?e.name:p.name).trim(),b=(e?e.boundary:p.boundary).trim();if(!n)return note('Enter a name for each precept.',true);names.push(n.toLowerCase());
+    if(e&&(n!==p.name||b!==p.boundary))jobs.push({k:e.fix||p.from===D||p.from>t?'fix':'ch',p,n,b})}
+  for(const e of S.adds){const n=e.name.trim();if(!n)return note('Enter a name for each precept.',true);names.push(n.toLowerCase());jobs.push({k:'add',n,b:e.boundary.trim()})}
+  const two=names.find((n,i)=>names.indexOf(n)!==i);if(two)return note('Two precepts are named “'+two+'”.',true);
+  if(!jobs.length)return note('Nothing has changed.');
+  const early=jobs.find(j=>(j.k==='ch'||j.k==='rm')&&j.p.from&&j.p.from>D&&j.p.from<=t);if(early)return note(early.p.name+' only started on '+short(early.p.from)+'. Choose that date or later.',true);
+  run('Saving…',async()=>{const before=P;await loadP();
+    for(const j of jobs)if(j.p){const q=P.find(x=>x.id===j.p.id);if(!q||['name','boundary','from','to'].some(f=>q[f]!==j.p[f])){S.pe={};throw new Stop(j.p.name+' was changed in Notion after you opened this page. Nothing was saved. The latest version is shown now.')}}
+    const later=await range(D),hit=j=>later.filter(r=>r.p===j.p.id),last=l=>l.map(r=>r.date).sort().pop();
+    const rm=jobs.find(j=>j.k==='rm'&&!(j.p.from>t)&&hit(j).length);if(rm)throw new Stop(rm.p.name+' has assessments up to '+short(last(hit(rm)))+'. To keep them, choose '+short(add(last(hit(rm)),1))+' or later. Nothing was saved.');
+    const ov=jobs.filter(j=>j.k==='ch'&&hit(j).length);
+    if(ov.length&&!mode){const all=ov.flatMap(hit),next=add(last(all),1);note('Already assessed on or after '+short(D)+': '+ov.map(j=>j.p.name+' ('+hit(j).length+')').join(', ')+'. Were those days judged by the new meaning? Nothing is saved yet.',false,[['Yes, move them to the new version',()=>savePrec('move')],['No, start on '+short(next),()=>{S.from=next;savePrec()}]]);return}
+    const one=(k,v)=>({['date:'+k+':start']:v,['date:'+k+':is_datetime']:0});let err=null;const old=new Set(P.map(p=>p.id));
+    try{const mk=jobs.filter(j=>j.k==='add'||j.k==='ch');if(mk.length){let k=nextOrd();await create(DP,mk.map(j=>({Precept:j.n,...(ordered()?{Order:j.k==='ch'?j.p.ord??k++:k++}:{}),...(j.b?{Boundary:j.b}:{}),...one('Effective from',D)})))}
+      let seen=[];for(let n=0;n<4;n++){if(n)await wait(900);await loadP();seen=mk.map(j=>P.find(p=>!old.has(p.id)&&p.name===j.n&&p.boundary===j.b&&p.from===D));if(seen.every(Boolean))break}
+      if(!seen.every(Boolean))throw new Stop('The new version could not be confirmed, so the old one was left as it is.');
+      for(const j of jobs){if(j.k==='fix')await update(j.p.url,{Precept:j.n,Boundary:j.b||null});
+        if(j.k==='rm')await update(j.p.url,one('Retired on',j.p.from>t?j.p.from:D));
+        if(j.k==='ch'){await update(j.p.url,one('Retired on',D));const nu=seen[mk.indexOf(j)];for(const r of hit(j))await update(r.url,{Precept:[nu.url]})}}
+    }catch(e){err=e}
+    const ok=j=>{const o=j.p&&P.find(x=>x.id===j.p.id);return j.k==='fix'?o?.name===j.n&&o.boundary===j.b:j.k==='rm'?(!o||o.to===D):j.k==='add'?P.some(p=>!old.has(p.id)&&p.name===j.n):o?.to===D&&P.some(p=>!old.has(p.id)&&p.name===j.n&&p.boundary===j.b)};
+    let bad=jobs,moved=true;for(let n=0;n<4;n++){if(n)await wait(900);await loadP();bad=jobs.filter(j=>!ok(j));if(mode==='move'){const l=await range(D);moved=!ov.some(j=>l.some(r=>r.p===j.p.id))}if((!bad.length&&moved)||err)break}
+    await loadW(mon(today()));S.pe={};S.adds=[];S.from='';
+    if(bad.length||!moved||err)throw new Stop('Not everything was confirmed. '+(bad.length?'Check in Notion: '+bad.map(j=>j.n||j.p.name).join(', ')+'. ':'')+(moved?'':'Some assessments still point to the old version. ')+(err?why(err):'')+' The list below is what Notion holds now.');
+    note(jobs.length+(jobs.length===1?' change':' changes')+' saved and checked in Notion'+(jobs.some(j=>j.k!=='fix')?', from '+short(D):'')+'.')})}
+// ---- drawing
+function draw(){const f=document.activeElement?.id;for(const v of['day','week','precepts']){const b=$('t-'+v);b.setAttribute('aria-selected',String(S.view===v));b.disabled=busy||!mcp}
+  $('foot').hidden=!mcp;$('again').disabled=busy;$('read').textContent=at?'Read from Notion '+(dayOf(new Date(at))===today()?'today':'on '+short(dayOf(new Date(at))))+' at '+new Date(at).toLocaleTimeString('en-CA',{timeZone:TZ,hour:'numeric',minute:'2-digit'}):'';if(!mcp||!ready)return;
+  $('view').replaceChildren(...(S.view==='day'?dayView():S.view==='week'?weekView():precView()).flat(3).filter(x=>x!=null&&x!==false));status();if(f&&$(f)&&f!=='save')$(f).focus()}
+for(const v of['day','week','precepts'])$('t-'+v).onclick=()=>show(v==='week'?{view:v,week:mon(S.day)}:{view:v});
+$('again').onclick=()=>run('Refreshing…',fresh);
+let seenDay=today();document.addEventListener('visibilitychange',()=>{if(document.hidden||busy||!mcp)return;const t=today();if(t===seenDay)return;{if(S.day===seenDay&&!S.draft[seenDay])S.day=t;seenDay=t}if(!Object.keys(S.draft).length&&!Object.keys(S.pe).length&&!S.adds.length)run('Refreshing…',fresh)});
+async function start(d){if(d&&d.view)S={...S,...d};
+  const v=location.hash.slice(1);if(['day','week','precepts'].includes(v))S.view=v;
+  try{mcp=await window.claude?.use?.('mcp')}catch{}
+  if(!mcp){$('view').replaceChildren(h('p',{},'This page needs your Notion connection. Open it in Claude while signed in.'));draw();return}
+  await run('Loading from Notion…',async()=>{await Promise.all([loadP('day'),loadW(S.view==='week'?S.week:mon(S.day),'day')]);note('')})}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>

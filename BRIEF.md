@@ -1,0 +1,190 @@
+# Precept Review: build brief
+
+"Precept Review" is a working name and `example.org` a placeholder until a name and domain are chosen.
+
+A free, non-profit, multi-user version of an existing personal tool. People define **precepts** (behavioural and mental-training constraints they chose), assess each one daily, and look back by week. Web, iOS and Android.
+
+The original page (`reference/index.html`, exported from Claude) is the behavioural reference. If this brief and the page disagree on day, week or precept behaviour, ask. Replace its Notion layer completely; do not port it.
+
+## 1. Scope
+
+**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion and a public SEO site.
+
+**Not in v1:** payments, donations, ads, social features, AI features, Notion sync, streaks or scores, push reminders, offline editing.
+
+**Tone:** precepts are not moral commitments. Never moralize, congratulate, console or suggest precepts inside the app. State facts only.
+
+## 2. Architecture
+
+One pnpm monorepo:
+
+    apps/site      Astro, static output   -> example.org
+    apps/app       Expo + Expo Router     -> app.example.org, iOS, Android
+    packages/core  Pure TypeScript: dates, version rules, types, tests
+    supabase/      Migrations, SQL functions, database tests
+
+- **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
+- **Web hosting:** Cloudflare, static assets only, for both site and app.
+- **Mobile:** Expo Build, Submit and Update.
+- **Environments:** local Supabase for development, one hosted staging project, one production project.
+
+## 3. Data model
+
+The original stores each version of a precept as a separate record, linked only by title. Here versions share a parent `precepts` row, so renaming keeps history connected.
+
+    precepts
+      id uuid pk, user_id uuid, position int, created_at
+
+    precept_versions
+      id uuid pk, user_id uuid, precept_id uuid
+      title text not null, boundary text
+      effective_from date null   -- null = always
+      retired_on date null       -- exclusive; null = open
+      updated_at
+
+    assessments
+      id uuid pk, user_id uuid, version_id uuid
+      date date not null
+      status enum: stable | fragile | breached
+      observation text null
+      updated_at
+      unique (version_id, date)
+
+    profiles
+      user_id uuid pk, timezone text not null, created_at
+
+**A version applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
+
+Constraints, enforced in the database:
+
+- `retired_on >= effective_from` when both are set. Equal dates mean it was cancelled before it began; hide it.
+- Versions of one precept never overlap (exclusion constraint on `daterange(effective_from, retired_on, '[)')`, using `btree_gist`).
+- Composite foreign keys that include `user_id`, so a row can never point at another user's row.
+- Two versions with the same title (case-insensitive, trimmed) cannot both apply on the same date for one user. Check inside the write functions.
+- Length limits: title 120, boundary 500, observation 2,000.
+- All user data cascades on deletion of the auth user.
+
+Dates are plain dates, never timestamps. "Today" comes from the user's profile time zone. Default it from the device at sign-up and let the user change it.
+
+### Access rules
+
+- Row-level security on every table: `user_id = auth.uid()` for select, insert, update and delete.
+- Multi-row changes go through SQL functions that run as the caller (`security invoker`) in one transaction: `save_day`, `change_precepts`, `reorder_precepts`.
+- Revoke table access from the anonymous role.
+- **Automated tests with two users** must prove that neither can read, write, link to or delete the other's rows. A failure blocks merging.
+
+## 4. Features carried over
+
+### Day
+
+- Previous and next day, and a Today button. Future days are unavailable.
+- Lists every precept that applies that day, plus any already assessed that day, with its boundary.
+- Stable, Fragile or Breached, plus an optional observation. "Mark all stable" fills the draft but does not save.
+- Pressing the selected status again clears it only if nothing is saved for it yet.
+- An observation without a status cannot be saved. Name the precept that needs one.
+- Drafts survive moving between days and tabs. Show the count of unsaved changes, "All saved", or how many are not assessed.
+- A missing assessment is **not** Stable. Never infer a status.
+- If a record changed elsewhere since it was loaded, save nothing and show the newer value. Fields the user did not edit take the newer value; their own edits are kept. They can then save again. Compare `updated_at` in `save_day`.
+
+### Week
+
+- Monday to Sunday grid, precepts by day, coloured **and** lettered S, F or B.
+- Previous and next week, and a This week button. Future weeks are unavailable.
+- A dot marks an observation. Selecting a square shows details and "Open this day".
+- The key shows a count for each status and highlights one when pressed.
+- The last column is Stable days out of assessed days.
+- Distinguish: not assessed, not yet due, not in effect.
+- Label versions that start or end within the week.
+
+### Precepts
+
+- List in the user's order, with boundary and start or end date. Reorder by dragging, with up and down buttons kept for accessibility.
+- Add, edit and remove, with one "Changes apply from" date (D). Default D is today, or tomorrow if today already has an assessment.
+- **Change of meaning:** retire the old version on D and create a new one from D.
+- **"Only fixing the wording":** update in place. Also do this if the version starts on D or has not started.
+- **Remove:** set `retired_on` to D. If it has not started, set it to its own start date. Never delete a version.
+- **Change with assessments on or after D:** ask whether those days were judged by the new meaning. Yes moves them to the new version. No starts the change the day after the last one.
+- **Removal with assessments on or after D:** save nothing and offer the day after the last one.
+- **D before a version's start:** ask for a later date.
+
+### Look
+
+Plum header, Instrument Sans, green, amber and red statuses, light and dark. Take exact colours from the reference page. Minimum touch target 44 px. Status is never shown by colour alone. Full keyboard and screen-reader support.
+
+### Motion
+
+Quick and calm; people use this daily, so nothing should make them wait.
+
+- Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
+- Swipe between days and weeks, always with buttons as an alternative.
+- Status buttons fill with colour on press, with a light haptic tap on mobile.
+- A selected week square expands into its day.
+- Respect the system reduced-motion setting everywhere.
+
+## 5. New features
+
+- **Sign-up:** email and password with email verification, and password reset. No social login in v1; this avoids Apple's extra rules for it. Use a proper email sender, not Supabase's built-in test one.
+- **First run:** explain the three statuses in one screen, then create the first precept. Give neutral format examples, not recommended precepts.
+- **Export:** all data as JSON and CSV.
+- **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
+- **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
+
+## 6. Public site and SEO
+
+- Pages: home, how it works, about, privacy, terms, support, delete account, and articles.
+- **Free no-login daily review** at `/try`: works in the browser, sends nothing to the server.
+- Static HTML, with a unique title, description and canonical URL per page. Sitemap, robots.txt, Open Graph images, and structured data that matches visible content.
+- Lighthouse 95 or higher on mobile for performance, accessibility and SEO.
+- `app.example.org` sends `noindex` and must not be blocked in robots.txt, or crawlers cannot see the instruction.
+- Verify in Google Search Console and submit the sitemap at launch.
+- Article topics to **validate with keyword data first**: daily self-review, evening review in Stoicism, personal rules, habit tracker alternatives. Write few and make them useful. No mass-generated pages.
+
+## Later: MCP server
+
+Planned after the web launch, not in v1. It will let people read and record reviews from AI apps, as a Supabase Edge Function using Supabase Auth's OAuth server. To keep this cheap, every read and write rule must live in the database functions or `packages/core`, never only in app screens.
+
+## 7. Deployment
+
+- **Pull request:** type check, lint, unit tests, database tests on a fresh local Supabase, build, and preview links using staging.
+- **Merge to `main`:** apply migrations to production, then deploy site and app. Migrations must work with the previous app version, because phones update late.
+- **Mobile release:** manual trigger. Build, send to TestFlight and Google closed testing, then submit.
+- **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
+- **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
+- **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
+- **Analytics:** cookieless, public site only.
+
+## 8. Privacy
+
+Entries can be very personal. Collect only email, time zone and what users write. No ad or tracking SDKs. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
+
+## 9. Build order
+
+Finish and test each step before the next. One pull request per step.
+
+1. Monorepo, CI, and `packages/core` with date and version rules, fully unit tested
+2. Database schema, access rules, SQL functions, and two-user tests
+3. Sign-up, sign-in, and first run
+4. Precepts tab
+5. Day tab
+6. Week tab
+7. Export and account deletion
+8. Public site and `/try`
+9. Production launch on web; owner's Notion import
+10. Private beta with 5 to 10 people, then fixes
+11. iOS and Android builds, store listings, testing, submission
+
+**Web v1 is done when** all section 4 rules have tests, two-user isolation passes, a restore has been tested, and the owner has used it for seven days without needing the old page.
+
+## 10. Working rules for Claude Code
+
+- Read this file and `reference/index.html` before starting. Propose a plan for each step and wait for approval.
+- Ask when a rule is ambiguous. Do not add features outside section 1.
+- Never commit secrets or real user data. Use invented data in tests.
+- Never edit an applied migration; add a new one.
+
+## Owner decisions still open
+
+- Name and domain
+- Publish as an individual or as a registered non-profit
+- Open source or not
+- Daily reminders in v1 (would be on-device notifications, mobile only)
