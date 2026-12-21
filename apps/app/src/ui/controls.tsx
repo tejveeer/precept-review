@@ -161,12 +161,13 @@ export function Notice({ children }: { children: ReactNode }) {
 export function Field({
   label,
   hint,
+  labelHidden = false,
   ...input
-}: { label: string; hint?: string } & TextInputProps) {
+}: { label: string; hint?: string; labelHidden?: boolean } & TextInputProps) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
-      <Text variant="label">{label}</Text>
+      {labelHidden ? null : <Text variant="label">{label}</Text>}
       {hint ? (
         <Text variant="small" muted>
           {hint}

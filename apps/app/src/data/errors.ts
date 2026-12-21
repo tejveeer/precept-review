@@ -4,6 +4,8 @@ export class AppError extends Error {}
 const MESSAGES: Record<string, string> = {
   stale: "Something changed on another device. The latest version is shown now, so try again.",
   title_taken: "You already have a precept with that title.",
+  not_in_effect: "A precept changed on another device. The latest list is shown now.",
+  future_day: "That day hasn’t started yet in your time zone.",
   invalid_timezone: "That time zone isn’t available. Choose another one.",
 };
 

@@ -11,6 +11,10 @@ import {
   type Session,
 } from "./helpers";
 
+async function openPrecepts(page: Page, session: Session) {
+  await signIn(page, session);
+  await page.getByRole("link", { name: "Precepts" }).click();
+}
 const item = (page: Page, title: string) => page.getByRole("group", { name: title, exact: true });
 const save = (page: Page) => page.getByRole("button", { name: "Save changes" }).click();
 const status = (page: Page) => page.getByRole("status");
@@ -32,7 +36,7 @@ const rows = async (session: Session) =>
 
 test("add, reword and change the meaning of precepts in one save", async ({ page }) => {
   const session = await createSettledUser(["One", "Two"]);
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Add precept" }).click();
   await item(page, "New precept").getByLabel("Title").fill("Three");
   await page.getByRole("button", { name: "Edit One" }).click();
@@ -59,7 +63,7 @@ test("add, reword and change the meaning of precepts in one save", async ({ page
 });
 
 test("unsaved changes survive switching tabs, and can be discarded", async ({ page }) => {
-  await signIn(page, await createSettledUser("One"));
+  await openPrecepts(page, await createSettledUser("One"));
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Title").fill("Changed");
   await page.getByRole("link", { name: "Week" }).click();
@@ -70,7 +74,7 @@ test("unsaved changes survive switching tabs, and can be discarded", async ({ pa
 });
 
 test("remove a precept, with a chance to undo first", async ({ page }) => {
-  await signIn(page, await createSettledUser(["One", "Two"]));
+  await openPrecepts(page, await createSettledUser(["One", "Two"]));
   await page.getByRole("button", { name: "Remove One" }).click();
   await expect(item(page, "One")).toContainText("Past reviews are kept");
   await item(page, "One").getByRole("button", { name: "Undo" }).click();
@@ -83,7 +87,7 @@ test("remove a precept, with a chance to undo first", async ({ page }) => {
 test("a change to days already reviewed asks what they meant: move them", async ({ page }) => {
   const session = await createSettledUser("One");
   await review(session, [addDays(today(), -1), today()]);
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
   // Today is already reviewed, so tomorrow is suggested.
   await expect(applyFrom(page)).toHaveValue(addDays(today(), 1));
@@ -102,7 +106,7 @@ test("a change to days already reviewed asks what they meant: move them", async 
 test("a change to days already reviewed asks what they meant: start later", async ({ page }) => {
   const session = await createSettledUser("One");
   await review(session, [today()]);
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Boundary (optional)").fill("New meaning");
   await applyFrom(page).fill(today());
@@ -127,7 +131,7 @@ test("a change to days already reviewed asks what they meant: start later", asyn
 test("removing a precept never loses its reviews", async ({ page }) => {
   const session = await createSettledUser("One");
   await review(session, [today()]);
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Remove One" }).click();
   await applyFrom(page).fill(addDays(today(), -3));
   await save(page);
@@ -138,7 +142,7 @@ test("removing a precept never loses its reviews", async ({ page }) => {
 });
 
 test("problems are explained and nothing is lost", async ({ page }) => {
-  await signIn(page, await createSettledUser(["One", "Two"], today()));
+  await openPrecepts(page, await createSettledUser(["One", "Two"], today()));
   await page.getByRole("button", { name: "Add precept" }).click();
   await save(page);
   await expect(page.getByRole("alert")).toHaveText("Enter a title for each precept.");
@@ -154,7 +158,7 @@ test("problems are explained and nothing is lost", async ({ page }) => {
 
 test("a change made on another device is caught, then shown", async ({ page }) => {
   const session = await createSettledUser("One");
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Boundary (optional)").fill("Mine");
   const [seen] = await rows(session);
@@ -181,7 +185,7 @@ test("a change made on another device is caught, then shown", async ({ page }) =
 
 test("never saves with a date other than the one shown", async ({ page }) => {
   const session = await createSettledUser("One");
-  await signIn(page, session);
+  await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Boundary (optional)").fill("New meaning");
   await expect(applyFrom(page)).toHaveValue(today());
@@ -195,7 +199,7 @@ test("never saves with a date other than the one shown", async ({ page }) => {
 });
 
 test("reorder with buttons and by dragging", async ({ page }) => {
-  await signIn(page, await createSettledUser(["One", "Two", "Three"]));
+  await openPrecepts(page, await createSettledUser(["One", "Two", "Three"]));
   await page.getByRole("button", { name: "Reorder" }).click();
   await expect(page.getByRole("button", { name: "Move One up" })).toBeDisabled();
   await page.getByRole("button", { name: "Move One down" }).click();

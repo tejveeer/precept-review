@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Text } from "../../ui/controls";
 import { PreceptDraftProvider } from "../../data/precept-draft";
+import { ReviewDraftProvider } from "../../data/review-draft";
 import { column } from "../../ui/screen";
 import { FONT, useTheme } from "../../ui/theme";
 
@@ -16,11 +17,13 @@ const TABS = [
 export default function MainLayout() {
   return (
     <PreceptDraftProvider>
-      <View style={styles.fill}>
-        <StatusBar style="light" />
-        <Header />
-        <Slot />
-      </View>
+      <ReviewDraftProvider>
+        <View style={styles.fill}>
+          <StatusBar style="light" />
+          <Header />
+          <Slot />
+        </View>
+      </ReviewDraftProvider>
     </PreceptDraftProvider>
   );
 }
