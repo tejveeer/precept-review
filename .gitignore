@@ -9,3 +9,4 @@ coverage/
 expo-env.d.ts
 test-results/
 playwright-report/
+.wrangler/
