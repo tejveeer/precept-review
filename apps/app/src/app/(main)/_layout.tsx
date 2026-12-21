@@ -3,7 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Text } from "../../ui/controls";
-import { column, Screen } from "../../ui/screen";
+import { PreceptDraftProvider } from "../../data/precept-draft";
+import { column } from "../../ui/screen";
 import { FONT, useTheme } from "../../ui/theme";
 
 const TABS = [
@@ -14,10 +15,13 @@ const TABS = [
 
 export default function MainLayout() {
   return (
-    <Screen header={<Header />}>
-      <StatusBar style="light" />
-      <Slot />
-    </Screen>
+    <PreceptDraftProvider>
+      <View style={styles.fill}>
+        <StatusBar style="light" />
+        <Header />
+        <Slot />
+      </View>
+    </PreceptDraftProvider>
   );
 }
 
@@ -69,6 +73,7 @@ function Header() {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   inner: { ...column, paddingHorizontal: 16 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   link: { color: "#fff", fontFamily: FONT.medium, fontSize: 16, lineHeight: 44, paddingLeft: 16 },

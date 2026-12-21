@@ -1,11 +1,11 @@
-import { LIMITS, planChanges, todayIn } from "@precept-review/core";
+import { FIVE_PRECEPTS, planChanges, todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../data/account";
-import { AppError, explain } from "../data/errors";
+import { explain } from "../data/errors";
 import { signOut } from "../data/session";
-import { Button, Field, Problem, Stack, Text, useTask } from "../ui/controls";
+import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
 import { Screen } from "../ui/screen";
 import { TimeZonePicker } from "../ui/time-zone";
 import { useTheme } from "../ui/theme";
@@ -19,17 +19,17 @@ const STATUSES = [
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 export default function Welcome() {
-  const [step, setStep] = useState<"statuses" | "precept">("statuses");
+  const [step, setStep] = useState<"statuses" | "precepts">("statuses");
   return (
     <Screen>
       {step === "statuses" ? (
         <Statuses
           onNext={() => {
-            setStep("precept");
+            setStep("precepts");
           }}
         />
       ) : (
-        <FirstPrecept
+        <FivePrecepts
           onBack={() => {
             setStep("statuses");
           }}
@@ -46,9 +46,7 @@ function Statuses({ onNext }: { onNext: () => void }) {
     <Stack gap={24}>
       <Stack gap={8}>
         <Text variant="title">How it works</Text>
-        <Text>
-          A precept is a rule you choose for yourself. Each day, you judge how each one held:
-        </Text>
+        <Text>A precept is a training you take on. Each day, you judge how each one held:</Text>
       </Stack>
       <Stack gap={12}>
         {STATUSES.map(({ key, name, meaning }) => (
@@ -63,7 +61,7 @@ function Statuses({ onNext }: { onNext: () => void }) {
       <Text>You can add a short observation to any of them. A day you skip stays unassessed.</Text>
       <Problem message={problem} />
       <Stack gap={12}>
-        <Button kind="primary" label="Create your first precept" onPress={onNext} />
+        <Button kind="primary" label="Continue" onPress={onNext} />
         <Button
           label="Sign out"
           disabled={busy}
@@ -76,27 +74,23 @@ function Statuses({ onNext }: { onNext: () => void }) {
   );
 }
 
-function FirstPrecept({ onBack }: { onBack: () => void }) {
+function FivePrecepts({ onBack }: { onBack: () => void }) {
+  const theme = useTheme();
   const account = useAccount();
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [boundary, setBoundary] = useState("");
   const [timeZone, setTimeZone] = useState(account.timeZone ?? deviceTimeZone);
   const { busy, problem, run } = useTask(explain);
 
-  const save = async () => {
+  const start = async () => {
     const today = todayIn(timeZone);
     const plan = planChanges({
       versions: account.versions,
       assessments: [],
       today,
       applyFrom: today,
-      edits: [{ type: "add", title, boundary }],
+      edits: FIVE_PRECEPTS.map((precept) => ({ type: "add", ...precept })),
     });
-    if (!plan.ok) {
-      if (plan.problem.type === "title_missing") throw new AppError("Enter a title.");
-      throw new AppError("That precept can’t be saved. Shorten it and try again.");
-    }
+    if (!plan.ok) throw new Error(plan.problem.type);
     if (timeZone !== account.timeZone) await account.setTimeZone(timeZone);
     await account.changePrecepts(plan.operations);
     router.replace("/");
@@ -104,23 +98,23 @@ function FirstPrecept({ onBack }: { onBack: () => void }) {
 
   return (
     <Stack gap={24}>
-      <Text variant="title">Your first precept</Text>
-      <Field
-        label="Title"
-        hint="A short name, such as “Reading”."
-        value={title}
-        onChangeText={setTitle}
-        maxLength={LIMITS.title}
-        editable={!busy}
-      />
-      <Field
-        label="Boundary (optional)"
-        hint="The line you can judge at the end of the day, such as “10 pages before bed”."
-        value={boundary}
-        onChangeText={setBoundary}
-        maxLength={LIMITS.boundary}
-        editable={!busy}
-      />
+      <Stack gap={8}>
+        <Text variant="title">The five precepts</Text>
+        <Text>
+          You start with these. You can reword them to match your own practice or tradition, and add
+          or remove precepts, at any time.
+        </Text>
+      </Stack>
+      <View role="list">
+        {FIVE_PRECEPTS.map(({ title, boundary }) => (
+          <View key={title} role="listitem" style={[styles.precept, { borderColor: theme.line }]}>
+            <Text variant="label">{title}</Text>
+            <Text variant="small" muted>
+              {boundary}
+            </Text>
+          </View>
+        ))}
+      </View>
       <Stack gap={4}>
         <TimeZonePicker value={timeZone} onChange={setTimeZone} disabled={busy} />
         <Text variant="small" muted>
@@ -131,10 +125,10 @@ function FirstPrecept({ onBack }: { onBack: () => void }) {
       <Stack gap={12}>
         <Button
           kind="primary"
-          label={busy ? "Saving…" : "Save precept"}
+          label={busy ? "Saving…" : "Start with these"}
           disabled={busy}
           onPress={() => {
-            run(save);
+            run(start);
           }}
         />
         <Button label="Back" disabled={busy} onPress={onBack} />
@@ -143,4 +137,7 @@ function FirstPrecept({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({ status: { padding: 14, borderRadius: 8 } });
+const styles = StyleSheet.create({
+  status: { padding: 14, borderRadius: 8 },
+  precept: { borderTopWidth: 1, paddingVertical: 12 },
+});

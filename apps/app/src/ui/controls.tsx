@@ -44,8 +44,11 @@ export function Button({
   onPress,
   kind = "secondary",
   disabled = false,
+  accessibilityLabel,
 }: {
   label: string;
+  /** Says more than the label, for screen readers. Must contain the label. */
+  accessibilityLabel?: string;
   onPress: () => void;
   kind?: "primary" | "secondary";
   disabled?: boolean;
@@ -55,6 +58,7 @@ export function Button({
   return (
     <Pressable
       role="button"
+      {...(accessibilityLabel ? { "aria-label": accessibilityLabel } : {})}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
@@ -69,6 +73,88 @@ export function Button({
         {label}
       </Text>
     </Pressable>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled = false,
+}: {
+  icon: string;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.icon,
+        { borderColor: theme.outline },
+        pressed && { backgroundColor: theme.soft },
+        disabled && styles.faded,
+      ]}
+    >
+      <Text variant="label">{icon}</Text>
+    </Pressable>
+  );
+}
+
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      role="checkbox"
+      aria-checked={checked}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={() => {
+        onChange(!checked);
+      }}
+      style={styles.checkbox}
+    >
+      <View
+        style={[
+          styles.box,
+          { borderColor: theme.outline },
+          checked && { backgroundColor: theme.action, borderColor: theme.action },
+        ]}
+      >
+        {checked ? (
+          <Text variant="small" aria-hidden color={theme.onAction}>
+            ✓
+          </Text>
+        ) : null}
+      </View>
+      <Text style={styles.checkboxLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Good news or a question. Announced without interrupting. */
+export function Notice({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View role="status" style={[styles.problem, styles.notice, { backgroundColor: theme.soft }]}>
+      {children}
+    </View>
   );
 }
 
@@ -135,6 +221,25 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   problem: { padding: 14, borderRadius: 8 },
+  notice: { gap: 12 },
+  icon: {
+    width: 44,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
+  checkboxLabel: { flex: 1 },
+  box: {
+    width: 24,
+    height: 24,
+    borderWidth: 2,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
 
 /** Runs one task at a time, with its progress and any problem ready to show. */
