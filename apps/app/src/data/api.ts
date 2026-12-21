@@ -1,5 +1,6 @@
 import {
   changePreceptsOperations,
+  type saveDayEntries,
   type Assessment,
   type PlainDate,
   type PreceptOperation,
@@ -88,14 +89,23 @@ interface AssessmentRow {
   observation: string | null;
 }
 
+const toAssessment = ({ version_id, ...rest }: AssessmentRow): Assessment => ({
+  versionId: version_id,
+  ...rest,
+});
+
 /** Every assessment on or after a date. */
-export async function loadAssessmentsFrom(date: PlainDate): Promise<Assessment[]> {
+export const loadAssessmentsFrom = (date: PlainDate) => loadAssessments(date, "9999-12-31");
+
+/** Every assessment from one date to another, both included. */
+export async function loadAssessments(from: PlainDate, to: PlainDate): Promise<Assessment[]> {
   const rows: AssessmentRow[] = [];
   for (;;) {
     const { data, error } = await supabase
       .from("assessments")
       .select("version_id, date, status, observation")
-      .gte("date", date)
+      .gte("date", from)
+      .lte("date", to)
       .order("id")
       .range(rows.length, rows.length + PAGE - 1)
       .overrideTypes<AssessmentRow[], { merge: false }>();
@@ -103,7 +113,17 @@ export async function loadAssessmentsFrom(date: PlainDate): Promise<Assessment[]
     rows.push(...data);
     if (data.length < PAGE) break;
   }
-  return rows.map(({ version_id, ...rest }) => ({ versionId: version_id, ...rest }));
+  return rows.map(toAssessment);
+}
+
+/** Saves one day's review, all of it or none of it, and returns that day's assessments. */
+export async function saveDay(
+  day: PlainDate,
+  entries: ReturnType<typeof saveDayEntries>,
+): Promise<Assessment[]> {
+  const saved = await supabase.rpc("save_day", { day, entries });
+  if (saved.error) throw saved.error;
+  return (saved.data as AssessmentRow[]).map(toAssessment);
 }
 
 export async function loadTimeZones(): Promise<string[]> {

@@ -38,6 +38,9 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await page.getByRole("button", { name: "America/New York" }).click();
   await page.getByRole("button", { name: "Start with these" }).click();
 
+  await expect(page.getByRole("heading", { name: /^Today, / })).toBeVisible();
+  await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
+  await page.getByRole("link", { name: "Precepts" }).click();
   await expect(page.getByRole("heading", { name: "Precepts in effect" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group")).toHaveCount(5);
@@ -66,7 +69,7 @@ test("losing the connection during the first run can be retried", async ({ page 
   await expect(page.getByRole("alert")).toContainText("Couldn’t connect");
   await page.unroute("**/rest/v1/**");
   await page.getByRole("button", { name: "Start with these" }).click();
-  await expect(page.getByRole("group")).toHaveCount(5);
+  await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
 });
 
 test("a failed load can be retried", async ({ page }) => {
