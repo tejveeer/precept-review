@@ -28,3 +28,7 @@ They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty loc
 Its browser tests use the same two values, set as environment variables:
 
     pnpm test:e2e
+
+## Deployment
+
+Every merge to `main` that passes its checks updates the staging database, then the staging app on Cloudflare. It needs three repository secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STAGING_DATABASE_URL`.

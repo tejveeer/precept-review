@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never interrupt a deployment part-way through a database change.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -67,3 +68,43 @@ jobs:
           echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
       - run: pnpm --filter @precept-review/app exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, database, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: 1
+      WRANGLER_SEND_METRICS: false
+      DO_NOT_TRACK: 1
+      # Public values that ship inside the app.
+      EXPO_PUBLIC_SUPABASE_URL: https://ktiktzzpqfbybknkwpwh.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_My0A_z2hEbRiw9lSPi-N5Q_ztLtCRGJ
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @precept-review/app build:web
+      - name: Check the database address
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          case "$DATABASE_URL" in
+            "") echo "::error::The STAGING_DATABASE_URL secret is missing."; exit 1 ;;
+            *"[YOUR-PASSWORD]"*) echo "::error::Replace [YOUR-PASSWORD] in STAGING_DATABASE_URL."; exit 1 ;;
+            postgres*://postgres.ktiktzzpqfbybknkwpwh:*@*.pooler.supabase.com:5432/*) ;;
+            *) echo "::error::STAGING_DATABASE_URL is not this project's Session pooler address."; exit 1 ;;
+          esac
+      # The database goes first: the app may need what it adds.
+      - run: pnpm exec supabase db push --remote="$DATABASE_URL" --yes
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      - run: pnpm --filter @precept-review/app exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
