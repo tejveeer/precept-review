@@ -2,7 +2,7 @@
 
 "Precept Review" is a working name and `example.org` a placeholder until a name and domain are chosen.
 
-A free, non-profit, multi-user version of an existing personal tool. People define **precepts** (behavioural and mental-training constraints they chose), assess each one daily, and look back by week. Web, iOS and Android.
+A free, non-profit, multi-user version of an existing personal tool. People define **precepts** (behavioural and mental-training constraints they chose), assess each one daily, and look back by week. Web first, then Android. iOS only if there is concrete demand.
 
 The original page (`reference/index.html`, exported from Claude) is the behavioural reference. If this brief and the page disagree on day, week or precept behaviour, ask. Replace its Notion layer completely; do not port it.
 
@@ -19,7 +19,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 One pnpm monorepo:
 
     apps/site      Astro, static output   -> example.org
-    apps/app       Expo + Expo Router     -> app.example.org, iOS, Android
+    apps/app       Expo + Expo Router     -> app.example.org, Android (iOS later)
     packages/core  Pure TypeScript: dates, version rules, types, tests
     supabase/      Migrations, SQL functions, database tests
 
@@ -124,11 +124,9 @@ Quick and calm; people use this daily, so nothing should make them wait.
 ## 5. New features
 
 - **Sign-in:** OAuth only, through Supabase Auth. No passwords in v1.
-  - Google from the web launch. Sign in with Apple added with the mobile apps, on iOS, Android and web; the App Store needs a privacy-focused option beside Google.
+  - Google only, on web and Android.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
-  - Before Apple sign-in ships, let a signed-in user link a second provider in settings. Apple's hidden email addresses mean accounts cannot always be matched by email.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
-  - Deleting an account also revokes its Apple token.
 - **First run:** explain the three statuses in one screen, then create the first precept. Give neutral format examples, not recommended precepts.
 - **Export:** all data as JSON and CSV.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
@@ -148,11 +146,19 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 Planned after the web launch, not in v1. It will let people read and record reviews from AI apps, as a Supabase Edge Function using Supabase Auth's OAuth server. To keep this cheap, every read and write rule must live in the database functions or `packages/core`, never only in app screens.
 
+## Later: iOS app
+
+Deferred until there is concrete demand. iPhone users have the web app, which must work well in Safari and when added to the Home Screen.
+
+- The App Store requires a privacy-focused login beside Google, so the iOS app and Sign in with Apple ship together.
+- It then also needs: linking a second login in settings (Apple can hide a user's email, so accounts cannot always be matched), and revoking the Apple token on account deletion.
+- Until then, avoid Android-only code where a cross-platform option exists, but do not build or test iOS.
+
 ## 7. Deployment
 
 - **Pull request:** type check, lint, unit tests, database tests on a fresh local Supabase, build, and preview links using staging.
 - **Merge to `main`:** apply migrations to production, then deploy site and app. Migrations must work with the previous app version, because phones update late.
-- **Mobile release:** manual trigger. Build, send to TestFlight and Google closed testing, then submit.
+- **Mobile release:** manual trigger. Build, send to Google Play closed testing, then submit.
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
@@ -176,7 +182,7 @@ Finish and test each step before the next. One pull request per step.
 8. Public site and `/try`
 9. Production launch on web; owner's Notion import
 10. Private beta with 5 to 10 people, then fixes
-11. Sign in with Apple, account linking, iOS and Android builds, store listings, testing, submission
+11. Android build, store listing, closed testing, submission
 
 **Web v1 is done when** all section 4 rules have tests, two-user isolation passes, a restore has been tested, and the owner has used it for seven days without needing the old page.
 

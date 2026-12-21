@@ -1,6 +1,6 @@
 # Precept Review
 
-A free, non-profit daily precept review for web, iOS and Android.
+A free, non-profit daily precept review for web, then Android. iOS is deferred; see `BRIEF.md`.
 
 - `BRIEF.md` is the source of truth for scope, rules, architecture and build order. Read it before any work.
 - `reference/index.html` is the original single-user page. Use it for behaviour and look only; do not port its Notion code.
