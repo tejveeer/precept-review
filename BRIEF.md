@@ -123,7 +123,12 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 ## 5. New features
 
-- **Sign-up:** email and password with email verification, and password reset. No social login in v1; this avoids Apple's extra rules for it. Use a proper email sender, not Supabase's built-in test one.
+- **Sign-in:** OAuth only, through Supabase Auth. No passwords in v1.
+  - Google from the web launch. Sign in with Apple added with the mobile apps, on iOS, Android and web; the App Store needs a privacy-focused option beside Google.
+  - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
+  - Before Apple sign-in ships, let a signed-in user link a second provider in settings. Apple's hidden email addresses mean accounts cannot always be matched by email.
+  - Provider secrets live in Supabase and local environment files, never in the repo or a client.
+  - Deleting an account also revokes its Apple token.
 - **First run:** explain the three statuses in one screen, then create the first precept. Give neutral format examples, not recommended precepts.
 - **Export:** all data as JSON and CSV.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
@@ -163,7 +168,7 @@ Finish and test each step before the next. One pull request per step.
 
 1. Monorepo, CI, and `packages/core` with date and version rules, fully unit tested
 2. Database schema, access rules, SQL functions, and two-user tests
-3. Sign-up, sign-in, and first run
+3. Google sign-in and first run
 4. Precepts tab
 5. Day tab
 6. Week tab
@@ -171,7 +176,7 @@ Finish and test each step before the next. One pull request per step.
 8. Public site and `/try`
 9. Production launch on web; owner's Notion import
 10. Private beta with 5 to 10 people, then fixes
-11. iOS and Android builds, store listings, testing, submission
+11. Sign in with Apple, account linking, iOS and Android builds, store listings, testing, submission
 
 **Web v1 is done when** all section 4 rules have tests, two-user isolation passes, a restore has been tested, and the owner has used it for seven days without needing the old page.
 
