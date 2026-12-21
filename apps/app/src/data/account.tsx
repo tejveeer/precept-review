@@ -26,6 +26,7 @@ interface AccountContextValue {
   setTimeZone: (timeZone: string) => Promise<void>;
   changePrecepts: (operations: readonly PreceptOperation[]) => Promise<void>;
   reorderPrecepts: (preceptIds: readonly string[]) => Promise<void>;
+  eraseData: () => Promise<void>;
 }
 
 /** True until a precept exists, so someone who left part-way through comes back to it. */
@@ -91,6 +92,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           await api.changePrecepts(operations, state.account.versions);
         } finally {
           // Also after a refusal, so the user sees what it conflicted with.
+          await reload();
+        }
+      },
+      eraseData: async () => {
+        try {
+          await api.eraseMyData();
+        } finally {
           await reload();
         }
       },

@@ -126,6 +126,12 @@ export async function saveDay(
   return (saved.data as AssessmentRow[]).map(toAssessment);
 }
 
+/** Deletes every precept, review and setting the user has. Their sign-in stays. */
+export async function eraseMyData(): Promise<void> {
+  const { error } = await supabase.rpc("erase_my_data");
+  if (error) throw error;
+}
+
 export async function loadTimeZones(): Promise<string[]> {
   const zones = await supabase.rpc("time_zones");
   if (zones.error) throw zones.error;
