@@ -43,4 +43,4 @@ jobs:
       # Starts Supabase's own Postgres and applies every migration from scratch.
       - run: pnpm exec supabase db start
       - run: pnpm test:db
-      - run: pnpm exec supabase db lint --local --fail-on warning
+      - run: pnpm exec supabase db lint --local --schema public,private --fail-on warning

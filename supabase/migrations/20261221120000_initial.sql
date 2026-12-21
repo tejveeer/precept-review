@@ -166,7 +166,7 @@ declare
   entry record;
   version public.precept_versions;
   saved public.assessments;
-  changed uuid[] := '{}';
+  changed uuid[] := '{}'::uuid[];
 begin
   if day is null or entries is null or jsonb_typeof(entries) <> 'array' then
     perform private.fail('invalid_request');
@@ -233,7 +233,7 @@ declare
   op record;
   version public.precept_versions;
   new_id uuid;
-  touched uuid[] := '{}';
+  touched uuid[] := '{}'::uuid[];
   taken text;
 begin
   if operations is null or jsonb_typeof(operations) <> 'array' then
