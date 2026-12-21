@@ -27,3 +27,29 @@ export function dayHeading(date: PlainDate, today: PlainDate): string {
     ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
   });
 }
+
+/** "Dec 21 to 27" or "Dec 28 to Jan 3", with years when they differ from this year. */
+export function weekRange(monday: PlainDate, today: PlainDate): string {
+  const sunday = addDays(monday, 6);
+  const format = (d: PlainDate) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      ...(d.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    }).format(new Date(`${d}T12:00:00Z`));
+  const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7);
+  const end = sameMonth ? String(Number(sunday.slice(8))) : format(sunday);
+  return `${format(monday)} to ${end}`;
+}
+
+/** "Mo" and "21", short enough for a narrow phone. */
+export function dayColumn(date: PlainDate): { weekday: string; day: string } {
+  const at = new Date(`${date}T12:00:00Z`);
+  return {
+    weekday: new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", weekday: "short" })
+      .format(at)
+      .slice(0, 2),
+    day: String(at.getUTCDate()),
+  };
+}
