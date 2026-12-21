@@ -53,7 +53,11 @@ export function apply(world: World, operations: readonly PreceptOperation[]): Wo
       ];
     else if (op.type === "update") patch(op.versionId, { title: op.title, boundary: op.boundary });
     else if (op.type === "retire") patch(op.versionId, { retiredOn: op.retiredOn });
-    else {
+    else if (op.type === "cancel") {
+      const start = versions.find((v) => v.id === op.versionId)?.effectiveFrom ?? null;
+      patch(op.versionId, { retiredOn: start });
+      if (op.reopenVersionId) patch(op.reopenVersionId, { retiredOn: null });
+    } else {
       const old = versions.find((v) => v.id === op.versionId);
       if (!old) throw new Error("Unknown version");
       patch(old.id, { retiredOn: op.effectiveFrom });

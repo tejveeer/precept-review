@@ -68,7 +68,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ### Access rules
 
-- Row-level security on every table: `user_id = auth.uid()` for select, insert, update and delete.
+- Row-level security on every table: `user_id = auth.uid()`. Users have no permission to delete rows; history goes only with the account.
 - Multi-row changes go through SQL functions that run as the caller (`security invoker`) in one transaction: `save_day`, `change_precepts`, `reorder_precepts`.
 - Revoke table access from the anonymous role.
 - **Automated tests with two users** must prove that neither can read, write, link to or delete the other's rows. A failure blocks merging.
@@ -84,7 +84,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - An observation without a status cannot be saved. Name the precept that needs one.
 - Drafts survive moving between days and tabs. Show the count of unsaved changes, "All saved", or how many are not assessed.
 - A missing assessment is **not** Stable. Never infer a status.
-- If a record changed elsewhere since it was loaded, save nothing and show the newer value. Fields the user did not edit take the newer value; their own edits are kept. They can then save again. Compare `updated_at` in `save_day`.
+- If a record changed elsewhere since it was loaded, save nothing and show the newer value. Fields the user did not edit take the newer value; their own edits are kept. They can then save again. `save_day` receives the values the user saw and compares them with what is stored.
 
 ### Week
 
@@ -102,7 +102,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - Add, edit and remove, with one "Changes apply from" date (D). Default D is today, or tomorrow if today already has an assessment.
 - **Change of meaning:** retire the old version on D and create a new one from D.
 - **"Only fixing the wording":** update in place. Also do this if the version starts on D or has not started.
-- **Remove:** set `retired_on` to D. If it has not started, set it to its own start date. Never delete a version.
+- **Remove:** set `retired_on` to D. If it has not started, cancel it by setting `retired_on` to its own start date, and reopen the version it was due to replace, if any. (The original page ends the precept instead.) Never delete a version.
 - **Change with assessments on or after D:** ask whether those days were judged by the new meaning. Yes moves them to the new version. No starts the change the day after the last one.
 - **Removal with assessments on or after D:** save nothing and offer the day after the last one.
 - **D before a version's start:** ask for a later date.
