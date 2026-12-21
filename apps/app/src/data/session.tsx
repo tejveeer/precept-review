@@ -1,0 +1,75 @@
+import type { Session } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
+import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
+import { AppError } from "./errors";
+import { supabase } from "./supabase";
+
+/** Undefined while the saved session is being read, null when signed out. */
+const SessionContext = createContext<Session | null | undefined>(undefined);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, next) => {
+      setSession(next);
+    });
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
+  return <SessionContext value={session}>{children}</SessionContext>;
+}
+
+export const useSession = () => use(SessionContext);
+
+/** Supabase accepts only addresses on its own list, so this must match one exactly. */
+const callbackUrl = () =>
+  Platform.OS === "web"
+    ? `${window.location.origin}/auth/callback`
+    : Linking.createURL("auth/callback");
+
+/** Opens Google. On the web this leaves the page, and the callback screen finishes signing in. */
+export async function signInWithGoogle(): Promise<void> {
+  const redirectTo = callbackUrl();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      skipBrowserRedirect: Platform.OS !== "web",
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error) throw error;
+  if (Platform.OS === "web") return;
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type === "success") await finishSignIn(new URL(result.url).searchParams);
+}
+
+let finishing: { code: string; done: Promise<void> } | undefined;
+
+/** Completes a sign-in from the address Google sent the user back to. */
+export function finishSignIn(params: URLSearchParams): Promise<void> {
+  const code = params.get("code");
+  if (!code) {
+    const cancelled = params.get("error") === "access_denied";
+    return Promise.reject(
+      new AppError(cancelled ? "Sign-in was cancelled." : "Google sign-in didn’t work. Try again."),
+    );
+  }
+  // A code works once, and a screen can run its effects twice.
+  if (finishing?.code !== code) finishing = { code, done: exchange(code) };
+  return finishing.done;
+}
+
+async function exchange(code: string): Promise<void> {
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) throw new AppError("That sign-in link has expired. Try again.");
+}
+
+/** Signs out on this device only. */
+export async function signOut(): Promise<void> {
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) throw error;
+}

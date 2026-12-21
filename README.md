@@ -19,3 +19,12 @@ Needs Node 22 or later and pnpm.
     pnpm test:db
 
 They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty local database.
+
+`apps/app` is the app for web and Android. To run it, start Supabase, copy `apps/app/.env.example` to `apps/app/.env`, and fill in the values from `supabase status`:
+
+    pnpm exec supabase start
+    pnpm --filter @precept-review/app web
+
+Its browser tests use the same two values, set as environment variables:
+
+    pnpm test:e2e
