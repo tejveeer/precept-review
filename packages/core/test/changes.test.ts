@@ -144,8 +144,28 @@ describe("removing", () => {
     for (const applyFrom of [TODAY, "2027-02-01"])
       expect(plan({ versions: [v], applyFrom, edits: [remove("a")] })).toEqual({
         ok: true,
-        operations: [{ type: "retire", versionId: "a", retiredOn: "2027-01-05" }],
+        operations: [{ type: "cancel", versionId: "a", reopenVersionId: null }],
       });
+  });
+
+  it("lets the old version carry on when an upcoming change is cancelled", () => {
+    const old = version("a1", { preceptId: "a", title: "Phone", retiredOn: "2027-01-05" });
+    const next = version("a2", { preceptId: "a", title: "Screen", effectiveFrom: "2027-01-05" });
+    const versions = [old, next];
+    const result = plan({ versions, edits: [remove("a2")] });
+    expect(result).toEqual({
+      ok: true,
+      operations: [{ type: "cancel", versionId: "a2", reopenVersionId: "a1" }],
+    });
+    if (!result.ok) return;
+    const after = apply({ versions, assessments: [] }, result.operations).versions;
+    expect(currentVersions(after, TODAY)).toEqual([{ ...old, retiredOn: null }]);
+
+    // Its title may have been taken in the meantime.
+    const taken = version("b", { title: "phone", effectiveFrom: "2027-01-05" });
+    expect(plan({ versions: [...versions, taken], edits: [remove("a2")] })).toMatchObject({
+      problem: { type: "title_taken" },
+    });
   });
 
   it("refuses to orphan assessments and offers the next safe date", () => {

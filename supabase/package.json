@@ -1,0 +1,17 @@
+{
+  "name": "@precept-review/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test:db": "vitest run"
+  },
+  "devDependencies": {
+    "@precept-review/core": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "vitest": "^5.1.2"
+  }
+}

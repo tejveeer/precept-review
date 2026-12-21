@@ -1,6 +1,6 @@
 import { addDays, isPlainDate, type PlainDate } from "./dates";
 import { LIMITS, textLength, textOrNull, type Assessment, type PreceptVersion } from "./model";
-import { overlaps } from "./precepts";
+import { isCancelled, overlaps } from "./precepts";
 
 export type PreceptEdit =
   | { type: "add"; title: string; boundary: string | null }
@@ -28,7 +28,9 @@ export type PreceptOperation =
       /** Moves the old version's assessments on or after `effectiveFrom` to the new one. */
       moveAssessments: boolean;
     }
-  | { type: "retire"; versionId: string; retiredOn: PlainDate };
+  | { type: "retire"; versionId: string; retiredOn: PlainDate }
+  /** Cancels a version before it starts. The version it was to replace, if any, carries on. */
+  | { type: "cancel"; versionId: string; reopenVersionId: string | null };
 
 export type ChangeProblem =
   | { type: "invalid_date" }
@@ -118,7 +120,10 @@ export function planChanges(request: ChangeRequest): ChangePlan {
     const notStarted = start !== null && start > today && own.length === 0;
 
     if (edit.type === "remove" && notStarted) {
-      operations.push({ type: "retire", versionId, retiredOn: start });
+      const previous = versions.find(
+        (v) => v.preceptId === version.preceptId && v.retiredOn === start && !isCancelled(v),
+      );
+      operations.push({ type: "cancel", versionId, reopenVersionId: previous?.id ?? null });
       continue;
     }
     if (edit.type === "edit") {
@@ -191,7 +196,11 @@ function findTakenTitle(
     const entry = entries.get(op.versionId);
     if (!entry) continue;
     if (op.type === "update") Object.assign(entry, { title: op.title, touched: true });
-    else entry.retiredOn = op.type === "retire" ? op.retiredOn : op.effectiveFrom;
+    else if (op.type === "cancel") {
+      entry.retiredOn = entry.effectiveFrom;
+      const reopened = entries.get(op.reopenVersionId ?? "");
+      if (reopened) Object.assign(reopened, { retiredOn: null, touched: true });
+    } else entry.retiredOn = op.type === "retire" ? op.retiredOn : op.effectiveFrom;
   }
   const all = [...entries.values(), ...added];
   for (const entry of all)
