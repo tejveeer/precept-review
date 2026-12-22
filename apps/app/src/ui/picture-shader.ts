@@ -51,6 +51,12 @@ vec3 look(sampler2D photo, vec3 shape, vec3 root, vec2 at, vec2 grain) {
   vec2 push = vec2(lean, abs(lean) * 0.25)
     + root.z * reach * flutter * (0.35 + abs(breeze)) * vec2(0.8, 0.5);
 
+  // Even in still air a slow swell passes through, a breath of about seven seconds. A second,
+  // slower one keeps it from repeating.
+  float swell = 0.65 * sin(p.x * 5.0 + p.y * 3.0 - time * 0.9)
+    + 0.35 * sin(p.y * 4.0 - p.x * 2.0 - time * 0.57);
+  push += root.z * mix(0.3, 1.0, reach) * swell * vec2(0.5, 0.22);
+
   // A hand brushes past: what is near it is carried along, or parts around a press.
   vec2 away = (at - hand) * vec2(frame, 1.0);
   float near = exp(-dot(away, away) * 14.0);
