@@ -5,7 +5,7 @@
 export const FIVE_PRECEPTS = [
   { title: "No killing", boundary: null },
   { title: "No stealing", boundary: null },
-  { title: "No sexual misconduct", boundary: null },
+  { title: "No cheating", boundary: null },
   { title: "No lying", boundary: null },
   { title: "No intoxicants", boundary: null },
 ] as const;
