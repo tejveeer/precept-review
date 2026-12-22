@@ -95,6 +95,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - The last column is Stable days out of assessed days.
 - Distinguish: not assessed, not yet due, not in effect.
 - Label versions that start or end within the week.
+- On phones the grid leaves out the Stable column, day numbers and start or end dates, so the squares have room. Selecting a square shows its dates.
 
 ### Precepts
 
