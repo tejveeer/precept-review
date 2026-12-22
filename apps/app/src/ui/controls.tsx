@@ -8,18 +8,24 @@ import {
   type TextInputProps,
   type TextProps,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { FONT, useTheme } from "./theme";
 
 type Variant = "body" | "small" | "label" | "item" | "heading" | "title";
 
-/** Names and titles are in the serif, one size. Rank comes from the face, weight and grey. */
+/** One serif in three sizes. Rank comes from size, weight and grey. */
 const TEXT = StyleSheet.create({
-  small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
-  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
-  label: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 24 },
-  item: { fontFamily: FONT.serifMedium, fontSize: 22, lineHeight: 28 },
-  heading: { fontFamily: FONT.serif, fontSize: 22, lineHeight: 30 },
-  title: { fontFamily: FONT.serifMedium, fontSize: 22, lineHeight: 30 },
+  small: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 21 },
+  body: { fontFamily: FONT.regular, fontSize: 17, lineHeight: 24 },
+  label: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24 },
+  item: { fontFamily: FONT.medium, fontSize: 22, lineHeight: 28 },
+  heading: { fontFamily: FONT.regular, fontSize: 22, lineHeight: 30 },
+  title: { fontFamily: FONT.medium, fontSize: 22, lineHeight: 30 },
 });
 const LEVEL: Partial<Record<Variant, number>> = { title: 1, heading: 2 };
 
@@ -87,13 +93,16 @@ export function Button({
   );
 }
 
+const TURN = { up: "-45deg", right: "45deg", down: "135deg", left: "-135deg" } as const;
+
+/** A fine chevron, drawn rather than typed so that its line is as light as the underlines. */
 export function IconButton({
-  icon,
+  points,
   label,
   onPress,
   disabled = false,
 }: {
-  icon: string;
+  points: keyof typeof TURN;
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -112,7 +121,9 @@ export function IconButton({
         disabled && styles.off,
       ]}
     >
-      <Text style={styles.arrow}>{icon}</Text>
+      <View
+        style={[styles.chevron, { borderColor: theme.ink, transform: [{ rotate: TURN[points] }] }]}
+      />
     </Pressable>
   );
 }
@@ -168,20 +179,28 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
+/** A line of ink draws itself along the foot of the field while someone writes in it. */
 export function Field({
   label,
   hint,
   labelHidden = false,
-  plain = false,
+  ruled = false,
+  onFocus,
+  onBlur,
   ...input
 }: {
   label: string;
   hint?: string;
   labelHidden?: boolean;
-  /** Without a box, for writing straight onto the page. */
-  plain?: boolean;
+  /** A line to write on, as on ruled paper, instead of a tinted box. */
+  ruled?: boolean;
 } & TextInputProps) {
   const theme = useTheme();
+  const drawn = useSharedValue(0);
+  const ink = useAnimatedStyle(() => ({ transform: [{ scaleX: drawn.get() }] }));
+  const draw = (to: 0 | 1) => {
+    drawn.set(withTiming(to, { duration: 380, easing: Easing.out(Easing.cubic) }));
+  };
   return (
     <View style={styles.field}>
       {labelHidden ? null : <Text variant="label">{label}</Text>}
@@ -190,17 +209,30 @@ export function Field({
           {hint}
         </Text>
       ) : null}
-      <TextInput
-        aria-label={label}
-        placeholderTextColor={theme.muted}
-        {...input}
-        style={[
-          TEXT.body,
-          styles.input,
-          { color: theme.ink },
-          plain ? styles.plain : { backgroundColor: theme.soft },
-        ]}
-      />
+      <View>
+        <TextInput
+          aria-label={label}
+          placeholderTextColor={theme.muted}
+          selectionColor={theme.ink}
+          {...input}
+          onFocus={(event) => {
+            draw(1);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            draw(0);
+            onBlur?.(event);
+          }}
+          style={[
+            TEXT.body,
+            styles.input,
+            { color: theme.ink },
+            ruled ? styles.ruled : { backgroundColor: theme.soft },
+          ]}
+        />
+        {ruled ? <View style={[styles.rule, { backgroundColor: theme.outline }]} /> : null}
+        <Animated.View style={[styles.ink, { backgroundColor: theme.ink }, ink]} />
+      </View>
     </View>
   );
 }
@@ -222,17 +254,28 @@ export const Stack = ({ gap = 16, children }: { gap?: number; children: ReactNod
 
 const styles = StyleSheet.create({
   button: { minWidth: 44, minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  primary: { minHeight: 48, paddingHorizontal: 22, alignItems: "center" },
+  // The serif sits high in its line, so blocks around it are a little deeper above.
+  primary: { minHeight: 48, paddingTop: 4, paddingHorizontal: 22, alignItems: "center" },
   underline: { alignSelf: "flex-start", borderBottomWidth: 1 },
   end: { alignSelf: "flex-end" },
   faded: { opacity: 0.45 },
   off: { opacity: 0.25 },
   field: { gap: 4 },
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
-  plain: { minHeight: 44, paddingHorizontal: 0, paddingVertical: 10 },
+  ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 6 },
+  rule: { position: "absolute", right: 0, bottom: 0, left: 0, height: 1 },
+  ink: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    height: 2,
+    transformOrigin: "left",
+    pointerEvents: "none",
+  },
   notice: { padding: 16, gap: 12 },
-  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  arrow: { fontSize: 20, lineHeight: 28 },
+  icon: { width: 44, height: 44, paddingBottom: 4, alignItems: "center", justifyContent: "center" },
+  chevron: { width: 11, height: 11, borderTopWidth: 1, borderRightWidth: 1 },
   checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
   checkboxLabel: { flex: 1 },
   box: {

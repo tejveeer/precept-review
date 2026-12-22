@@ -1,9 +1,9 @@
 import {
-  HankenGrotesk_400Regular,
-  HankenGrotesk_600SemiBold,
+  Newsreader_400Regular,
+  Newsreader_500Medium,
+  Newsreader_600SemiBold,
   useFonts,
-} from "@expo-google-fonts/hanken-grotesk";
-import { Newsreader_400Regular, Newsreader_500Medium } from "@expo-google-fonts/newsreader";
+} from "@expo-google-fonts/newsreader";
 import { Stack as Routes } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -20,10 +20,9 @@ watchForCrashes();
 
 export default function RootLayout() {
   const [loaded, failed] = useFonts({
-    HankenGrotesk_400Regular,
-    HankenGrotesk_600SemiBold,
     Newsreader_400Regular,
     Newsreader_500Medium,
+    Newsreader_600SemiBold,
   });
   return (
     <GestureHandlerRootView>

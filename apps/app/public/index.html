@@ -35,6 +35,10 @@
         outline: 2px solid light-dark(#0b0c0e, #f1f1ee) !important;
         outline-offset: 2px;
       }
+      /* Text fields draw a line of ink instead. Clear, so that high-contrast modes still show it. */
+      :is(textarea, input:not([type="date"])):focus-visible {
+        outline-color: transparent !important;
+      }
     </style>
   </head>
   <body>

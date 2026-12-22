@@ -90,14 +90,14 @@ export default function Week() {
             </View>
           ) : null}
           <IconButton
-            icon="←"
+            points="left"
             label="Previous week"
             onPress={() => {
               go(addDays(monday, -7));
             }}
           />
           <IconButton
-            icon="→"
+            points="right"
             label="Next week"
             disabled={monday >= thisWeek}
             onPress={() => {
@@ -328,18 +328,20 @@ function Row({
                   : quiet
                     ? null
                     : { backgroundColor: theme.soft },
-                isSelected && [
-                  styles.selected,
-                  { borderColor: theme.background, outlineColor: theme.ink },
-                ],
+                isSelected && [styles.selected, { outlineColor: theme.ink }],
                 highlight && status !== highlight && styles.dim,
               ]}
             >
+              {/* On top of the square rather than a border of it, which would push the dot inwards. */}
+              {isSelected ? (
+                <View style={[styles.ring, { borderColor: theme.background }]} />
+              ) : null}
               <Text variant="label" aria-hidden color={status ? theme[status].ink : theme.muted}>
                 {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
               </Text>
               {cell.observation ? (
                 <View
+                  testID="observation-dot"
                   style={[
                     styles.dot,
                     { backgroundColor: status ? theme[status].ink : theme.muted },
@@ -362,7 +364,7 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", marginRight: -12 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
   thisWeek: { marginRight: 8 },
   grow: { flex: 1 },
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
@@ -377,8 +379,9 @@ const styles = StyleSheet.create({
   countCell: { width: 44 },
   headerText: { textAlign: "center" },
   right: { textAlign: "right" },
-  square: { height: 46, alignItems: "center", justifyContent: "center" },
-  selected: { borderWidth: 2, outlineWidth: 2, outlineStyle: "solid", zIndex: 1 },
+  square: { height: 46, paddingTop: 4, alignItems: "center", justifyContent: "center" },
+  ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2 },
+  selected: { outlineWidth: 2, outlineStyle: "solid", zIndex: 1 },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
   details: { minHeight: 96 },
 });

@@ -113,7 +113,7 @@ function Row({
         {title}
       </Text>
       <IconButton
-        icon="↑"
+        points="up"
         label={`Move ${title} up`}
         disabled={disabled || index === 0}
         onPress={() => {
@@ -121,7 +121,7 @@ function Row({
         }}
       />
       <IconButton
-        icon="↓"
+        points="down"
         label={`Move ${title} down`}
         disabled={disabled || index === count - 1}
         onPress={() => {

@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 
-export type PictureName = "daisy" | "roses" | "tree";
+export type PictureName = "daisies" | "roses" | "tree";
 
 interface Picture {
   source: ImageSourcePropType;
@@ -13,11 +13,11 @@ interface Picture {
 }
 
 export const PICTURES: Record<PictureName, Picture> = {
-  daisy: {
+  daisies: {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- how Metro bundles images
-    source: require("../../assets/pictures/daisy.jpg") as ImageSourcePropType,
-    focus: [0.38, 0.42],
-    root: [0.6, 1.05],
+    source: require("../../assets/pictures/daisies.jpg") as ImageSourcePropType,
+    focus: [0.5, 0.56],
+    root: [0.58, 1.1],
     sway: 0.03,
   },
   roses: {
@@ -36,9 +36,9 @@ export const PICTURES: Record<PictureName, Picture> = {
   },
 };
 
-/** One flower for a day, several for a week, and the tree for what lasts. */
+/** Daisies for a day, roses for a week, and the tree for what lasts. */
 export function pictureFor(path: string): PictureName {
-  if (path === "/day") return "daisy";
+  if (path === "/day") return "daisies";
   if (path === "/week") return "roses";
   return "tree";
 }

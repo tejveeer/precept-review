@@ -12,7 +12,7 @@ const light = {
   action: "#0b0c0e",
   onAction: "#ffffff",
   problem: "#a30d0d",
-  // Taken from the photographs: moss, lit leaves and the red cloth.
+  // Moss and lit leaves, from the photograph of the tree, and a deep red.
   stable: { background: "#4f6239", ink: "#ffffff" },
   fragile: { background: "#edc11c", ink: "#0b0c0e" },
   breached: { background: "#a30d0d", ink: "#ffffff" },
@@ -37,13 +37,9 @@ export type Theme = typeof light;
 
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
-/**
- * A quiet serif names things, and a plain sans does the rest. Each weight is a separate file, so
- * weight is chosen by family name.
- */
+/** One quiet serif for everything. Each weight is a separate file, so weight is a family name. */
 export const FONT = {
-  serif: "Newsreader_400Regular",
-  serifMedium: "Newsreader_500Medium",
-  regular: "HankenGrotesk_400Regular",
-  bold: "HankenGrotesk_600SemiBold",
+  regular: "Newsreader_400Regular",
+  bold: "Newsreader_600SemiBold",
+  medium: "Newsreader_500Medium",
 } as const;

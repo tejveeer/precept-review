@@ -138,6 +138,6 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   status: { gap: 4 },
-  name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8 },
+  name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
   list: { gap: 16 },
 });

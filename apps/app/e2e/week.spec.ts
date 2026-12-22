@@ -75,7 +75,10 @@ test("selecting a square shows details and can open that day", async ({ page }) 
     entries: [{ version_id: v["One"], status: "breached", observation: "Slipped" }],
   });
   await openWeek(page, session);
+  const dot = square(page, "One", "Breached").getByTestId("observation-dot");
+  const before = await dot.boundingBox();
   await square(page, "One", "Breached").click();
+  expect(await dot.boundingBox()).toEqual(before);
   await expect(page.getByRole("status")).toContainText("One, breached");
   await expect(page.getByRole("status")).toContainText("Slipped");
   await page.getByRole("button", { name: "Open this day" }).click();

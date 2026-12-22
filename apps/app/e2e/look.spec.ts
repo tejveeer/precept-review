@@ -9,7 +9,7 @@ test("each view has its own picture, and moving pictures cause no errors", async
   });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await signIn(page, await createSettledUser("Quiet hour"));
-  await expect(page.getByTestId("picture-daisy")).toBeVisible();
+  await expect(page.getByTestId("picture-daisies")).toBeVisible();
   await page.getByRole("link", { name: "Week" }).click();
   await expect(page.getByTestId("picture-roses")).toBeVisible();
   await page.getByRole("link", { name: "Precepts" }).click();
@@ -27,4 +27,14 @@ test("words and blocks of colour share one left edge", async ({ page }) => {
   expect(await edge(stable.getByText("Stable").first())).toBeCloseTo(title?.x ?? -1, 0);
   await stable.click();
   expect(await edge(stable)).toBe(title?.x);
+});
+
+test("an observation invites writing, and shows where you are without a box", async ({ page }) => {
+  await signIn(page, await createSettledUser("Quiet hour"));
+  const field = page.getByPlaceholder("Write an observation");
+  await expect(field).toBeVisible();
+  await field.focus();
+  await expect(field).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
+  await field.fill("Kept it, just");
+  await expect(field).toHaveValue("Kept it, just");
 });

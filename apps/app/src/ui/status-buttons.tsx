@@ -111,7 +111,13 @@ const PAD = 14;
 const EASE = Easing.out(Easing.cubic);
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 14 },
-  button: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: PAD },
+  button: {
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: "center",
+    paddingTop: 4,
+    paddingHorizontal: PAD,
+  },
   block: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, transformOrigin: "left" },
   plain: { position: "absolute", top: 0, left: 0 },
   pressed: { opacity: 0.7 },

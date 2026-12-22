@@ -85,7 +85,7 @@ export default function Day() {
             </View>
           ) : null}
           <IconButton
-            icon="←"
+            points="left"
             label="Previous day"
             disabled={busy}
             onPress={() => {
@@ -93,7 +93,7 @@ export default function Day() {
             }}
           />
           <IconButton
-            icon="→"
+            points="right"
             label="Next day"
             disabled={busy || day >= today}
             onPress={() => {
@@ -262,8 +262,8 @@ export default function Day() {
                 <Field
                   label={`${v.title} observation`}
                   labelHidden
-                  plain
-                  placeholder="Observation (optional)"
+                  ruled
+                  placeholder="Write an observation"
                   value={entry.observation}
                   maxLength={LIMITS.observation}
                   multiline
@@ -282,11 +282,11 @@ export default function Day() {
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", marginRight: -12 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
   grow: { flex: 1 },
   today: { marginRight: 8 },
   // Space does the grouping, so there are no lines or boxes.
-  list: { gap: 20, marginTop: 8 },
+  list: { gap: 32, marginTop: 8 },
   item: { gap: 8 },
   bar: { flexDirection: "row", alignItems: "center", gap: 12 },
 });
