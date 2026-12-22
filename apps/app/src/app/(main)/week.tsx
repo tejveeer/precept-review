@@ -144,6 +144,12 @@ export default function Week() {
       .filter((c) => selected?.versionId === row.version.id && selected.date === c.date)
       .map((cell) => ({ row, cell })),
   )[0];
+  // A selected square points at its own day; otherwise the key points at every day it matches.
+  const pointsAt = (date: PlainDate) =>
+    selected
+      ? selected.date === date
+      : highlight !== null &&
+        week.rows.some((row) => row.cells.some((c) => c.date === date && c.state === highlight));
 
   return (
     <Screen underHeader>
@@ -185,6 +191,7 @@ export default function Week() {
               </View>
               {week.dates.map((date) => {
                 const { weekday, day } = dayColumn(date);
+                const on = pointsAt(date);
                 return (
                   <View
                     key={date}
@@ -194,9 +201,9 @@ export default function Week() {
                   >
                     <Text
                       variant="small"
-                      muted={selected?.date !== date}
+                      muted={!on}
                       numberOfLines={1}
-                      style={[styles.headerText, selected?.date === date && styles.bold]}
+                      style={[styles.headerText, on && styles.bold]}
                     >
                       {weekday}
                     </Text>
@@ -270,11 +277,11 @@ export default function Week() {
                 <Text key={i}>{paragraph}</Text>
               ))}
             </Stack>
-          ) : (
+          ) : week.rows.some((row) => row.assessed > 0) ? (
             <Text variant="small" muted>
               Select a square for details. A dot marks an observation.
             </Text>
-          )}
+          ) : null}
         </View>
       </Stack>
     </Screen>
@@ -299,8 +306,11 @@ function Row({
   onSelect: (cell: WeekCell) => void;
 }) {
   const { version } = row;
-  // Selecting a square also pales the names of the other precepts.
-  const words = useStrength(selected && selected.versionId !== version.id ? 0.5 : 1);
+  // Selecting a square, or a status in the key, also pales the names of the other precepts.
+  const chosen = selected
+    ? selected.versionId === version.id
+    : !highlight || row.cells.some((cell) => cell.state === highlight);
+  const words = useStrength(chosen ? 1 : 0.5);
   return (
     <View role="row" style={styles.row}>
       <View role="rowheader" style={[styles.nameCell, compact && styles.nameCellCompact]}>
