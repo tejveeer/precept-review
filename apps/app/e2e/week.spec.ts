@@ -81,6 +81,9 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   expect(await dot.boundingBox()).toEqual(before);
   await expect(page.getByRole("status")).toContainText("One, breached");
   await expect(page.getByRole("status")).toContainText("Slipped");
+  // It keeps its colour, and the others go pale.
+  await expect(square(page, "One", "Breached").locator("..")).toHaveCSS("opacity", "1");
+  await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
   const colour = await square(page, "One", "Breached")
     .getByTestId("square")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -111,11 +114,7 @@ test("a square gives under a press, and its dot stays where it is", async ({ pag
   await page.mouse.down();
   await expect.poll(width).toBeLessThan(rest * 0.95);
   expect(await dot.boundingBox()).toEqual(before);
-  // Once selected it stays pressed in, until it is pressed again.
   await page.mouse.up();
-  await expect.poll(width).toBeCloseTo(rest * 0.82, 0);
-  expect(await dot.boundingBox()).toEqual(before);
-  await one.click();
   await expect.poll(width).toBeCloseTo(rest, 0);
 });
 

@@ -19,6 +19,8 @@ const light = {
   /** Control outlines, dark enough to see against the background. */
   outline: "#85888f",
   soft: "#f3f3f1",
+  /** An empty square while it is selected. */
+  chosen: "#dcdcd8",
   action: "#0b0c0e",
   onAction: "#ffffff",
   problem: "#a30d0d",
@@ -32,6 +34,7 @@ const dark: typeof light = {
   line: "#26282c",
   outline: "#73767d",
   soft: "#17191c",
+  chosen: "#34373c",
   action: "#f1f1ee",
   onAction: "#0b0c0e",
   problem: "#ff8d84",

@@ -323,7 +323,16 @@ function Row({
               }`}
               theme={theme}
               selected={selected?.versionId === version.id && selected.date === cell.date}
-              dim={highlight !== null && cell.state !== highlight}
+              // Selecting leaves one square in full colour and pales the rest.
+              strength={
+                selected?.versionId === version.id && selected.date === cell.date
+                  ? 1
+                  : highlight && cell.state !== highlight
+                    ? 0.25
+                    : selected
+                      ? 0.5
+                      : 1
+              }
               onPress={() => {
                 onSelect(cell);
               }}
@@ -344,58 +353,66 @@ function Row({
 
 /**
  * One day of one precept. The square gives under a press; the dot of an observation stays still.
- * While selected it stays pressed in, and a square that is otherwise empty shows itself.
+ * While selected, a square with no status still shows itself, in grey.
  */
 function Square({
   cell,
   label,
   theme,
   selected,
-  dim,
+  strength,
   onPress,
 }: {
   cell: WeekCell;
   label: string;
   theme: Theme;
   selected: boolean;
-  dim: boolean;
+  /** How much of its colour shows, 0 to 1. */
+  strength: number;
   onPress: () => void;
 }) {
-  const press = usePress(0.94, selected ? 0.82 : 1);
+  const press = usePress(0.94);
   const status = isStatus(cell.state) ? cell.state : null;
   const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
   return (
-    <Pressable
-      role="button"
-      aria-pressed={selected}
-      aria-label={label}
-      onPress={onPress}
-      {...press.handlers}
-      style={dim && styles.dim}
-    >
-      <Animated.View
-        testID="square"
-        style={[
-          styles.square,
-          status
-            ? { backgroundColor: theme[status].background }
-            : quiet && !selected
-              ? null
-              : { backgroundColor: theme.soft },
-          press.style,
-        ]}
+    <Animated.View style={[styles.fade, { opacity: strength }]}>
+      <Pressable
+        role="button"
+        aria-pressed={selected}
+        aria-label={label}
+        onPress={onPress}
+        {...press.handlers}
       >
-        <Text variant="label" aria-hidden color={status ? theme[status].ink : theme.muted}>
-          {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
-        </Text>
-      </Animated.View>
-      {cell.observation ? (
-        <View
-          testID="observation-dot"
-          style={[styles.dot, { backgroundColor: status ? theme[status].ink : theme.muted }]}
-        />
-      ) : null}
-    </Pressable>
+        <Animated.View
+          testID="square"
+          style={[
+            styles.square,
+            status
+              ? { backgroundColor: theme[status].background }
+              : selected
+                ? { backgroundColor: theme.chosen }
+                : quiet
+                  ? null
+                  : { backgroundColor: theme.soft },
+            press.style,
+          ]}
+        >
+          <Text
+            variant="label"
+            aria-hidden
+            color={status ? theme[status].ink : selected ? theme.ink : theme.muted}
+          >
+            {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
+          </Text>
+        </Animated.View>
+        {cell.observation ? (
+          <View
+            testID="observation-dot"
+            style={[styles.dot, { backgroundColor: status ? theme[status].ink : theme.muted }]}
+          />
+        ) : null}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -406,6 +423,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   keyButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 12, height: 12 },
+  fade: { transitionProperty: "opacity", transitionDuration: 260 },
   dim: { opacity: 0.25 },
   bold: { fontFamily: FONT.bold },
   row: { flexDirection: "row", alignItems: "center", gap: 3, paddingVertical: 1.5 },
