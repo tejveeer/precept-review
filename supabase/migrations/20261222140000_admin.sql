@@ -166,7 +166,7 @@ end $$;
 
 -- Days are in the time zone of whoever is looking.
 create function public.admin_overview() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   zone text;
   today date;
