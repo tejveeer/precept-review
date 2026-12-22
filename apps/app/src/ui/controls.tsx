@@ -95,7 +95,7 @@ export function Button({
 
 const TURN = { up: "-45deg", right: "45deg", down: "135deg", left: "-135deg" } as const;
 
-/** A fine chevron, drawn rather than typed so that its line is as light as the underlines. */
+/** A chevron, drawn rather than typed. It stays easy to see when there is nowhere further to go. */
 export function IconButton({
   points,
   label,
@@ -118,7 +118,7 @@ export function IconButton({
       style={({ pressed }) => [
         styles.icon,
         pressed && { backgroundColor: theme.soft },
-        disabled && styles.off,
+        disabled && styles.iconOff,
       ]}
     >
       <View
@@ -274,7 +274,8 @@ const styles = StyleSheet.create({
   },
   notice: { padding: 16, gap: 12 },
   icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  chevron: { width: 11, height: 11, borderTopWidth: 1, borderRightWidth: 1 },
+  iconOff: { opacity: 0.5 },
+  chevron: { width: 13, height: 13, borderTopWidth: 2, borderRightWidth: 2 },
   checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
   checkboxLabel: { flex: 1 },
   box: {

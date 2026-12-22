@@ -81,10 +81,16 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   expect(await dot.boundingBox()).toEqual(before);
   await expect(page.getByRole("status")).toContainText("One, breached");
   await expect(page.getByRole("status")).toContainText("Slipped");
+  const colour = await square(page, "One", "Breached").evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
   await page.getByRole("button", { name: "Open this day" }).click();
-  await expect(
-    page.getByRole("group", { name: "One status" }).getByRole("button", { name: "Breached" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  const breached = page
+    .getByRole("group", { name: "One status" })
+    .getByRole("button", { name: "Breached" });
+  await expect(breached).toHaveAttribute("aria-pressed", "true");
+  // A status is the same colour in both views.
+  await expect(breached.locator("> div").first()).toHaveCSS("background-color", colour);
   await expect(page.getByLabel("One observation")).toHaveValue("Slipped");
 });
 

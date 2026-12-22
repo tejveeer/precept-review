@@ -112,9 +112,9 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
-- White (or near-black in dark mode), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px. Rank comes from weight and grey, not size. Arrows are fine drawn chevrons. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
+- White (or near-black in dark mode), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
 - One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
-- Colour appears only in the photograph and the statuses: moss, yellow and red.
+- Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
 Minimum touch target 44 px. Status is never shown by colour alone. Full keyboard and screen-reader support.
