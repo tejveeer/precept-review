@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "precept-review-staging",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "precepts.me", "custom_domain": true }],
+  // The first address, precept-review-staging.precepts.workers.dev, still opens the app.
   "workers_dev": true,
   "preview_urls": false,
   // Files only: no server code runs here. Unknown paths open the app, which has its own routes.
