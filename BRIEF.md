@@ -163,6 +163,7 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
+- **Admin page:** `/admin` in the app, not linked from anywhere. It needs a normal sign-in plus one admin password, which can be changed on the page. It shows totals (accounts, reviewing, errors, versions), never emails, precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
 - **Analytics:** cookieless, public site only.
 
 ## 8. Privacy

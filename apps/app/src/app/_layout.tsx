@@ -10,9 +10,12 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccountProvider, needsFirstRun, useAccountState } from "../data/account";
 import { explain } from "../data/errors";
+import { watchForCrashes } from "../data/report";
 import { SessionProvider, signOut } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
 import { Loading, Screen } from "../ui/screen";
+
+watchForCrashes();
 
 export default function RootLayout() {
   const [loaded, failed] = useFonts({

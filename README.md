@@ -32,3 +32,13 @@ Its browser tests use the same two values, set as environment variables:
 ## Deployment
 
 Every merge to `main` that passes its checks updates the staging database, then the staging app on Cloudflare. It needs three repository secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STAGING_DATABASE_URL`.
+
+### Admin page
+
+`/admin` shows usage totals and errors. Sign in, then enter the admin password.
+
+The first deployment after `ADMIN_INITIAL_PASSWORD` (at least 12 characters) is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
+
+If it is forgotten, run `delete from private.admin_password` in the Supabase SQL editor, set the secret again and re-run the last deployment. To set one locally:
+
+    ADMIN_INITIAL_PASSWORD=... psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/initial-admin-password.sql

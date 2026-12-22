@@ -24,13 +24,17 @@ const queryOn =
 export const owner = queryOn(pool);
 
 /** Runs a transaction the way the API does for a signed-in user, or signed out when null. */
-export async function as<T>(userId: string | null, work: (query: Query) => Promise<T>): Promise<T> {
+export async function as<T>(
+  userId: string | null,
+  work: (query: Query) => Promise<T>,
+  sessionId?: string,
+): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("begin");
     const role = userId ? "authenticated" : "anon";
     await client.query("select set_config('request.jwt.claims', $1, true)", [
-      JSON.stringify(userId ? { sub: userId, role } : { role }),
+      JSON.stringify(userId ? { sub: userId, role, session_id: sessionId } : { role }),
     ]);
     await client.query(`set local role ${role}`);
     const result = await work(queryOn(client));
@@ -46,7 +50,10 @@ export async function as<T>(userId: string | null, work: (query: Query) => Promi
 
 export async function createUser(timezone: string | null = "America/Toronto"): Promise<string> {
   const id = randomUUID();
-  await owner("insert into auth.users (id, email) values ($1, $2)", [id, `${id}@example.test`]);
+  await owner("insert into auth.users (id, email, created_at) values ($1, $2, now())", [
+    id,
+    `${id}@example.test`,
+  ]);
   if (timezone)
     await as(id, (q) => q("insert into public.profiles (timezone) values ($1)", [timezone]));
   return id;

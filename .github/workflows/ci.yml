@@ -66,6 +66,10 @@ jobs:
           eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY|ANON_KEY)=')"
           echo "EXPO_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
+      # The same script as deployment, with a password that exists only in this run.
+      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/initial-admin-password.sql
+        env:
+          ADMIN_INITIAL_PASSWORD: browser-tests-only
       - run: pnpm --filter @precept-review/app exec playwright install --with-deps chromium
       - run: pnpm test:e2e
 
@@ -81,6 +85,8 @@ jobs:
       # Public values that ship inside the app.
       EXPO_PUBLIC_SUPABASE_URL: https://ktiktzzpqfbybknkwpwh.supabase.co
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_My0A_z2hEbRiw9lSPi-N5Q_ztLtCRGJ
+      # Shown on the admin page, and with each error it lists.
+      EXPO_PUBLIC_BUILD: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -104,6 +110,19 @@ jobs:
       - run: pnpm exec supabase db push --remote="$DATABASE_URL" --yes
         env:
           DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      - name: Set the admin password, if there is none yet
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          ADMIN_INITIAL_PASSWORD: ${{ secrets.ADMIN_INITIAL_PASSWORD }}
+          PGSSLMODE: require
+        run: |
+          if [ -z "$ADMIN_INITIAL_PASSWORD" ]; then
+            echo "::warning::The ADMIN_INITIAL_PASSWORD secret is missing, so the admin page may not open."
+          elif [ "${#ADMIN_INITIAL_PASSWORD}" -lt 12 ] || [ "$(printf %s "$ADMIN_INITIAL_PASSWORD" | wc -c)" -gt 72 ]; then
+            echo "::warning::ADMIN_INITIAL_PASSWORD needs 12 to 72 characters, so it was not used."
+          else
+            psql "$DATABASE_URL" -f supabase/initial-admin-password.sql
+          fi
       - run: pnpm --filter @precept-review/app exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
