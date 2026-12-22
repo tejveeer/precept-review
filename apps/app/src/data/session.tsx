@@ -47,6 +47,15 @@ export async function signInWithGoogle(): Promise<void> {
   if (result.type === "success") await finishSignIn(new URL(result.url).searchParams);
 }
 
+/** One made-up account for `pnpm local`. Hosted databases accept only Google. */
+export async function signInLocally(): Promise<void> {
+  const tester = { email: "tester@example.test", password: "only-on-this-computer" };
+  const { error } = await supabase.auth.signInWithPassword(tester);
+  if (!error) return;
+  const { error: failed } = await supabase.auth.signUp(tester);
+  if (failed) throw failed;
+}
+
 let finishing: { code: string; done: Promise<void> } | undefined;
 
 /** Completes a sign-in from the address Google sent the user back to. */

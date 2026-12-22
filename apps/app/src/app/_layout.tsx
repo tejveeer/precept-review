@@ -46,19 +46,21 @@ function Navigation() {
   if (state.status === "failed") return <LoadFailed message={state.message} />;
   const signedOut = state.status === "signed_out";
   const firstRun = state.status === "ready" && needsFirstRun(state.account);
+  // Where a page that is no longer allowed gives way to, such as Settings after signing out.
+  const home = signedOut ? "sign-in" : firstRun ? "welcome" : "(main)";
   return (
     <Routes
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}
     >
       <Routes.Screen name="index" />
-      <Routes.Protected guard={signedOut}>
+      <Routes.Protected guard={signedOut} redirectTo={home}>
         <Routes.Screen name="sign-in" />
         <Routes.Screen name="auth/callback" />
       </Routes.Protected>
-      <Routes.Protected guard={firstRun}>
+      <Routes.Protected guard={firstRun} redirectTo={home}>
         <Routes.Screen name="welcome" />
       </Routes.Protected>
-      <Routes.Protected guard={!signedOut && !firstRun}>
+      <Routes.Protected guard={!signedOut && !firstRun} redirectTo={home}>
         <Routes.Screen name="(main)" />
       </Routes.Protected>
     </Routes>

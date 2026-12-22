@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { explain } from "../data/errors";
-import { signInWithGoogle } from "../data/session";
+import { signInLocally, signInWithGoogle } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
 import { Screen } from "../ui/screen";
 
@@ -38,6 +38,15 @@ export default function SignIn() {
             run(signInWithGoogle);
           }}
         />
+        {process.env.EXPO_PUBLIC_LOCAL ? (
+          <Button
+            label="Continue as a local tester"
+            disabled={busy}
+            onPress={() => {
+              run(signInLocally);
+            }}
+          />
+        ) : null}
         <Text variant="small" muted>
           Your email address is kept to identify your account. Your name and photo are not.
         </Text>

@@ -14,6 +14,8 @@ test("signed-out visitors see only the sign-in screen", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   }
+  // The shortcut for running on your own computer is not in a real build.
+  await expect(page.getByRole("button", { name: /local tester/ })).toHaveCount(0);
   await expectAccessible(page);
 });
 

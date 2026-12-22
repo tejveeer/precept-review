@@ -20,12 +20,22 @@ Needs Node 22 or later and pnpm.
 
 They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty local database.
 
-`apps/app` is the app for web and Android. To run it, start Supabase, copy `apps/app/.env.example` to `apps/app/.env`, and fill in the values from `supabase status`:
+`apps/app` is the app for web and Android.
 
-    pnpm exec supabase start
-    pnpm --filter @precept-review/app web
+### Run it on your computer
 
-Its browser tests use the same two values, set as environment variables:
+Install [Node 22 or later](https://nodejs.org), [pnpm](https://pnpm.io/installation) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), open Docker, then:
+
+    pnpm install
+    pnpm local
+
+This starts a local database and opens the app at http://localhost:8081. Choose **Continue as a local tester**; Google sign-in works only on the hosted app. Changes to the code appear as you save them.
+
+What you enter stays on this computer and is kept between runs. Press Ctrl+C to stop the app, and run `pnpm local:stop` to stop the database.
+
+### Browser tests
+
+With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, then:
 
     pnpm test:e2e
 
