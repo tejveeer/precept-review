@@ -270,11 +270,11 @@ export default function Week() {
                 <Text key={i}>{paragraph}</Text>
               ))}
             </Stack>
-          ) : (
+          ) : week.rows.some((row) => row.assessed > 0) ? (
             <Text variant="small" muted>
               Select a square for details. A dot marks an observation.
             </Text>
-          )}
+          ) : null}
         </View>
       </Stack>
     </Screen>

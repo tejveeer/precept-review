@@ -65,6 +65,13 @@ test("the grid shows statuses, counts and the difference between empty squares",
 
   await page.getByRole("button", { name: "Next week" }).isDisabled();
   await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
+
+  // The hint only shows in a week with something to look at.
+  const hint = page.getByText("Select a square for details.");
+  await expect(hint).toBeVisible();
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(square(page, "One", "Not assessed$")).toHaveCount(7);
+  await expect(hint).toHaveCount(0);
 });
 
 test("selecting a square shows details and can open that day", async ({ page }) => {
