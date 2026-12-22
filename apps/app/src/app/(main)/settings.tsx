@@ -1,8 +1,11 @@
+import { todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { useAccount } from "../../data/account";
+import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
+import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
 import { APPEARANCES, chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Choice, choiceRow } from "../../ui/choice";
@@ -46,6 +49,7 @@ export default function Settings() {
             run(signOut);
           }}
         />
+        <ExportData timeZone={timeZone ?? "UTC"} />
         <Stack gap={8}>
           <Text variant="label">Start over</Text>
           {confirming ? (
@@ -85,6 +89,29 @@ export default function Settings() {
         </Stack>
       </Stack>
     </Screen>
+  );
+}
+
+function ExportData({ timeZone }: { timeZone: string }) {
+  const { busy, problem, run } = useTask(explain);
+  return (
+    <Stack gap={4}>
+      <Text variant="label">Your data</Text>
+      <Button
+        label={busy ? "Exporting…" : "Export"}
+        accessibilityLabel={busy ? "Exporting…" : "Export your data"}
+        disabled={busy}
+        onPress={() => {
+          run(async () => {
+            await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
+          });
+        }}
+      />
+      <Text variant="small" muted>
+        Every precept and review you have saved.
+      </Text>
+      <Problem message={problem} />
+    </Stack>
   );
 }
 
