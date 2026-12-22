@@ -119,6 +119,11 @@ describe("someone signed out", () => {
       "public.reorder_precepts('{}')",
       "public.time_zones()",
       "public.erase_my_data()",
+      "public.admin_unlock('x')",
+      "public.admin_lock()",
+      "public.admin_change_password('x', 'x')",
+      "public.admin_overview()",
+      "public.report_error('x', '/', 'x')",
       "private.begin_save()",
     ])
       expect((await errorFrom(as(null, (q) => q(`select ${call}`)))).code, call).toBe(DENIED);
@@ -146,11 +151,19 @@ describe("everything in the API", () => {
     expect([...tables, ...functions]).toEqual([]);
   });
 
-  it("runs only one function with the owner's rights: erasing your own data", async () => {
+  it("runs only these functions with the owner's rights", async () => {
     const functions = await owner(`
       select proname from pg_proc
-      where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef`);
-    expect(functions).toEqual([{ proname: "erase_my_data" }]);
+      where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
+      order by proname`);
+    expect(functions.map((f) => f["proname"])).toEqual([
+      "admin_change_password",
+      "admin_lock",
+      "admin_overview",
+      "admin_unlock",
+      "erase_my_data",
+      "report_error",
+    ]);
   });
 });
 

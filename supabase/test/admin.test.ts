@@ -1,0 +1,212 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { addPrecept, callSave, entry, today } from "./api";
+import { as, createUser, errorFrom, owner, pool } from "./database";
+
+const DENIED = "42501";
+const BROKEN_CHECK = "23514";
+const PASSWORD = "first invented password";
+const OTHER = "second invented password";
+
+interface Overview extends Record<string, unknown> {
+  initial_password: boolean;
+  accounts: number;
+  set_up: number;
+  reviewed_this_week: number;
+  days: { date: string; new_accounts: number; people: number; assessments: number }[];
+  errors: { code: string; place: string; build: string; count: number }[];
+}
+
+const call = async <T = string>(user: string | null, session: string, sql: string, values = [""]) =>
+  (
+    await as(
+      user,
+      (q) => q<{ result: T }>(`select public.${sql} as result`, sql.includes("$") ? values : []),
+      session,
+    )
+  )[0]?.result as T;
+const unlock = (user: string, session: string, password = PASSWORD) =>
+  call(user, session, "admin_unlock($1)", [password]);
+const overview = (user: string, session: string) =>
+  call<Overview>(user, session, "admin_overview()");
+const setInitial = (password: string) =>
+  owner("select private.set_initial_admin_password($1)", [password]);
+const report = (user: string | null, code: string, place = "/day", build = "abc1234") =>
+  call(user, "any", "report_error($1, $2, $3)", [code, place, build]);
+
+let user: string;
+let session: string;
+
+beforeEach(async () => {
+  await owner("delete from private.admin_password");
+  await owner("delete from private.app_errors");
+  await setInitial(PASSWORD);
+  user = await createUser();
+  session = randomUUID();
+});
+afterAll(async () => {
+  await owner("delete from private.admin_password");
+  await pool.end();
+});
+
+describe("opening the admin page", () => {
+  it("needs the password, on each sign-in", async () => {
+    expect((await errorFrom(overview(user, session))).message).toBe("admin_locked");
+    expect(await unlock(user, session, "not the password")).toBe("wrong");
+    expect((await errorFrom(overview(user, session))).message).toBe("admin_locked");
+    expect(await unlock(user, session)).toBe("ok");
+    expect((await overview(user, session)).initial_password).toBe(true);
+
+    expect((await errorFrom(overview(user, randomUUID()))).message).toBe("admin_locked");
+    const other = await createUser();
+    expect((await errorFrom(overview(other, session))).message).toBe("admin_locked");
+
+    await call(user, session, "admin_lock()");
+    expect((await errorFrom(overview(user, session))).message).toBe("admin_locked");
+  });
+
+  it("closes by itself", async () => {
+    await unlock(user, session);
+    await owner("update private.admin_sessions set expires_at = now() where session_id = $1", [
+      session,
+    ]);
+    expect((await errorFrom(overview(user, session))).message).toBe("admin_locked");
+  });
+
+  it("stays closed while no password is set", async () => {
+    await owner("delete from private.admin_password");
+    expect(await unlock(user, session)).toBe("not_set");
+    expect((await errorFrom(overview(user, session))).message).toBe("admin_locked");
+  });
+
+  it("limits attempts, even at the same time, without locking out anyone else", async () => {
+    const tries = await Promise.all(
+      Array.from({ length: 8 }, () => unlock(user, session, "a wrong password")),
+    );
+    expect(tries.filter((t) => t === "wrong")).toHaveLength(5);
+    expect(tries.filter((t) => t === "wait")).toHaveLength(3);
+    expect(await unlock(user, session)).toBe("wait");
+    expect(await unlock(await createUser(), randomUUID())).toBe("ok");
+
+    await owner(
+      "update private.admin_attempts set since = now() - interval '16 minutes' where user_id = $1",
+      [user],
+    );
+    expect(await unlock(user, session)).toBe("ok");
+  });
+});
+
+describe("the admin password", () => {
+  const change = (current: string, next: string) =>
+    call(user, session, "admin_change_password($1, $2)", [current, next]);
+
+  it("can be changed by someone who has the page open and knows it", async () => {
+    expect((await errorFrom(change(PASSWORD, OTHER))).message).toBe("admin_locked");
+    const elsewhere = randomUUID();
+    await unlock(user, elsewhere);
+    await unlock(user, session);
+    expect(await change("not the password", OTHER)).toBe("wrong");
+    expect(await change(PASSWORD, OTHER)).toBe("ok");
+
+    expect((await overview(user, session)).initial_password).toBe(false);
+    expect((await errorFrom(overview(user, elsewhere))).message).toBe("admin_locked");
+    expect(await unlock(user, elsewhere, PASSWORD)).toBe("wrong");
+    expect(await unlock(user, elsewhere, OTHER)).toBe("ok");
+  });
+
+  it("is not reset by the next deployment", async () => {
+    await unlock(user, session);
+    await change(PASSWORD, OTHER);
+    await setInitial(PASSWORD);
+    expect(await unlock(user, session, PASSWORD)).toBe("wrong");
+  });
+
+  it("must be long enough, and short enough to be checked in full", async () => {
+    await unlock(user, session);
+    for (const bad of ["too short", "é".repeat(37)]) {
+      expect((await errorFrom(change(PASSWORD, bad))).message).toBe("invalid_password");
+      expect((await errorFrom(setInitial(bad))).message).toBe("invalid_password");
+    }
+  });
+
+  it("is stored only as a hash", async () => {
+    const [row] = await owner<{ hash: string }>("select hash from private.admin_password");
+    expect(row?.hash).toMatch(/^\$2a\$12\$/);
+  });
+});
+
+describe("the overview", () => {
+  it("counts people and reviews, and shows nothing anyone wrote", async () => {
+    await unlock(user, session);
+    const before = await overview(user, session);
+
+    const writer = await createUser();
+    const v = await addPrecept(writer, "Secret title");
+    await callSave(writer, today(), [entry(v.id, "breached", "Secret observation")]);
+    await createUser(null);
+
+    const after = await overview(user, session);
+    expect(after.accounts).toBe(before.accounts + 2);
+    expect(after.set_up).toBe(before.set_up + 1);
+    expect(after.reviewed_this_week).toBe(before.reviewed_this_week + 1);
+    expect(after.days).toHaveLength(14);
+    expect(after.days[0]).toEqual({
+      date: today(),
+      new_accounts: (before.days[0]?.new_accounts ?? 0) + 2,
+      people: (before.days[0]?.people ?? 0) + 1,
+      assessments: (before.days[0]?.assessments ?? 0) + 1,
+    });
+    expect(JSON.stringify(after)).not.toMatch(/secret|breached|@example/i);
+  });
+});
+
+describe("error reports", () => {
+  it("are counted, without saying who", async () => {
+    await report(user, "TypeError");
+    await report(await createUser(), "TypeError");
+    await report(user, "57014", "/week");
+    await unlock(user, session);
+    const { errors } = await overview(user, session);
+    expect(errors).toHaveLength(2);
+    expect(errors).toContainEqual(
+      expect.objectContaining({ code: "TypeError", place: "/day", build: "abc1234", count: 2 }),
+    );
+    expect(JSON.stringify(errors)).not.toContain(user);
+  });
+
+  it("cannot hold free text", async () => {
+    for (const [code, place, build] of [
+      ["I broke a precept", "/day", "abc"],
+      ["TypeError", "/day?note=private words", "abc"],
+      ["TypeError", "/day", "private words"],
+    ] as const)
+      expect((await errorFrom(report(user, code, place, build))).code).toBe(BROKEN_CHECK);
+  });
+
+  it("stop at 200 kinds a day, and go after 30 days", async () => {
+    await owner(`insert into private.app_errors (day, code, place, build)
+      select (now() at time zone 'UTC')::date, 'E' || n, '/', 'abc' from generate_series(1, 200) n`);
+    await report(user, "OneMore");
+    expect(await owner("select 1 from private.app_errors where code = 'OneMore'")).toEqual([]);
+    await owner("update private.app_errors set day = day - 31");
+    await report(user, "OneMore");
+    expect(await owner("select code from private.app_errors")).toEqual([{ code: "OneMore" }]);
+  });
+});
+
+describe("the admin tables", () => {
+  it("cannot be reached directly", async () => {
+    await unlock(user, session);
+    for (const table of ["admin_password", "admin_attempts", "admin_sessions", "app_errors"])
+      for (const who of [user, null])
+        expect(
+          (await errorFrom(as(who, (q) => q(`select * from private.${table}`), session))).code,
+        ).toBe(DENIED);
+    for (const sql of [
+      "private.set_initial_admin_password('chosen by someone else')",
+      "private.check_admin_password('x')",
+      "private.require_admin()",
+    ])
+      expect((await errorFrom(as(user, (q) => q(`select ${sql}`), session))).code).toBe(DENIED);
+  });
+});

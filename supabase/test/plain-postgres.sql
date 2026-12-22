@@ -1,6 +1,9 @@
 -- The parts of Supabase that the migrations rely on, for running tests on ordinary Postgres.
 create schema auth;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+create table auth.users (
+  id uuid primary key, email text, raw_user_meta_data jsonb,
+  created_at timestamptz default now()
+);
 create table auth.identities (
   provider_id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,

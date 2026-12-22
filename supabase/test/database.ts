@@ -24,13 +24,17 @@ const queryOn =
 export const owner = queryOn(pool);
 
 /** Runs a transaction the way the API does for a signed-in user, or signed out when null. */
-export async function as<T>(userId: string | null, work: (query: Query) => Promise<T>): Promise<T> {
+export async function as<T>(
+  userId: string | null,
+  work: (query: Query) => Promise<T>,
+  sessionId?: string,
+): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("begin");
     const role = userId ? "authenticated" : "anon";
     await client.query("select set_config('request.jwt.claims', $1, true)", [
-      JSON.stringify(userId ? { sub: userId, role } : { role }),
+      JSON.stringify(userId ? { sub: userId, role, session_id: sessionId } : { role }),
     ]);
     await client.query(`set local role ${role}`);
     const result = await work(queryOn(client));
