@@ -41,18 +41,9 @@ export const changePreceptsOperations = (
     };
     switch (op.type) {
       case "update":
+      case "restore":
         return { ...target, title: op.title, boundary: op.boundary };
-      case "replace":
-        return {
-          ...target,
-          title: op.title,
-          boundary: op.boundary,
-          effective_from: op.effectiveFrom,
-          move_assessments: op.moveAssessments,
-        };
       case "retire":
         return { ...target, retired_on: op.retiredOn };
-      case "cancel":
-        return { ...target, reopen_version_id: op.reopenVersionId };
     }
   });

@@ -20,7 +20,7 @@ One pnpm monorepo:
 
     apps/site      Astro, static output   -> example.org
     apps/app       Expo + Expo Router     -> app.example.org, Android (iOS later)
-    packages/core  Pure TypeScript: dates, version rules, types, tests
+    packages/core  Pure TypeScript: dates, precept rules, types, tests
     supabase/      Migrations, SQL functions, database tests
 
 - **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
@@ -30,17 +30,19 @@ One pnpm monorepo:
 
 ## 3. Data model
 
-The original stores each version of a precept as a separate record, linked only by title. Here versions share a parent `precepts` row, so renaming keeps history connected.
+Each precept has one wording, which applies to its whole history. There are no versions: a changed wording replaces the old one everywhere. `precept_versions` keeps its name from when there were, and holds exactly one row for each precept.
 
     precepts
       id uuid pk, user_id uuid, position int, created_at
 
     precept_versions
       id uuid pk, user_id uuid, precept_id uuid
-      title text not null, boundary text
-      effective_from date null   -- null = always
-      retired_on date null       -- exclusive; null = open
+      title text not null
+      boundary text null         -- the app calls it "your line"
+      effective_from date null   -- first day on the list; null = always
+      retired_on date null       -- exclusive; null = still on the list
       updated_at
+      unique (precept_id, user_id)
 
     assessments
       id uuid pk, user_id uuid, version_id uuid
@@ -53,14 +55,13 @@ The original stores each version of a precept as a separate record, linked only 
     profiles
       user_id uuid pk, timezone text not null, created_at
 
-**A version applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
+**A precept applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
 
 Constraints, enforced in the database:
 
-- `retired_on >= effective_from` when both are set. Equal dates mean it was cancelled before it began; hide it.
-- Versions of one precept never overlap (exclusion constraint on `daterange(effective_from, retired_on, '[)')`, using `btree_gist`).
+- `retired_on >= effective_from` when both are set. Equal dates mean it was removed before it was ever reviewed; hide it.
 - Composite foreign keys that include `user_id`, so a row can never point at another user's row.
-- Two versions with the same title (case-insensitive, trimmed) cannot both apply on the same date for one user. Check inside the write functions.
+- Two precepts on the list cannot have the same title (case-insensitive, trimmed). Removed ones do not count. Check inside the write functions.
 - Length limits: title 120, boundary 500, observation 2,000.
 - All user data cascades on deletion of the auth user.
 
@@ -78,8 +79,8 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 ### Day
 
 - Previous and next day, and a Today button. Future days are unavailable.
-- Lists every precept that applies that day, plus any already assessed that day, with its boundary.
-- Stable, Fragile or Breached, plus an optional observation. "Mark all stable" fills the draft but does not save.
+- Lists every precept that applies that day, plus any already assessed that day, with the person's own line for it.
+- Stable, Fragile or Breached, plus an optional observation. There is no way to mark them all at once: going through them one by one is the point.
 - Pressing the selected status again clears it only if nothing is saved for it yet.
 - An observation without a status cannot be saved. Name the precept that needs one.
 - Drafts survive moving between days and tabs. Show the count of unsaved changes, "All saved", or how many are not assessed.
@@ -93,20 +94,23 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - A dot marks an observation. Selecting a square shows details and "Open this day".
 - The key shows a count for each status and highlights one when pressed.
 - The last column is Stable days out of assessed days.
-- Distinguish: not assessed, not yet due, not in effect.
-- Label versions that start or end within the week.
-- On phones the grid leaves out the Stable column, day numbers and start or end dates, so the squares have room. Selecting a square shows its dates.
+- Distinguish: not assessed, not yet due, not on the list.
+- Each precept has one row. One removed during the week stays in it, showing the days already reviewed.
+- On phones the grid leaves out the Stable column and day numbers, so the squares have room.
 
 ### Precepts
 
-- List in the user's order, with boundary and start or end date. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
-- Add, edit and remove, with one "Changes apply from" date (D). Default D is today, or tomorrow if today already has an assessment.
-- **Change of meaning:** retire the old version on D and create a new one from D.
-- **"Only fixing the wording":** update in place. Also do this if the version starts on D or has not started.
-- **Remove:** set `retired_on` to D. If it has not started, cancel it by setting `retired_on` to its own start date, and reopen the version it was due to replace, if any. (The original page ends the precept instead.) Never delete a version.
-- **Change with assessments on or after D:** ask whether those days were judged by the new meaning. Yes moves them to the new version. No starts the change the day after the last one.
-- **Removal with assessments on or after D:** save nothing and offer the day after the last one.
-- **D before a version's start:** ask for a later date.
+- List in the user's order, each with its line. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
+- Add, edit and remove, all saved together. There are no dates to choose.
+- **Your line:** each precept can have one, saying in the person's own words what would count as breaching it. The app asks for it that way, and shows it under the precept each day, where the status is chosen. The database calls it `boundary`.
+- **Add:** starts today. Adding back a title removed earlier in the same week restores that precept and its reviews, so a week never lists it twice.
+- **Edit:** replaces the wording everywhere, including past days. It never asks questions or affects reviews.
+- **Remove:** takes it off the list at once. Its last day is yesterday, or today if today is already reviewed. Never delete a precept or its reviews.
+
+### Settings
+
+- Three groups: Preferences (time zone, appearance), Your data (save a copy, start over) and Account (who is signed in, sign out).
+- Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
 
@@ -126,7 +130,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
 - Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square keeps its full colour while the others go pale, and its weekday turns bold; it has no border.
-- Status buttons fill with colour from the left on press, one after another when all are marked stable, with a light haptic tap on mobile.
+- Status buttons fill with colour from the left on press, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.
 
@@ -136,7 +140,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - Google only, on web and Android.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
-- **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
+- **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no lines; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
 - **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.

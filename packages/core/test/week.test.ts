@@ -29,7 +29,6 @@ describe("week grid", () => {
       false,
     ]);
     expect(week.rows[0]?.cells[1]?.observation).toBe("tired");
-    expect(week.rows[0]).toMatchObject({ startsOn: "2026-12-22", lastDay: "2026-12-25" });
   });
 
   it("counts Stable out of assessed days only", () => {
@@ -52,12 +51,6 @@ describe("week grid", () => {
     ]);
   });
 
-  it("labels no start or end that falls outside the week", () => {
-    const monday = version("a", { effectiveFrom: "2026-12-21", retiredOn: "2026-12-28" });
-    const week = buildWeek([monday], [], TODAY, TODAY);
-    expect(week.rows[0]).toMatchObject({ startsOn: null, lastDay: null, assessed: 0 });
-  });
-
   it("leaves out versions with nothing to show, but keeps assessed ones", () => {
     const ended = version("a", { retiredOn: "2026-12-14" });
     const cancelled = version("b", { effectiveFrom: "2026-12-22", retiredOn: "2026-12-22" });
@@ -65,12 +58,5 @@ describe("week grid", () => {
     const week = buildWeek([ended], [assessment("a", "2026-12-21")], TODAY, TODAY);
     expect(week.rows).toHaveLength(1);
     expect(week.rows[0]?.cells[0]).toMatchObject({ state: "stable", canOpen: true });
-  });
-
-  it("shows both versions in the week a precept changes", () => {
-    const old = version("a1", { preceptId: "a", retiredOn: "2026-12-23" });
-    const next = version("a2", { preceptId: "a", effectiveFrom: "2026-12-23" });
-    const week = buildWeek([next, old], [], TODAY, TODAY);
-    expect(week.rows.map((r) => r.version.id)).toEqual(["a1", "a2"]);
   });
 });

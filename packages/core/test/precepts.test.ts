@@ -6,7 +6,6 @@ import {
   isCancelled,
   isOrderCurrent,
   moveItem,
-  overlaps,
   textLength,
   textOrNull,
   versionsForDay,
@@ -29,21 +28,12 @@ describe("when a version applies", () => {
     expect(appliesOn(version("a"), "2099-01-01")).toBe(true);
   });
 
-  it("never applies once cancelled before it began", () => {
+  it("never applies if removed before it began", () => {
     const v = version("a", { effectiveFrom: "2026-12-10", retiredOn: "2026-12-10" });
     expect(isCancelled(v)).toBe(true);
     expect(appliesOn(v, "2026-12-10")).toBe(false);
-    expect(overlaps(v, version("b"))).toBe(false);
     expect(versionsForDay([v], [], "2026-12-10")).toEqual([]);
-    expect(currentVersions([v], "2026-12-01")).toEqual([]);
-  });
-
-  it("does not count back-to-back versions as overlapping", () => {
-    const first = version("a", { retiredOn: "2026-12-10" });
-    const second = version("b", { effectiveFrom: "2026-12-10" });
-    expect(overlaps(first, second)).toBe(false);
-    expect(overlaps(second, first)).toBe(false);
-    expect(overlaps(first, version("c", { effectiveFrom: "2026-12-09" }))).toBe(true);
+    expect(currentVersions([v])).toEqual([]);
   });
 });
 
@@ -63,16 +53,13 @@ describe("lists", () => {
     expect(ids(versionsForDay([a, b], records, "2026-12-21"))).toEqual(["a"]);
   });
 
-  it("lists current and upcoming versions, and each precept once", () => {
-    const old = version("d1", { preceptId: "d", position: 4, retiredOn: "2026-12-25" });
-    const next = version("d2", { preceptId: "d", position: 4, effectiveFrom: "2026-12-25" });
-    const all = [next, old, later, a, b];
-    expect(ids(currentVersions(all, "2026-12-15"))).toEqual(["a", "c", "d1", "d2"]);
-    expect(currentPreceptIds(all, "2026-12-15")).toEqual(["p-a", "p-c", "d"]);
+  it("lists what has not been removed, in the user's order", () => {
+    expect(ids(currentVersions([later, a, b]))).toEqual(["a", "c"]);
+    expect(currentPreceptIds([later, a, b])).toEqual(["p-a", "p-c"]);
   });
 
   it("keeps a stable order when positions tie", () => {
-    expect(ids(currentVersions([version("y"), version("x")], "2026-12-15"))).toEqual(["x", "y"]);
+    expect(ids(currentVersions([version("y"), version("x")]))).toEqual(["x", "y"]);
   });
 });
 

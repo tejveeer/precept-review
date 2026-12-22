@@ -133,47 +133,6 @@ export function IconButton({
   );
 }
 
-export function Checkbox({
-  label,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      role="checkbox"
-      aria-checked={checked}
-      aria-disabled={disabled}
-      disabled={disabled}
-      onPress={() => {
-        onChange(!checked);
-      }}
-      style={styles.checkbox}
-    >
-      <View
-        style={[
-          styles.box,
-          { borderColor: theme.outline },
-          checked && { backgroundColor: theme.action, borderColor: theme.action },
-        ]}
-      >
-        {checked ? (
-          <Text variant="small" aria-hidden color={theme.onAction}>
-            ✓
-          </Text>
-        ) : null}
-      </View>
-      <Text style={styles.checkboxLabel}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** Good news or a question. Announced without interrupting. */
 export function Notice({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -242,6 +201,25 @@ export function Field({
   );
 }
 
+/** One line of a list of settings: what it is and how it stands, with its action at the end. */
+export const Row = ({
+  name,
+  detail,
+  children,
+}: {
+  name: string;
+  detail: string;
+  children: ReactNode;
+}) => (
+  <View style={styles.row}>
+    <View style={styles.rowText}>
+      <Text variant="label">{name}</Text>
+      <Text muted>{detail}</Text>
+    </View>
+    {children}
+  </View>
+);
+
 /** Announced by screen readers when it appears. */
 export function Problem({ message }: { message: string | null }) {
   const theme = useTheme();
@@ -278,18 +256,11 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   notice: { padding: 16, gap: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 20 },
+  rowText: { flex: 1 },
   icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   iconOff: { opacity: 0.5 },
   chevron: { width: 13, height: 13, borderTopWidth: 2, borderRightWidth: 2 },
-  checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
-  checkboxLabel: { flex: 1 },
-  box: {
-    width: 22,
-    height: 22,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });
 
 /** Runs one task at a time, with its progress and any problem ready to show. */

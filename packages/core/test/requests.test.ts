@@ -37,18 +37,16 @@ describe("database requests", () => {
         [
           { type: "create", ...text, effectiveFrom: day },
           { type: "update", versionId: "a", ...text },
-          { type: "replace", versionId: "a", ...text, effectiveFrom: day, moveAssessments: true },
           { type: "retire", versionId: "a", retiredOn: day },
-          { type: "cancel", versionId: "a", reopenVersionId: "b" },
+          { type: "restore", versionId: "a", ...text },
         ],
         [version("a")],
       ),
     ).toEqual([
       { type: "create", ...text, effective_from: day },
       { type: "update", ...target, ...text },
-      { type: "replace", ...target, ...text, effective_from: day, move_assessments: true },
       { type: "retire", ...target, retired_on: day },
-      { type: "cancel", ...target, reopen_version_id: "b" },
+      { type: "restore", ...target, ...text },
     ]);
   });
 });

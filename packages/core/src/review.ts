@@ -63,14 +63,6 @@ export function pressStatus(
   return editEntry(draft, saved, versionId, { status: clears ? null : status });
 }
 
-/** Fills the draft only. Observations are kept and nothing is saved. */
-export const markAllStable = (
-  draft: DayDraft,
-  saved: SavedDay,
-  versionIds: readonly string[],
-): DayDraft =>
-  versionIds.reduce((next, id) => editEntry(next, saved, id, { status: "stable" }), draft);
-
 export interface DaySummary {
   unsaved: number;
   /** Counts saved assessments only, so an unsaved entry is still not assessed. */

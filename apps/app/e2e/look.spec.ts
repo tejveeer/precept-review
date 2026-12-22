@@ -45,13 +45,8 @@ test("light or dark starts as the device's, can be chosen, and is kept", async (
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page, await createSettledUser("Quiet hour"));
   await page.getByRole("link", { name: "Settings" }).click();
-  const choices = page.getByRole("group", { name: "Appearance" });
-  await expect(choices.getByRole("button", { name: "Light" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
   await expect(page.locator("body")).toHaveCSS("background-color", white);
-  await choices.getByRole("button", { name: "Dark" }).click();
+  await page.getByRole("button", { name: "Use dark" }).click();
   await expect(page.locator("body")).toHaveCSS("background-color", black);
   const title = page.getByRole("heading", { name: "Settings" });
   await expect(title).toHaveCSS("color", "rgb(241, 241, 238)");
@@ -61,7 +56,7 @@ test("light or dark starts as the device's, can be chosen, and is kept", async (
   await expect(page.locator("body")).toHaveCSS("background-color", black);
   // The choice wins over the device.
   await page.emulateMedia({ colorScheme: "dark" });
-  await choices.getByRole("button", { name: "Light" }).click();
+  await page.getByRole("button", { name: "Use light" }).click();
   await expect(page.locator("body")).toHaveCSS("background-color", white);
   await expect(title).toHaveCSS("color", "rgb(11, 12, 14)");
 });

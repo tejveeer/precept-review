@@ -3,7 +3,6 @@ import {
   currentEntry,
   isFutureDay,
   LIMITS,
-  markAllStable,
   planDaySave,
   pressStatus,
   rebaseDraft,
@@ -27,7 +26,7 @@ import { Button, Field, IconButton, Problem, Stack, Text, useTask } from "../../
 import { dayHeading } from "../../ui/dates";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { StatusButtons } from "../../ui/status-buttons";
-import { blow, stir } from "../../ui/wind";
+import { blow } from "../../ui/wind";
 
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
@@ -43,9 +42,6 @@ export default function Day() {
   const { busy, problem, setProblem, run } = useTask(explain);
 
   const [attempt, setAttempt] = useState(0);
-  /** Whether the statuses are filling in one after another, from marking them all at once. */
-  const [cascade, setCascade] = useState(false);
-
   // Also reloads when the precepts do, for example after coming back to the app.
   useEffect(() => {
     let current = true;
@@ -227,35 +223,21 @@ export default function Day() {
     <Screen underHeader footer={footer}>
       <Stack>
         {nav}
-        {shown.length ? (
-          <Button
-            label="Mark all stable"
-            disabled={busy}
-            onPress={() => {
-              setCascade(true);
-              stir();
-              change(markAllStable(kept, saved, ids));
-            }}
-          />
-        ) : (
-          <Text muted>No precepts applied on this day.</Text>
-        )}
+        {shown.length ? null : <Text muted>No precepts on your list this day.</Text>}
         <View style={styles.list}>
-          {shown.map((v, i) => {
+          {shown.map((v) => {
             const entry = currentEntry(kept, saved, v.id);
             return (
               <View key={v.id} role="group" aria-label={v.title} style={styles.item}>
                 <View>
                   <Text variant="item">{v.title}</Text>
-                  {v.boundary ? <Text muted>{v.boundary}</Text> : null}
+                  {v.boundary ? <Text muted>Your line: {v.boundary}</Text> : null}
                 </View>
                 <StatusButtons
                   label={`${v.title} status`}
                   value={entry.status}
                   disabled={busy}
-                  delay={cascade ? i * 70 : 0}
                   onPress={(status) => {
-                    setCascade(false);
                     change(pressStatus(kept, saved, v.id, status));
                   }}
                 />

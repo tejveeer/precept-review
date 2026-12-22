@@ -17,10 +17,6 @@ export interface WeekRow {
   cells: WeekCell[];
   stable: number;
   assessed: number;
-  /** Set when the version starts after this week's Monday. */
-  startsOn: PlainDate | null;
-  /** The last day it applied, set when that is before this week's Sunday. */
-  lastDay: PlainDate | null;
 }
 
 export interface Week {
@@ -72,15 +68,7 @@ export function buildWeek(
         const state = !applies ? "not_in_effect" : future ? "not_yet_due" : "not_assessed";
         return { date: day, state, observation: null, canOpen: state === "not_assessed" };
       });
-      const { effectiveFrom: from, retiredOn: to } = version;
-      return {
-        version,
-        cells,
-        stable,
-        assessed,
-        startsOn: from !== null && from > monday && from <= sunday ? from : null,
-        lastDay: to !== null && to <= sunday ? addDays(to, -1) : null,
-      };
+      return { version, cells, stable, assessed };
     });
   return { dates, rows, counts };
 }

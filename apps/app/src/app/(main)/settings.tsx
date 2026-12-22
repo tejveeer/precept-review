@@ -1,144 +1,156 @@
 import { todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
 import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
-import { APPEARANCES, chooseAppearance, useAppearance } from "../../ui/appearance";
-import { Choice, choiceRow } from "../../ui/choice";
-import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
+import { chooseAppearance, useAppearance } from "../../ui/appearance";
+import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
 import { PageTitle, Screen } from "../../ui/screen";
-import { useTheme } from "../../ui/theme";
 import { TimeZonePicker } from "../../ui/time-zone";
 
+/** Three groups of the same kind of line: what it is, how it stands, and one action. */
 export default function Settings() {
   const session = useSession();
-  const { timeZone, setTimeZone, eraseData } = useAccount();
-  const { busy, problem, run } = useTask(explain);
-  const [confirming, setConfirming] = useState(false);
-  const router = useRouter();
+  const { timeZone, setTimeZone } = useAccount();
+  const zone = timeZone ?? "UTC";
+  const timeZoneTask = useTask(explain);
+  const signOutTask = useTask(explain);
   return (
     <Screen underHeader>
-      <Stack gap={24}>
+      <Stack gap={40}>
         <PageTitle>Settings</PageTitle>
-        <Problem message={problem} />
-        <Stack gap={4}>
+        <Group name="Preferences">
           <TimeZonePicker
-            value={timeZone ?? "UTC"}
-            disabled={busy}
-            onChange={(zone) => {
-              run(() => setTimeZone(zone));
+            value={zone}
+            disabled={timeZoneTask.busy}
+            onChange={(next) => {
+              timeZoneTask.run(() => setTimeZone(next));
             }}
           />
-          <Text variant="small" muted>
-            This decides when your day ends.
-          </Text>
-        </Stack>
-        <AppearancePicker />
-        <Stack gap={0}>
-          <Text variant="label">Signed in as</Text>
-          <Text muted>{session?.user.email}</Text>
-        </Stack>
-        <Button
-          label="Sign out"
-          disabled={busy}
-          onPress={() => {
-            run(signOut);
-          }}
-        />
-        <ExportData timeZone={timeZone ?? "UTC"} />
-        <Stack gap={8}>
-          <Text variant="label">Start over</Text>
-          {confirming ? (
-            <Notice>
-              <Text>
-                This permanently deletes all your precepts and reviews, on every device. It can’t be
-                undone. You stay signed in and start again with the five precepts.
-              </Text>
-              <Button
-                kind="primary"
-                label={busy ? "Erasing…" : "Erase everything"}
-                disabled={busy}
-                onPress={() => {
-                  run(async () => {
-                    await eraseData();
-                    router.replace("/welcome");
-                  });
-                }}
-              />
-              <Button
-                label="Keep my data"
-                disabled={busy}
-                onPress={() => {
-                  setConfirming(false);
-                }}
-              />
-            </Notice>
-          ) : (
+          <Problem message={timeZoneTask.problem} />
+          <Appearance />
+        </Group>
+        <Group name="Your data">
+          <ExportData timeZone={zone} />
+          <StartOver />
+        </Group>
+        <Group name="Account">
+          <Row name="Signed in as" detail={session?.user.email ?? ""}>
             <Button
-              label="Erase all my data"
-              disabled={busy}
+              label="Sign out"
+              end
+              disabled={signOutTask.busy}
               onPress={() => {
-                setConfirming(true);
+                signOutTask.run(signOut);
               }}
             />
-          )}
-        </Stack>
+          </Row>
+          <Problem message={signOutTask.problem} />
+        </Group>
       </Stack>
     </Screen>
+  );
+}
+
+const Group = ({ name, children }: { name: string; children: ReactNode }) => (
+  <View role="group" aria-label={name}>
+    <Stack gap={20}>
+      <Text variant="item" role="heading" aria-level={3}>
+        {name}
+      </Text>
+      {children}
+    </Stack>
+  </View>
+);
+
+function Appearance() {
+  const chosen = useAppearance();
+  const other = chosen === "dark" ? "light" : "dark";
+  return (
+    <Row name="Appearance" detail={`${chosen === "dark" ? "Dark" : "Light"}, on this device.`}>
+      <Button
+        label={`Use ${other}`}
+        end
+        onPress={() => {
+          chooseAppearance(other);
+        }}
+      />
+    </Row>
   );
 }
 
 function ExportData({ timeZone }: { timeZone: string }) {
   const { busy, problem, run } = useTask(explain);
   return (
-    <Stack gap={4}>
-      <Text variant="label">Your data</Text>
-      <Button
-        label={busy ? "Exporting…" : "Export"}
-        accessibilityLabel={busy ? "Exporting…" : "Export your data"}
-        disabled={busy}
-        onPress={() => {
-          run(async () => {
-            await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
-          });
-        }}
-      />
-      <Text variant="small" muted>
-        Every precept and review you have saved.
-      </Text>
+    <>
+      <Row name="Save a copy" detail="Every precept and review you have saved.">
+        <Button
+          label={busy ? "Exporting…" : "Export"}
+          end
+          accessibilityLabel={busy ? "Exporting…" : "Export your data"}
+          disabled={busy}
+          onPress={() => {
+            run(async () => {
+              await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
+            });
+          }}
+        />
+      </Row>
       <Problem message={problem} />
-    </Stack>
+    </>
   );
 }
 
-const APPEARANCE_NAMES = { light: "Light", dark: "Dark" } as const;
-
-function AppearancePicker() {
-  const theme = useTheme();
-  const chosen = useAppearance();
+function StartOver() {
+  const { eraseData } = useAccount();
+  const { busy, problem, run } = useTask(explain);
+  const [confirming, setConfirming] = useState(false);
+  const router = useRouter();
   return (
-    <Stack gap={4}>
-      <Text variant="label">Appearance</Text>
-      <View role="group" aria-label="Appearance" style={choiceRow}>
-        {APPEARANCES.map((one) => (
-          <Choice
-            key={one}
-            label={APPEARANCE_NAMES[one]}
-            colour={{ background: theme.action, ink: theme.onAction }}
-            on={chosen === one}
+    <>
+      <Row name="Start over" detail="Erases every precept and review.">
+        {confirming ? null : (
+          <Button
+            label="Erase"
+            end
+            accessibilityLabel="Erase all my data"
             onPress={() => {
-              chooseAppearance(one);
+              setConfirming(true);
             }}
           />
-        ))}
-      </View>
-      <Text variant="small" muted>
-        Your choice stays on this device.
-      </Text>
-    </Stack>
+        )}
+      </Row>
+      {confirming ? (
+        <Notice>
+          <Text>
+            This permanently deletes all your precepts and reviews, on every device. It can’t be
+            undone. You stay signed in and start again with the five precepts.
+          </Text>
+          <Button
+            kind="primary"
+            label={busy ? "Erasing…" : "Erase everything"}
+            disabled={busy}
+            onPress={() => {
+              run(async () => {
+                await eraseData();
+                router.replace("/welcome");
+              });
+            }}
+          />
+          <Button
+            label="Keep my data"
+            disabled={busy}
+            onPress={() => {
+              setConfirming(false);
+            }}
+          />
+          <Problem message={problem} />
+        </Notice>
+      ) : null}
+    </>
   );
 }

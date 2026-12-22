@@ -6,7 +6,6 @@ it("the five precepts can be saved as they are, in order", () => {
     versions: [],
     assessments: [],
     today: "2026-12-21",
-    applyFrom: "2026-12-21",
     edits: FIVE_PRECEPTS.map((p) => ({ type: "add", ...p })),
   });
   if (!plan.ok) throw new Error(plan.problem.type);

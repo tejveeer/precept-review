@@ -20,7 +20,7 @@ import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
-import { dayColumn, dayHeading, shortDate, weekRange } from "../../ui/dates";
+import { dayColumn, dayHeading, weekRange } from "../../ui/dates";
 import { usePress } from "../../ui/press";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
@@ -35,7 +35,7 @@ const STATE_NAMES: Record<CellState, string> = {
   ...STATUS_NAMES,
   not_assessed: "Not assessed",
   not_yet_due: "Not yet due",
-  not_in_effect: "Not in effect",
+  not_in_effect: "Not on your list",
 };
 /** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
 const COMPACT_BELOW = 600;
@@ -169,7 +169,7 @@ export default function Week() {
           })}
         </View>
         {week.rows.length === 0 ? (
-          <Text muted>No precepts applied in this week.</Text>
+          <Text muted>No precepts on your list this week.</Text>
         ) : (
           <View role="table" aria-label={`Week of ${weekRange(monday, today)}`}>
             <View role="row" style={styles.row}>
@@ -250,11 +250,6 @@ export default function Week() {
                   {dayHeading(pick.cell.date, today)}
                   {pick.cell.observation ? ` · ${pick.cell.observation}` : ""}
                 </Text>
-                {compact && (pick.row.startsOn || pick.row.lastDay) ? (
-                  <Text variant="small" muted>
-                    Applies {effectiveDates(pick.row, today).join(", ")}
-                  </Text>
-                ) : null}
               </View>
               {pick.cell.canOpen ? (
                 <Button
@@ -277,14 +272,6 @@ export default function Week() {
   );
 }
 
-/** "from Mon, Dec 21" and "until Wed, Dec 23", when they fall within the week. */
-function effectiveDates(row: WeekRow, today: PlainDate): string[] {
-  return [
-    ...(row.startsOn ? [`from ${shortDate(row.startsOn, today)}`] : []),
-    ...(row.lastDay ? [`until ${shortDate(row.lastDay, today)}`] : []),
-  ];
-}
-
 function Row({
   row,
   today,
@@ -303,15 +290,10 @@ function Row({
   onSelect: (cell: WeekCell) => void;
 }) {
   const { version } = row;
-  const label = [version.title, ...effectiveDates(row, today).map((d) => `(${d})`)].join(" ");
   return (
     <View role="row" style={styles.row}>
-      <View
-        role="rowheader"
-        aria-label={label}
-        style={[styles.nameCell, compact && styles.nameCellCompact]}
-      >
-        <Text variant={compact ? "small" : "body"}>{compact ? version.title : label}</Text>
+      <View role="rowheader" style={[styles.nameCell, compact && styles.nameCellCompact]}>
+        <Text variant={compact ? "small" : "body"}>{version.title}</Text>
       </View>
       {row.cells.map((cell) => {
         return (

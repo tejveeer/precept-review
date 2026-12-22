@@ -1,4 +1,3 @@
-import type { PlainDate } from "@precept-review/core";
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
 
 export interface PreceptText {
@@ -6,20 +5,17 @@ export interface PreceptText {
   boundary: string;
 }
 
-export type VersionDraft =
-  { type: "remove" } | ({ type: "edit"; wordingOnly: boolean } & PreceptText);
+export type VersionDraft = { type: "remove" } | ({ type: "edit" } & PreceptText);
 
 /** Unsaved work on the Precepts tab. */
 export interface PreceptDraft {
   versions: Readonly<Record<string, VersionDraft>>;
   added: readonly ({ key: number } & PreceptText)[];
-  /** Null until the user picks a date. */
-  applyFrom: PlainDate | null;
   /** Precept IDs while reordering, otherwise null. */
   order: readonly string[] | null;
 }
 
-export const EMPTY_DRAFT: PreceptDraft = { versions: {}, added: [], applyFrom: null, order: null };
+export const EMPTY_DRAFT: PreceptDraft = { versions: {}, added: [], order: null };
 
 interface PreceptDraftValue {
   draft: PreceptDraft;

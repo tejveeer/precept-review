@@ -43,7 +43,7 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Change time zone" }).click();
   await page.getByLabel("Search time zones").fill("new york");
   await page.getByRole("button", { name: "America/New York" }).click();
   await page.getByRole("button", { name: "Start with these" }).click();
@@ -51,7 +51,7 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expect(page.getByRole("heading", { name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await page.getByRole("link", { name: "Precepts" }).click();
-  await expect(page.getByRole("heading", { name: "In effect now" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group")).toHaveCount(5);
   const shown = await page
@@ -100,7 +100,7 @@ test("settings: change the time zone and sign out", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Change" }).click();
+  await page.getByRole("button", { name: "Change time zone" }).click();
   await page.getByLabel("Search time zones").fill("tokyo");
   await page.getByRole("button", { name: "Asia/Tokyo" }).click();
   await expect(page.getByText("Asia/Tokyo")).toBeVisible();

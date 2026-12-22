@@ -33,24 +33,12 @@ export const callSave = (user: string, day: string, entries: unknown) =>
   as(user, (q) => q("select * from public.save_day($1, $2)", [day, JSON.stringify(entries)]));
 
 /** Plans with the shared rules and saves, exactly as the app will. */
-export async function change(
-  user: string,
-  edits: PreceptEdit[],
-  applyFrom = today(),
-  moveAssessments = false,
-): Promise<PreceptVersion[]> {
+export async function change(user: string, edits: PreceptEdit[]): Promise<PreceptVersion[]> {
   const [versions, assessments] = await as(user, async (q) => [
     await loadVersions(q),
     await loadAssessments(q),
   ]);
-  const plan = planChanges({
-    versions,
-    assessments,
-    today: today(),
-    applyFrom,
-    edits,
-    moveAssessments,
-  });
+  const plan = planChanges({ versions, assessments, today: today(), edits });
   if (!plan.ok) throw new Error(`Not allowed: ${plan.problem.type}`);
   await callChange(user, changePreceptsOperations(plan.operations, versions));
   return as(user, loadVersions);
@@ -65,7 +53,8 @@ export async function saveDraft(user: string, day: string, draft: DayDraft) {
 
 /** Adds one precept that starts on a date and returns its version. */
 export async function addPrecept(user: string, title: string, from = today()) {
-  const versions = await change(user, [{ type: "add", title, boundary: null }], from);
+  await callChange(user, [{ type: "create", title, effective_from: from }]);
+  const versions = await as(user, loadVersions);
   const added = versions.find((v) => v.title === title && v.retiredOn === null);
   if (!added) throw new Error("Not added");
   return added;

@@ -3,18 +3,21 @@ import type { PlainDate } from "./dates";
 export const STATUSES = ["stable", "fragile", "breached"] as const;
 export type Status = (typeof STATUSES)[number];
 
-/** One wording and meaning of a precept, in effect for one stretch of time. */
+/**
+ * A precept as the person words it now, and the days it was on their list. Each precept has exactly
+ * one; the name comes from when a change of meaning started a new version.
+ */
 export interface PreceptVersion {
   id: string;
-  /** Shared by every version of the same precept. */
   preceptId: string;
-  /** The precept's place in the user's list, shared by all its versions. */
+  /** The precept's place in the user's list. */
   position: number;
   title: string;
+  /** Where the person draws the line, in their words. The app calls it "your line". */
   boundary: string | null;
   /** First day it applies. Null means it has always applied. */
   effectiveFrom: PlainDate | null;
-  /** First day it no longer applies. Null means it is still open. */
+  /** First day it no longer applies. Null means it is still on the list. */
   retiredOn: PlainDate | null;
 }
 

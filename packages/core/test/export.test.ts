@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportHistory } from "../src";
 import { assessment, version } from "./helpers";
 
-const HEADER = "Date,Precept,Boundary,Status,Observation,Precept first day,Precept last day";
+const HEADER = "Date,Precept,Your line,Status,Observation,Precept first day,Precept last day";
 const lines = (file: string) => file.replace("\uFEFF", "").split("\r\n").slice(0, -1);
 
 describe("exportHistory", () => {
@@ -24,21 +24,15 @@ describe("exportHistory", () => {
     ]);
   });
 
-  it("keeps the wording each day was reviewed by, and shows the last day a version applied", () => {
-    const old = version("old", { preceptId: "p", title: "Before", retiredOn: "2026-03-02" });
-    const now = version("now", { preceptId: "p", title: "After", effectiveFrom: "2026-03-02" });
-    const file = exportHistory(
-      [now, old],
-      [assessment("now", "2026-03-02"), assessment("old", "2026-03-01")],
-    );
-    expect(lines(file)).toEqual([
+  it("shows the first and last day a removed precept was on the list", () => {
+    const gone = version("a", { effectiveFrom: "2026-03-01", retiredOn: "2026-03-03" });
+    expect(lines(exportHistory([gone], [assessment("a", "2026-03-02")]))).toEqual([
       HEADER,
-      "2026-03-01,Before,,Stable,,,2026-03-01",
-      "2026-03-02,After,,Stable,,2026-03-02,",
+      "2026-03-02,Title a,,Stable,,2026-03-01,2026-03-02",
     ]);
   });
 
-  it("includes precepts never reviewed, with no status, but not ones cancelled before they began", () => {
+  it("includes precepts never reviewed, with no status, but not ones removed before they began", () => {
     const versions = [
       version("new", { effectiveFrom: "2026-03-05" }),
       version("gone", { effectiveFrom: "2026-03-05", retiredOn: "2026-03-05" }),
