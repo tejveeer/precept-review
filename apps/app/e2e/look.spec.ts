@@ -65,3 +65,18 @@ test("light or dark starts as the device's, can be chosen, and is kept", async (
   await expect(page.locator("body")).toHaveCSS("background-color", white);
   await expect(title).toHaveCSS("color", "rgb(11, 12, 14)");
 });
+
+test("a solid button gives under a press and comes back to its size", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Continue with Google" });
+  const width = async () => (await button.locator("> div").boundingBox())?.width ?? 0;
+  const rest = await width();
+  await button.hover();
+  await page.mouse.down();
+  await expect.poll(width).toBeLessThan(rest * 0.98);
+  // Let go elsewhere, so nothing is pressed.
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(rest, 0);
+});

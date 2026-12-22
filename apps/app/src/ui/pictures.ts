@@ -32,7 +32,7 @@ export const PICTURES: Record<PictureName, Picture> = {
     source: require("../../assets/pictures/tree.jpg") as ImageSourcePropType,
     focus: [0.55, 0.4],
     root: [0.47, 1],
-    sway: 0.016,
+    sway: 0.022,
   },
 };
 

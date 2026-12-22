@@ -14,11 +14,12 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { usePress } from "./press";
 import { FONT, useTheme } from "./theme";
 
-type Variant = "body" | "small" | "label" | "item" | "heading" | "title";
+type Variant = "body" | "small" | "label" | "item" | "heading" | "title" | "name";
 
-/** Three sizes. Rank comes from weight and grey, not from size. */
+/** Three sizes, and a larger one for the app's name alone. Rank comes from weight and grey. */
 const TEXT = StyleSheet.create({
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
@@ -26,8 +27,9 @@ const TEXT = StyleSheet.create({
   item: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 28 },
   heading: { fontFamily: FONT.light, fontSize: 20, lineHeight: 30 },
   title: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 30 },
+  name: { fontFamily: FONT.bold, fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
 });
-const LEVEL: Partial<Record<Variant, number>> = { title: 1, heading: 2 };
+const LEVEL: Partial<Record<Variant, number>> = { name: 1, title: 1, heading: 2 };
 
 export function Text({
   variant = "body",
@@ -47,7 +49,10 @@ export function Text({
   );
 }
 
-/** Primary is a block of ink. Secondary is an underlined word. */
+/**
+ * Primary is a block of ink, which gives under a press and springs back a little past its size.
+ * Secondary is an underlined word, and stays still.
+ */
 export function Button({
   label,
   onPress,
@@ -67,6 +72,7 @@ export function Button({
 }) {
   const theme = useTheme();
   const primary = kind === "primary";
+  const press = usePress(0.97);
   return (
     <Pressable
       role="button"
@@ -74,16 +80,15 @@ export function Button({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        primary && [styles.primary, { backgroundColor: theme.action }],
-        (pressed || disabled) && styles.faded,
-      ]}
+      {...(primary ? press.handlers : {})}
+      style={({ pressed }) => [styles.button, (disabled || (pressed && !primary)) && styles.faded]}
     >
       {primary ? (
-        <Text variant="label" color={theme.onAction}>
-          {label}
-        </Text>
+        <Animated.View style={[styles.primary, { backgroundColor: theme.action }, press.style]}>
+          <Text variant="label" color={theme.onAction}>
+            {label}
+          </Text>
+        </Animated.View>
       ) : (
         <View style={[styles.underline, end && styles.end, { borderColor: theme.outline }]}>
           <Text>{label}</Text>
@@ -93,7 +98,7 @@ export function Button({
   );
 }
 
-const TURN = { up: "-45deg", right: "45deg", down: "135deg", left: "-135deg" } as const;
+const TURN = { right: "45deg", left: "-135deg" } as const;
 
 /** A chevron, drawn rather than typed. It stays easy to see when there is nowhere further to go. */
 export function IconButton({
@@ -254,7 +259,7 @@ export const Stack = ({ gap = 16, children }: { gap?: number; children: ReactNod
 
 const styles = StyleSheet.create({
   button: { minWidth: 44, minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  primary: { minHeight: 48, paddingHorizontal: 22, alignItems: "center" },
+  primary: { minHeight: 48, paddingHorizontal: 22, alignItems: "center", justifyContent: "center" },
   underline: { alignSelf: "flex-start", borderBottomWidth: 1 },
   end: { alignSelf: "flex-end" },
   faded: { opacity: 0.45 },

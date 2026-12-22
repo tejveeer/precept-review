@@ -234,7 +234,7 @@ function Edit() {
             </View>
           }
         >
-          Precepts in effect
+          In effect now
         </PageTitle>
         <View style={styles.list}>
           {draft.added.map(({ key, ...text }) => (

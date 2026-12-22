@@ -1,6 +1,6 @@
 # Precept Review: build brief
 
-"Precept Review" is a working name and `example.org` a placeholder until a name and domain are chosen.
+The app is called **Precepts**. The repository keeps its first name, `precept-review`, and `example.org` is a placeholder until a domain is chosen.
 
 A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
 
@@ -99,7 +99,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ### Precepts
 
-- List in the user's order, with boundary and start or end date. Reorder by dragging, with up and down buttons kept for accessibility.
+- List in the user's order, with boundary and start or end date. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
 - Add, edit and remove, with one "Changes apply from" date (D). Default D is today, or tomorrow if today already has an assessment.
 - **Change of meaning:** retire the old version on D and create a new one from D.
 - **"Only fixing the wording":** update in place. Also do this if the version starts on D or has not started.
@@ -112,8 +112,8 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
-- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
-- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
+- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
@@ -125,6 +125,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
+- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square keeps its full colour while the others go pale, and its weekday turns bold; it has no border.
 - Status buttons fill with colour from the left on press, one after another when all are marked stable, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.

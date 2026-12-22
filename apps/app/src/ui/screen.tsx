@@ -66,7 +66,7 @@ export function Screen({
         )}
         {underHeader ? (
           <View role="banner" style={[column, !beside && styles.below]}>
-            <Text variant="title">Precept review</Text>
+            <Text variant="name">Precepts</Text>
           </View>
         ) : null}
         <View role="main" style={[column, !beside && !underHeader && styles.below]}>
