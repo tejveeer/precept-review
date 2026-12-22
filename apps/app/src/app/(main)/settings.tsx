@@ -1,10 +1,14 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { signOut, useSession } from "../../data/session";
+import { APPEARANCES, chooseAppearance, useAppearance } from "../../ui/appearance";
+import { Choice, choiceRow } from "../../ui/choice";
 import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { PageTitle, Screen } from "../../ui/screen";
+import { useTheme } from "../../ui/theme";
 import { TimeZonePicker } from "../../ui/time-zone";
 
 export default function Settings() {
@@ -30,6 +34,7 @@ export default function Settings() {
             This decides when your day ends.
           </Text>
         </Stack>
+        <AppearancePicker />
         <Stack gap={0}>
           <Text variant="label">Signed in as</Text>
           <Text muted>{session?.user.email}</Text>
@@ -80,5 +85,33 @@ export default function Settings() {
         </Stack>
       </Stack>
     </Screen>
+  );
+}
+
+const APPEARANCE_NAMES = { device: "Device", light: "Light", dark: "Dark" } as const;
+
+function AppearancePicker() {
+  const theme = useTheme();
+  const chosen = useAppearance();
+  return (
+    <Stack gap={4}>
+      <Text variant="label">Appearance</Text>
+      <View role="group" aria-label="Appearance" style={choiceRow}>
+        {APPEARANCES.map((one) => (
+          <Choice
+            key={one}
+            label={APPEARANCE_NAMES[one]}
+            colour={{ background: theme.action, ink: theme.onAction }}
+            on={chosen === one}
+            onPress={() => {
+              chooseAppearance(one);
+            }}
+          />
+        ))}
+      </View>
+      <Text variant="small" muted>
+        Device follows this device’s own setting. Your choice stays on this device.
+      </Text>
+    </Stack>
   );
 }

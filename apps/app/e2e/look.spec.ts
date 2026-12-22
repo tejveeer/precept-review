@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { createSettledUser, signIn } from "./helpers";
+import { createSettledUser, expectAccessible, signIn } from "./helpers";
 
 test("each view has its own picture, and moving pictures cause no errors", async ({ page }) => {
   const errors: string[] = [];
@@ -37,4 +37,29 @@ test("an observation invites writing, and shows where you are without a box", as
   await expect(field).toHaveCSS("outline-color", "rgba(0, 0, 0, 0)");
   await field.fill("Kept it, just");
   await expect(field).toHaveValue("Kept it, just");
+});
+
+test("light or dark can be chosen, is kept, and can follow the device again", async ({ page }) => {
+  const white = "rgb(255, 255, 255)";
+  const black = "rgb(8, 9, 11)";
+  await page.emulateMedia({ colorScheme: "light" });
+  await signIn(page, await createSettledUser("Quiet hour"));
+  await page.getByRole("link", { name: "Settings" }).click();
+  const choices = page.getByRole("group", { name: "Appearance" });
+  await expect(choices.getByRole("button", { name: "Device" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator("body")).toHaveCSS("background-color", white);
+  await choices.getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("body")).toHaveCSS("background-color", black);
+  const title = page.getByRole("heading", { name: "Settings" });
+  await expect(title).toHaveCSS("color", "rgb(241, 241, 238)");
+  await expectAccessible(page);
+  await page.reload();
+  await expect(title).toHaveCSS("color", "rgb(241, 241, 238)");
+  await expect(page.locator("body")).toHaveCSS("background-color", black);
+  await choices.getByRole("button", { name: "Device" }).click();
+  await expect(page.locator("body")).toHaveCSS("background-color", white);
+  await expect(title).toHaveCSS("color", "rgb(11, 12, 14)");
 });
