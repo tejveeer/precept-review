@@ -18,14 +18,14 @@ import { FONT, useTheme } from "./theme";
 
 type Variant = "body" | "small" | "label" | "item" | "heading" | "title";
 
-/** One serif in three sizes. Rank comes from size, weight and grey. */
+/** Three sizes. Rank comes from weight and grey, not from size. */
 const TEXT = StyleSheet.create({
-  small: { fontFamily: FONT.regular, fontSize: 15, lineHeight: 21 },
-  body: { fontFamily: FONT.regular, fontSize: 17, lineHeight: 24 },
-  label: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24 },
-  item: { fontFamily: FONT.medium, fontSize: 22, lineHeight: 28 },
-  heading: { fontFamily: FONT.regular, fontSize: 22, lineHeight: 30 },
-  title: { fontFamily: FONT.medium, fontSize: 22, lineHeight: 30 },
+  small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
+  label: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 24 },
+  item: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 28 },
+  heading: { fontFamily: FONT.light, fontSize: 20, lineHeight: 30 },
+  title: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 30 },
 });
 const LEVEL: Partial<Record<Variant, number>> = { title: 1, heading: 2 };
 
@@ -254,15 +254,14 @@ export const Stack = ({ gap = 16, children }: { gap?: number; children: ReactNod
 
 const styles = StyleSheet.create({
   button: { minWidth: 44, minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  // The serif sits high in its line, so blocks around it are a little deeper above.
-  primary: { minHeight: 48, paddingTop: 4, paddingHorizontal: 22, alignItems: "center" },
+  primary: { minHeight: 48, paddingHorizontal: 22, alignItems: "center" },
   underline: { alignSelf: "flex-start", borderBottomWidth: 1 },
   end: { alignSelf: "flex-end" },
   faded: { opacity: 0.45 },
   off: { opacity: 0.25 },
   field: { gap: 4 },
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
-  ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 6 },
+  ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 11, paddingBottom: 8 },
   rule: { position: "absolute", right: 0, bottom: 0, left: 0, height: 1 },
   ink: {
     position: "absolute",
@@ -274,7 +273,7 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   notice: { padding: 16, gap: 12 },
-  icon: { width: 44, height: 44, paddingBottom: 4, alignItems: "center", justifyContent: "center" },
+  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   chevron: { width: 11, height: 11, borderTopWidth: 1, borderRightWidth: 1 },
   checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
   checkboxLabel: { flex: 1 },

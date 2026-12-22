@@ -38,7 +38,7 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "The five precepts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
   await page.getByRole("button", { name: "Change" }).click();

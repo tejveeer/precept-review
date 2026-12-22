@@ -37,9 +37,9 @@ export type Theme = typeof light;
 
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
-/** One quiet serif for everything. Each weight is a separate file, so weight is a family name. */
+/** One face for everything. Each weight is a separate file, so weight is a family name. */
 export const FONT = {
-  regular: "Newsreader_400Regular",
-  bold: "Newsreader_600SemiBold",
-  medium: "Newsreader_500Medium",
+  light: "HankenGrotesk_300Light",
+  regular: "HankenGrotesk_400Regular",
+  bold: "HankenGrotesk_600SemiBold",
 } as const;

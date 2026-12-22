@@ -100,10 +100,10 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
   return (
     <Stack gap={24}>
       <Stack gap={8}>
-        <Text variant="title">The five precepts</Text>
+        <Text variant="title">Your precepts</Text>
         <Text>
-          You start with these. You can reword them to match your own practice or tradition, and add
-          or remove precepts, at any time.
+          The five precepts are only a starting point. Reword or remove any of them, and add as many
+          of your own as you like, at any time.
         </Text>
       </Stack>
       <View role="list" style={styles.list}>
@@ -138,6 +138,6 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   status: { gap: 4 },
-  name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingTop: 10, paddingBottom: 6 },
+  name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8 },
   list: { gap: 16 },
 });

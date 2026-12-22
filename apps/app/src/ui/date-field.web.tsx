@@ -37,7 +37,7 @@ export function DateField({
         background: theme.soft,
         color: theme.ink,
         fontFamily: FONT.regular,
-        fontSize: 17,
+        fontSize: 16,
       }}
     />
   );

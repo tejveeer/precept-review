@@ -21,10 +21,13 @@ export default function SignIn() {
           <View>
             <Text variant="title">Precept review</Text>
             <Text variant="heading" role="none" aria-level={undefined}>
-              A daily review of the five precepts
+              A daily review of the precepts you keep
             </Text>
           </View>
-          <Text>Free, with no ads, streaks or scores.</Text>
+          <Text>
+            Start with the five Buddhist precepts, then change them or add your own. Free, with no
+            ads, streaks or scores.
+          </Text>
         </Stack>
         <Problem message={problem ?? (reason ? (REASONS[reason] ?? null) : null)} />
         <Button

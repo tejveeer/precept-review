@@ -103,7 +103,7 @@ function Dot({ x }: { x: number | undefined }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   tabs: { flexDirection: "row", gap: 28, paddingTop: 4 },
-  tab: { fontFamily: FONT.regular, fontSize: 17, lineHeight: 44, minWidth: 32 },
+  tab: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 44, minWidth: 32 },
   current: { fontFamily: FONT.bold },
   dot: {
     position: "absolute",

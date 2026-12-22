@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
   countCell: { width: 44 },
   headerText: { textAlign: "center" },
   right: { textAlign: "right" },
-  square: { height: 46, paddingTop: 4, alignItems: "center", justifyContent: "center" },
+  square: { height: 46, alignItems: "center", justifyContent: "center" },
   ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2 },
   selected: { outlineWidth: 2, outlineStyle: "solid", zIndex: 1 },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
