@@ -1,5 +1,15 @@
 import { useColorScheme } from "react-native";
 
+/**
+ * One set for every view and both themes, so a status always looks the same. Moss, straw and brick:
+ * soft enough to sit in large blocks, and clear on white and on black.
+ */
+const STATUS_COLOURS = {
+  stable: { background: "#647a50", ink: "#ffffff" },
+  fragile: { background: "#d9b650", ink: "#0b0c0e" },
+  breached: { background: "#ae4a41", ink: "#ffffff" },
+};
+
 /** The interface is white, ink and grey. Colour belongs to the photographs and the statuses. */
 const light = {
   background: "#ffffff",
@@ -12,10 +22,7 @@ const light = {
   action: "#0b0c0e",
   onAction: "#ffffff",
   problem: "#a30d0d",
-  // Moss and lit leaves, from the photograph of the tree, and a deep red.
-  stable: { background: "#4f6239", ink: "#ffffff" },
-  fragile: { background: "#edc11c", ink: "#0b0c0e" },
-  breached: { background: "#a30d0d", ink: "#ffffff" },
+  ...STATUS_COLOURS,
 };
 
 const dark: typeof light = {
@@ -28,9 +35,7 @@ const dark: typeof light = {
   action: "#f1f1ee",
   onAction: "#0b0c0e",
   problem: "#ff8d84",
-  stable: { background: "#5b7043", ink: "#ffffff" },
-  fragile: { background: "#edc11c", ink: "#0b0c0e" },
-  breached: { background: "#b01616", ink: "#ffffff" },
+  ...STATUS_COLOURS,
 };
 
 export type Theme = typeof light;
