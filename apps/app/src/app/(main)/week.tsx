@@ -164,6 +164,8 @@ export default function Week() {
                 role="button"
                 aria-pressed={on}
                 onPress={() => {
+                  // The key takes over from a selected square, so nothing stays selected behind it.
+                  setSelected(null);
                   setHighlight(on ? null : status);
                 }}
                 style={[styles.keyButton, highlight && !on && styles.dim]}

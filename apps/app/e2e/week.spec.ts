@@ -159,6 +159,36 @@ test("the key highlights one status", async ({ page }) => {
   expect(await colour(1)).toBe(plain);
 });
 
+test("picking a status in the key clears the selected square", async ({ page }) => {
+  const session = await createSettledUser(["One", "Two"], addDays(monday(), -14));
+  const v = await ids(session);
+  await api(session, "rpc/save_day", {
+    day: monday(),
+    entries: [
+      { version_id: v["One"], status: "stable", observation: "Calm" },
+      { version_id: v["Two"], status: "fragile" },
+    ],
+  });
+  await openWeek(page, session);
+  const key = page.getByRole("button", { name: "Fragile 1" });
+  const stable = square(page, "One", "Stable");
+  const fragile = square(page, "Two", "Fragile");
+  await stable.click();
+  await expect(stable).toHaveAttribute("aria-pressed", "true");
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await expect(stable).toHaveAttribute("aria-pressed", "false");
+  await expect(stable.locator("..")).toHaveCSS("opacity", "0.25");
+  await expect(fragile.locator("..")).toHaveCSS("opacity", "1");
+  await expect(page.getByText("Calm", { exact: true })).toHaveCount(0);
+  // Unpicking it leaves nothing selected.
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "false");
+  await expect(stable).toHaveAttribute("aria-pressed", "false");
+  await expect(stable.locator("..")).toHaveCSS("opacity", "1");
+  await expect(fragile.locator("..")).toHaveCSS("opacity", "1");
+});
+
 test("a precept removed this week keeps its reviewed days, on one row", async ({ page }) => {
   const session = await createSettledUser(["Old", "Kept"], addDays(monday(), -14));
   const v = await ids(session);
