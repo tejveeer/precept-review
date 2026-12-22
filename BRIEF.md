@@ -125,7 +125,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
-- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square is framed by a fine line with a margin inside it.
+- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square stays pressed in, with its weekday in bold, rather than having a border.
 - Status buttons fill with colour from the left on press, one after another when all are marked stable, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.

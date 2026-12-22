@@ -111,7 +111,11 @@ test("a square gives under a press, and its dot stays where it is", async ({ pag
   await page.mouse.down();
   await expect.poll(width).toBeLessThan(rest * 0.95);
   expect(await dot.boundingBox()).toEqual(before);
+  // Once selected it stays pressed in, until it is pressed again.
   await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(rest * 0.82, 0);
+  expect(await dot.boundingBox()).toEqual(before);
+  await one.click();
   await expect.poll(width).toBeCloseTo(rest, 0);
 });
 
