@@ -256,7 +256,6 @@ function ChangePassword({ onChanged }: { onChanged: () => Promise<void> }) {
       />
       <Field
         label="New password"
-        hint="At least 12 characters."
         secureTextEntry
         autoComplete="new-password"
         value={next}

@@ -40,8 +40,6 @@ export async function changeAdminPassword(current: string, next: string): Promis
   });
   if (answer.error?.message === "admin_locked")
     throw new AppError("This page has locked itself. Reload it and enter the password again.");
-  if (answer.error?.message === "invalid_password")
-    throw new AppError("Use at least 12 characters, and no more than about 70.");
   if (answer.error) throw answer.error;
   checkAnswer(answer.data);
 }

@@ -118,8 +118,6 @@ jobs:
         run: |
           if [ -z "$ADMIN_INITIAL_PASSWORD" ]; then
             echo "::warning::The ADMIN_INITIAL_PASSWORD secret is missing, so the admin page may not open."
-          elif [ "${#ADMIN_INITIAL_PASSWORD}" -lt 12 ] || [ "$(printf %s "$ADMIN_INITIAL_PASSWORD" | wc -c)" -gt 72 ]; then
-            echo "::warning::ADMIN_INITIAL_PASSWORD needs 12 to 72 characters, so it was not used."
           else
             psql "$DATABASE_URL" -f supabase/initial-admin-password.sql
           fi

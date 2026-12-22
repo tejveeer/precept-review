@@ -37,7 +37,7 @@ Every merge to `main` that passes its checks updates the staging database, then 
 
 `/admin` shows usage totals and errors. Sign in, then enter the admin password.
 
-The first deployment after `ADMIN_INITIAL_PASSWORD` (at least 12 characters) is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
+The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
 
 If it is forgotten, run `delete from private.admin_password` in the Supabase SQL editor, set the secret again and re-run the last deployment. To set one locally:
 
