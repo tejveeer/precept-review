@@ -92,7 +92,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - Monday to Sunday grid, precepts by day, coloured **and** lettered S, F or B.
 - Previous and next week, and a This week button. Future weeks are unavailable.
 - A dot marks an observation. The hint that says so shows only in weeks with a review. Selecting a square shows its whole observation below the grid, and "Open this day". The precept, status and date are not repeated. A blank square says why it is blank.
-- The key shows a count for each status and highlights one when pressed.
+- The key shows a count for each status and highlights one when pressed, along with the precepts and days that have it.
 - The last column is Stable days out of assessed days.
 - Distinguish: not assessed, not yet due, not on the list.
 - Each precept has one row. One removed during the week stays in it, showing the days already reviewed.

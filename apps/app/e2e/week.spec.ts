@@ -130,13 +130,33 @@ test("a square gives under a press, and its dot stays where it is", async ({ pag
 });
 
 test("the key highlights one status", async ({ page }) => {
-  const session = await createSettledUser(["One"], addDays(monday(), -14));
+  const session = await createSettledUser(["One", "Two"], addDays(monday(), -14));
+  const v = await ids(session);
+  await api(session, "rpc/save_day", {
+    day: monday(),
+    entries: [
+      { version_id: v["One"], status: "fragile" },
+      { version_id: v["Two"], status: "stable" },
+    ],
+  });
   await openWeek(page, session);
-  const key = page.getByRole("button", { name: "Breached 0" });
+  const key = page.getByRole("button", { name: "Fragile 1" });
+  const name = (title: string) => page.getByRole("rowheader", { name: title }).locator("> div");
+  // The first heading is the precept column, then Monday.
+  const weekday = (n: number) => page.getByRole("columnheader").nth(n).locator("> *").first();
+  const colour = (n: number) => weekday(n).evaluate((e) => getComputedStyle(e).color);
+  const plain = await colour(1);
   await key.click();
   await expect(key).toHaveAttribute("aria-pressed", "true");
+  // Only the precepts and days with that status stand out.
+  await expect(name("One")).toHaveCSS("opacity", "1");
+  await expect(name("Two")).toHaveCSS("opacity", "0.5");
+  expect(await colour(1)).not.toBe(plain);
+  expect(await colour(2)).toBe(plain);
   await key.click();
   await expect(key).toHaveAttribute("aria-pressed", "false");
+  await expect(name("Two")).toHaveCSS("opacity", "1");
+  expect(await colour(1)).toBe(plain);
 });
 
 test("a precept removed this week keeps its reviewed days, on one row", async ({ page }) => {
