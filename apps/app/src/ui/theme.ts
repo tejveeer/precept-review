@@ -1,43 +1,45 @@
 import { useColorScheme } from "react-native";
 
+/** The interface is white, ink and grey. Colour belongs to the photographs and the statuses. */
 const light = {
   background: "#ffffff",
-  ink: "#1f1726",
-  muted: "#655a6e",
-  line: "#ddd5e2",
+  ink: "#0b0c0e",
+  muted: "#62666d",
+  line: "#e4e4e7",
   /** Control outlines, dark enough to see against the background. */
-  outline: "#8b7f94",
-  soft: "#f3eef6",
-  band: "#472058",
-  action: "#472058",
+  outline: "#85888f",
+  soft: "#f3f3f1",
+  action: "#0b0c0e",
   onAction: "#ffffff",
-  stable: { background: "#d3eedb", ink: "#12502b" },
-  fragile: { background: "#ffe5a3", ink: "#643e00" },
-  breached: { background: "#ffd2cd", ink: "#85120e" },
+  problem: "#a30d0d",
+  // Taken from the photographs: moss, lit leaves and the red cloth.
+  stable: { background: "#4f6239", ink: "#ffffff" },
+  fragile: { background: "#edc11c", ink: "#0b0c0e" },
+  breached: { background: "#a30d0d", ink: "#ffffff" },
 };
 
 const dark: typeof light = {
-  background: "#17121c",
-  ink: "#f1ebf5",
-  muted: "#b3a6bd",
-  line: "#3b3144",
-  outline: "#7d7088",
-  soft: "#251d2d",
-  band: "#341641",
-  action: "#e0b8f2",
-  onAction: "#2a1035",
-  stable: { background: "#17432b", ink: "#b9eecb" },
-  fragile: { background: "#4f3a00", ink: "#ffdf91" },
-  breached: { background: "#5e1d1a", ink: "#ffc6c0" },
+  background: "#08090b",
+  ink: "#f1f1ee",
+  muted: "#a0a3a9",
+  line: "#26282c",
+  outline: "#73767d",
+  soft: "#17191c",
+  action: "#f1f1ee",
+  onAction: "#0b0c0e",
+  problem: "#ff8d84",
+  stable: { background: "#5b7043", ink: "#ffffff" },
+  fragile: { background: "#edc11c", ink: "#0b0c0e" },
+  breached: { background: "#b01616", ink: "#ffffff" },
 };
 
 export type Theme = typeof light;
 
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
-/** The brand font has a separate file for each weight, so weight is chosen by family name. */
+/** The font has a separate file for each weight, so weight is chosen by family name. */
 export const FONT = {
-  regular: "InstrumentSans_400Regular",
-  medium: "InstrumentSans_500Medium",
-  bold: "InstrumentSans_600SemiBold",
+  light: "HankenGrotesk_300Light",
+  regular: "HankenGrotesk_400Regular",
+  bold: "HankenGrotesk_600SemiBold",
 } as const;

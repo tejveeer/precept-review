@@ -96,6 +96,7 @@ test("a failed load can be retried", async ({ page }) => {
 test("settings: change the time zone and sign out", async ({ page }) => {
   await signIn(page, await createSettledUser("Quiet hour"));
   await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Search time zones").fill("tokyo");

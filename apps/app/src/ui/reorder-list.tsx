@@ -97,7 +97,7 @@ function Row({
       aria-setsize={count}
       style={[
         styles.row,
-        { borderColor: theme.line, backgroundColor: dragging ? theme.soft : theme.background },
+        { backgroundColor: dragging ? theme.soft : theme.background },
         dragging && styles.lifted,
         position,
       ]}
@@ -109,7 +109,7 @@ function Row({
           </Text>
         </View>
       </GestureDetector>
-      <Text variant="label" numberOfLines={2} style={styles.title}>
+      <Text variant="item" numberOfLines={2} style={styles.title}>
         {title}
       </Text>
       <IconButton
@@ -141,10 +141,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderTopWidth: 1,
   },
-  lifted: { zIndex: 1, borderRadius: 8 },
-  handle: { width: 44, height: ROW, alignItems: "center", justifyContent: "center" },
+  lifted: { zIndex: 1 },
+  handle: { width: 32, height: ROW, justifyContent: "center" },
   grip: { fontSize: 22, userSelect: "none" },
   title: { flex: 1 },
 });

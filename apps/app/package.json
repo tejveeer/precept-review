@@ -11,7 +11,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@expo-google-fonts/instrument-sans": "^0.4.2",
+    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
     "@expo/metro-runtime": "~58.0.19",
     "@precept-review/core": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",

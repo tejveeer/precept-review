@@ -1,0 +1,19 @@
+import { expect, test } from "@playwright/test";
+import { createSettledUser, signIn } from "./helpers";
+
+test("each view has its own picture, and moving pictures cause no errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.text().startsWith("The picture stays still")) errors.push(message.text());
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await signIn(page, await createSettledUser("Quiet hour"));
+  await expect(page.getByTestId("picture-daisy")).toBeVisible();
+  await page.getByRole("link", { name: "Week" }).click();
+  await expect(page.getByTestId("picture-roses")).toBeVisible();
+  await page.getByRole("link", { name: "Precepts" }).click();
+  await expect(page.getByTestId("picture-tree")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});

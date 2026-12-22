@@ -13,7 +13,7 @@ import { explain } from "../../data/errors";
 import { BUILD } from "../../data/report";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { shortDate } from "../../ui/dates";
-import { Loading, Screen } from "../../ui/screen";
+import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 
 type State =
@@ -53,7 +53,7 @@ export default function Admin() {
     return (
       <Screen underHeader>
         <Stack>
-          <Text variant="heading">Admin</Text>
+          <PageTitle>Admin</PageTitle>
           <Problem message={state.message} />
           <Button label="Try again" onPress={() => void reload()} />
         </Stack>
@@ -75,7 +75,7 @@ function Unlock({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
   return (
     <Screen underHeader>
       <Stack>
-        <Text variant="heading">Admin</Text>
+        <PageTitle>Admin</PageTitle>
         <Problem message={problem} />
         <Field
           label="Admin password"
@@ -117,7 +117,7 @@ function Open({
         <Stack>
           <View style={styles.top}>
             <View style={styles.grow}>
-              <Text variant="heading">Admin</Text>
+              <PageTitle>Admin</PageTitle>
               <Text variant="small" muted>
                 Totals only, never what people write. Updated at {time(at, { timeStyle: "short" })}
               </Text>

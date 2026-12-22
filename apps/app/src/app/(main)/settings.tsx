@@ -4,7 +4,7 @@ import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { signOut, useSession } from "../../data/session";
 import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
-import { Screen } from "../../ui/screen";
+import { PageTitle, Screen } from "../../ui/screen";
 import { TimeZonePicker } from "../../ui/time-zone";
 
 export default function Settings() {
@@ -16,7 +16,7 @@ export default function Settings() {
   return (
     <Screen underHeader>
       <Stack gap={24}>
-        <Text variant="heading">Settings</Text>
+        <PageTitle>Settings</PageTitle>
         <Problem message={problem} />
         <Stack gap={4}>
           <TimeZonePicker

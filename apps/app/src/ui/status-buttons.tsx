@@ -10,7 +10,7 @@ export const STATUS_NAMES: Record<Status, string> = {
   breached: "Breached",
 };
 
-/** Three toggles. A status is never shown by colour alone. */
+/** Three words. The chosen one is set in bold on a block of its colour. */
 export function StatusButtons({
   label,
   value,
@@ -41,12 +41,11 @@ export function StatusButtons({
             }}
             style={({ pressed }) => [
               styles.button,
-              { borderColor: theme.outline },
-              on && { backgroundColor: colours.background, borderColor: colours.ink },
+              on && { backgroundColor: colours.background },
               pressed && styles.pressed,
             ]}
           >
-            <Text variant={on ? "label" : "body"} color={on ? colours.ink : theme.ink}>
+            <Text variant={on ? "label" : "body"} color={on ? colours.ink : theme.muted}>
               {STATUS_NAMES[status]}
             </Text>
           </Pressable>
@@ -56,16 +55,10 @@ export function StatusButtons({
   );
 }
 
+const PAD = 14;
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 6 },
-  button: {
-    flex: 1,
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
+  // Hangs into the margin, so the first word lines up with the title above it.
+  row: { flexDirection: "row", gap: 4, marginLeft: -PAD },
+  button: { minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: PAD },
   pressed: { opacity: 0.7 },
 });

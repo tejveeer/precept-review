@@ -110,7 +110,14 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ### Look
 
-Plum header, Instrument Sans, green, amber and red statuses, light and dark. Take exact colours from the reference page. Minimum touch target 44 px. Status is never shown by colour alone. Full keyboard and screen-reader support.
+Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
+
+- White (or near-black in dark mode), ink and grey, in Hanken Grotesk at 14, 16 and 20 px. Rank comes from weight and grey, not size. No boxes, dividers or rounded corners.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: a daisy for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind, and follows scrolling late.
+- Colour appears only in the photograph and the statuses: moss, yellow and red.
+- The picture never reflects how a review went.
+
+Minimum touch target 44 px. Status is never shown by colour alone. Full keyboard and screen-reader support.
 
 ### Motion
 
@@ -120,7 +127,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 - Swipe between days and weeks, always with buttons as an alternative.
 - Status buttons fill with colour on press, with a light haptic tap on mobile.
 - A selected week square expands into its day.
-- Respect the system reduced-motion setting everywhere.
+- Respect the system reduced-motion setting everywhere. The photograph is then still.
 
 ## 5. New features
 

@@ -1,9 +1,9 @@
 import {
-  InstrumentSans_400Regular,
-  InstrumentSans_500Medium,
-  InstrumentSans_600SemiBold,
+  HankenGrotesk_400Regular,
+  HankenGrotesk_300Light,
+  HankenGrotesk_600SemiBold,
   useFonts,
-} from "@expo-google-fonts/instrument-sans";
+} from "@expo-google-fonts/hanken-grotesk";
 import { Stack as Routes } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -13,22 +13,26 @@ import { explain } from "../data/errors";
 import { watchForCrashes } from "../data/report";
 import { SessionProvider, signOut } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
-import { Loading, Screen } from "../ui/screen";
+import { useTheme } from "../ui/theme";
+import { Frame, Loading, Screen } from "../ui/screen";
 
 watchForCrashes();
 
 export default function RootLayout() {
   const [loaded, failed] = useFonts({
-    InstrumentSans_400Regular,
-    InstrumentSans_500Medium,
-    InstrumentSans_600SemiBold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_300Light,
+    HankenGrotesk_600SemiBold,
   });
   return (
     <GestureHandlerRootView>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        {/* The clock sits on the photograph, which is always dark enough for white. */}
+        <StatusBar style="light" />
         <SessionProvider>
-          <AccountProvider>{loaded || failed ? <Navigation /> : <Loading />}</AccountProvider>
+          <AccountProvider>
+            <Frame>{loaded || failed ? <Navigation /> : <Loading />}</Frame>
+          </AccountProvider>
         </SessionProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -36,13 +40,16 @@ export default function RootLayout() {
 }
 
 function Navigation() {
+  const theme = useTheme();
   const { state } = useAccountState();
   if (state.status === "loading") return <Loading />;
   if (state.status === "failed") return <LoadFailed message={state.message} />;
   const signedOut = state.status === "signed_out";
   const firstRun = state.status === "ready" && needsFirstRun(state.account);
   return (
-    <Routes screenOptions={{ headerShown: false }}>
+    <Routes
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}
+    >
       <Routes.Screen name="index" />
       <Routes.Protected guard={signedOut}>
         <Routes.Screen name="sign-in" />

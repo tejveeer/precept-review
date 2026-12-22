@@ -20,9 +20,10 @@ import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { dayColumn, dayHeading, shortDate, weekRange } from "../../ui/dates";
-import { Loading, Screen } from "../../ui/screen";
+import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
 import { FONT, useTheme, type Theme } from "../../ui/theme";
+import { blow } from "../../ui/wind";
 
 type Loaded =
   { monday: PlainDate; assessments: Assessment[] } | { monday: PlainDate; problem: string };
@@ -70,38 +71,44 @@ export default function Week() {
 
   const go = (next: PlainDate | null) => {
     setSelected(null);
+    blow((next ?? thisWeek) < monday ? -1 : 1);
     review.setWeek(next);
   };
 
   const nav = (
-    <View style={styles.nav}>
-      <IconButton
-        icon="‹"
-        label="Previous week"
-        onPress={() => {
-          go(addDays(monday, -7));
-        }}
-      />
-      <Text variant={compact ? "label" : "heading"} style={styles.grow}>
-        {weekRange(monday, today)}
-      </Text>
-      {monday < thisWeek ? (
-        <Button
-          label="This week"
-          onPress={() => {
-            go(null);
-          }}
-        />
-      ) : null}
-      <IconButton
-        icon="›"
-        label="Next week"
-        disabled={monday >= thisWeek}
-        onPress={() => {
-          go(addDays(monday, 7) === thisWeek ? null : addDays(monday, 7));
-        }}
-      />
-    </View>
+    <PageTitle
+      actions={
+        <View style={styles.nav}>
+          {monday < thisWeek ? (
+            <View style={styles.thisWeek}>
+              <Button
+                label="This week"
+                onPress={() => {
+                  go(null);
+                }}
+              />
+            </View>
+          ) : null}
+          <IconButton
+            icon="←"
+            label="Previous week"
+            onPress={() => {
+              go(addDays(monday, -7));
+            }}
+          />
+          <IconButton
+            icon="→"
+            label="Next week"
+            disabled={monday >= thisWeek}
+            onPress={() => {
+              go(addDays(monday, 7) === thisWeek ? null : addDays(monday, 7));
+            }}
+          />
+        </View>
+      }
+    >
+      {weekRange(monday, today)}
+    </PageTitle>
   );
 
   if (loaded?.monday !== monday)
@@ -149,16 +156,10 @@ export default function Week() {
                 onPress={() => {
                   setHighlight(on ? null : status);
                 }}
-                style={[
-                  styles.keyButton,
-                  {
-                    backgroundColor: theme[status].background,
-                    borderColor: on ? theme.ink : "transparent",
-                  },
-                  highlight && !on && styles.dim,
-                ]}
+                style={[styles.keyButton, highlight && !on && styles.dim]}
               >
-                <Text variant="small" color={theme[status].ink} style={styles.bold}>
+                <View style={[styles.swatch, { backgroundColor: theme[status].background }]} />
+                <Text style={on && styles.bold}>
                   {STATUS_NAMES[status]} {week.counts[status]}
                 </Text>
               </Pressable>
@@ -249,15 +250,13 @@ export default function Week() {
                 ) : null}
               </View>
               {pick.cell.canOpen ? (
-                <View style={styles.start}>
-                  <Button
-                    label="Open this day"
-                    onPress={() => {
-                      review.setDay(pick.cell.date === today ? null : pick.cell.date);
-                      router.replace("/day");
-                    }}
-                  />
-                </View>
+                <Button
+                  label="Open this day"
+                  onPress={() => {
+                    review.setDay(pick.cell.date === today ? null : pick.cell.date);
+                    router.replace("/day");
+                  }}
+                />
               ) : null}
             </Stack>
           ) : (
@@ -305,9 +304,7 @@ function Row({
         aria-label={label}
         style={[styles.nameCell, compact && styles.nameCellCompact]}
       >
-        <Text variant="small" style={styles.bold}>
-          {compact ? version.title : label}
-        </Text>
+        <Text variant={compact ? "small" : "body"}>{compact ? version.title : label}</Text>
       </View>
       {row.cells.map((cell) => {
         const status = isStatus(cell.state) ? cell.state : null;
@@ -330,8 +327,11 @@ function Row({
                   ? { backgroundColor: theme[status].background }
                   : quiet
                     ? null
-                    : { borderWidth: 1, borderStyle: "dashed", borderColor: theme.outline },
-                isSelected && { borderWidth: 3, borderStyle: "solid", borderColor: theme.ink },
+                    : { backgroundColor: theme.soft },
+                isSelected && [
+                  styles.selected,
+                  { borderColor: theme.background, outlineColor: theme.ink },
+                ],
                 highlight && status !== highlight && styles.dim,
               ]}
             >
@@ -362,33 +362,23 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
+  thisWeek: { marginRight: 8 },
   grow: { flex: 1 },
-  start: { alignItems: "flex-start" },
-  key: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  keyButton: {
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 2,
-    justifyContent: "center",
-  },
+  key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
+  keyButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
+  swatch: { width: 12, height: 12 },
   dim: { opacity: 0.25 },
   bold: { fontFamily: FONT.bold },
-  row: { flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: 2 },
-  nameCell: { flexBasis: "28%", flexGrow: 0, flexShrink: 0, paddingRight: 4 },
-  nameCellCompact: { flexBasis: "26%" },
+  row: { flexDirection: "row", alignItems: "center", gap: 3, paddingVertical: 1.5 },
+  nameCell: { flexBasis: "28%", flexGrow: 0, flexShrink: 0, paddingRight: 8 },
+  nameCellCompact: { flexBasis: "27%" },
   dayCell: { flex: 1 },
   countCell: { width: 44 },
-  headerText: { fontSize: 12, lineHeight: 16, textAlign: "center" },
-  center: { textAlign: "center" },
+  headerText: { textAlign: "center" },
   right: { textAlign: "right" },
-  square: {
-    height: 44,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dot: { position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 3 },
+  square: { height: 46, alignItems: "center", justifyContent: "center" },
+  selected: { borderWidth: 2, outlineWidth: 2, outlineStyle: "solid", zIndex: 1 },
+  dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
   details: { minHeight: 96 },
 });

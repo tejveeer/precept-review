@@ -40,6 +40,7 @@ export function TimeZonePicker({
         </View>
         <Button
           label="Change"
+          end
           disabled={disabled}
           onPress={() => {
             setProblem(null);
@@ -72,11 +73,7 @@ export function TimeZonePicker({
               setSearch("");
               onChange(zone);
             }}
-            style={({ pressed }) => [
-              styles.option,
-              { borderColor: theme.line },
-              pressed && { backgroundColor: theme.soft },
-            ]}
+            style={({ pressed }) => [styles.option, pressed && { backgroundColor: theme.soft }]}
           >
             <Text>{readable(zone)}</Text>
           </Pressable>
@@ -105,5 +102,5 @@ export function TimeZonePicker({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
-  option: { minHeight: 48, justifyContent: "center", paddingHorizontal: 12, borderBottomWidth: 1 },
+  option: { minHeight: 44, justifyContent: "center" },
 });

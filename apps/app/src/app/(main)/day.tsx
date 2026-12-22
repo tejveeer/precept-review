@@ -23,25 +23,15 @@ import { useAccount } from "../../data/account";
 import { loadAssessments, saveDay } from "../../data/api";
 import { AppError, explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
-import {
-  Button,
-  Field,
-  IconButton,
-  Notice,
-  Problem,
-  Stack,
-  Text,
-  useTask,
-} from "../../ui/controls";
+import { Button, Field, IconButton, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { dayHeading } from "../../ui/dates";
-import { Loading, Screen } from "../../ui/screen";
+import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { StatusButtons } from "../../ui/status-buttons";
-import { useTheme } from "../../ui/theme";
+import { blow } from "../../ui/wind";
 
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
 export default function Day() {
-  const theme = useTheme();
   const { versions, timeZone, reload } = useAccount();
   const review = useReviewDraft();
   const today = todayIn(timeZone ?? "UTC");
@@ -73,40 +63,46 @@ export default function Day() {
   const go = (next: PlainDate | null) => {
     setNotice(null);
     setProblem(null);
+    blow((next ?? today) < day ? -1 : 1);
     review.setDay(next);
   };
 
   const nav = (
-    <View style={styles.nav}>
-      <IconButton
-        icon="‹"
-        label="Previous day"
-        disabled={busy}
-        onPress={() => {
-          go(addDays(day, -1));
-        }}
-      />
-      <Text variant="heading" style={styles.grow}>
-        {dayHeading(day, today)}
-      </Text>
-      {day < today ? (
-        <Button
-          label="Today"
-          disabled={busy}
-          onPress={() => {
-            go(null);
-          }}
-        />
-      ) : null}
-      <IconButton
-        icon="›"
-        label="Next day"
-        disabled={busy || day >= today}
-        onPress={() => {
-          go(addDays(day, 1) === today ? null : addDays(day, 1));
-        }}
-      />
-    </View>
+    <PageTitle
+      actions={
+        <View style={styles.nav}>
+          {day < today ? (
+            <View style={styles.today}>
+              <Button
+                label="Today"
+                disabled={busy}
+                onPress={() => {
+                  go(null);
+                }}
+              />
+            </View>
+          ) : null}
+          <IconButton
+            icon="←"
+            label="Previous day"
+            disabled={busy}
+            onPress={() => {
+              go(addDays(day, -1));
+            }}
+          />
+          <IconButton
+            icon="→"
+            label="Next day"
+            disabled={busy || day >= today}
+            onPress={() => {
+              go(addDays(day, 1) === today ? null : addDays(day, 1));
+            }}
+          />
+        </View>
+      }
+    >
+      {dayHeading(day, today)}
+    </PageTitle>
   );
 
   if (loaded?.day !== day)
@@ -197,15 +193,22 @@ export default function Day() {
     <>
       <Problem message={problem} />
       <View style={styles.bar}>
-        <Text variant="small" muted style={styles.grow}>
-          {summary.unsaved
-            ? `${summary.unsaved} unsaved ${summary.unsaved === 1 ? "change" : "changes"}`
-            : summary.notAssessed
-              ? `${summary.notAssessed} not assessed`
-              : ids.length
-                ? "All saved"
-                : ""}
-        </Text>
+        <View style={styles.grow}>
+          {notice ? (
+            <Text variant="small" role="status">
+              {notice}
+            </Text>
+          ) : null}
+          <Text variant="small" muted>
+            {summary.unsaved
+              ? `${summary.unsaved} unsaved ${summary.unsaved === 1 ? "change" : "changes"}`
+              : summary.notAssessed
+                ? `${summary.notAssessed} not assessed`
+                : ids.length
+                  ? "All saved"
+                  : ""}
+          </Text>
+        </View>
         <Button
           kind="primary"
           label={busy ? "Saving…" : "Save review"}
@@ -222,41 +225,25 @@ export default function Day() {
     <Screen underHeader footer={footer}>
       <Stack>
         {nav}
-        {notice ? (
-          <Notice>
-            <Text>{notice}</Text>
-          </Notice>
-        ) : null}
         {shown.length ? (
-          <View style={styles.start}>
-            <Button
-              label="Mark all stable"
-              disabled={busy}
-              onPress={() => {
-                change(markAllStable(kept, saved, ids));
-              }}
-            />
-          </View>
+          <Button
+            label="Mark all stable"
+            disabled={busy}
+            onPress={() => {
+              change(markAllStable(kept, saved, ids));
+            }}
+          />
         ) : (
           <Text muted>No precepts applied on this day.</Text>
         )}
-        <View>
+        <View style={styles.list}>
           {shown.map((v) => {
             const entry = currentEntry(kept, saved, v.id);
             return (
-              <View
-                key={v.id}
-                role="group"
-                aria-label={v.title}
-                style={[styles.item, { borderColor: theme.line }]}
-              >
+              <View key={v.id} role="group" aria-label={v.title} style={styles.item}>
                 <View>
-                  <Text variant="label">{v.title}</Text>
-                  {v.boundary ? (
-                    <Text variant="small" muted>
-                      {v.boundary}
-                    </Text>
-                  ) : null}
+                  <Text variant="item">{v.title}</Text>
+                  {v.boundary ? <Text muted>{v.boundary}</Text> : null}
                 </View>
                 <StatusButtons
                   label={`${v.title} status`}
@@ -269,6 +256,7 @@ export default function Day() {
                 <Field
                   label={`${v.title} observation`}
                   labelHidden
+                  plain
                   placeholder="Observation (optional)"
                   value={entry.observation}
                   maxLength={LIMITS.observation}
@@ -288,9 +276,11 @@ export default function Day() {
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
   grow: { flex: 1 },
-  start: { alignItems: "flex-start" },
-  item: { borderTopWidth: 1, paddingVertical: 14, gap: 10 },
+  today: { marginRight: 8 },
+  // Space does the grouping, so there are no lines or boxes.
+  list: { gap: 20, marginTop: 8 },
+  item: { gap: 4 },
   bar: { flexDirection: "row", alignItems: "center", gap: 12 },
 });
