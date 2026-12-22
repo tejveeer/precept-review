@@ -13,10 +13,19 @@
       try {
         const chosen = localStorage.getItem("appearance");
         if (chosen === "light" || chosen === "dark")
-          document.documentElement.style.colorScheme = chosen;
+          document.documentElement.style.colorScheme = "only " + chosen;
       } catch {}
     </script>
     <style>
+      /* A media query as well as light-dark(): some browsers look for one before recolouring a page. */
+      :root {
+        color-scheme: only light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: only dark;
+        }
+      }
       html,
       body,
       #root {

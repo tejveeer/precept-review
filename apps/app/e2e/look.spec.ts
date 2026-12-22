@@ -39,14 +39,14 @@ test("an observation invites writing, and shows where you are without a box", as
   await expect(field).toHaveValue("Kept it, just");
 });
 
-test("light or dark can be chosen, is kept, and can follow the device again", async ({ page }) => {
+test("light or dark starts as the device's, can be chosen, and is kept", async ({ page }) => {
   const white = "rgb(255, 255, 255)";
   const black = "rgb(8, 9, 11)";
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page, await createSettledUser("Quiet hour"));
   await page.getByRole("link", { name: "Settings" }).click();
   const choices = page.getByRole("group", { name: "Appearance" });
-  await expect(choices.getByRole("button", { name: "Device" })).toHaveAttribute(
+  await expect(choices.getByRole("button", { name: "Light" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -59,7 +59,9 @@ test("light or dark can be chosen, is kept, and can follow the device again", as
   await page.reload();
   await expect(title).toHaveCSS("color", "rgb(241, 241, 238)");
   await expect(page.locator("body")).toHaveCSS("background-color", black);
-  await choices.getByRole("button", { name: "Device" }).click();
+  // The choice wins over the device.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await choices.getByRole("button", { name: "Light" }).click();
   await expect(page.locator("body")).toHaveCSS("background-color", white);
   await expect(title).toHaveCSS("color", "rgb(11, 12, 14)");
 });
