@@ -43,6 +43,10 @@ With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC
 
 Every merge to `main` that passes its checks updates the staging database, then the staging app on Cloudflare. It needs three repository secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STAGING_DATABASE_URL`.
 
+The app is at https://precepts.me. `www.precepts.me` redirects there (`apps/app/www`), and the first address, https://precept-review-staging.precepts.workers.dev, still works. The Cloudflare token needs **Workers Routes: Edit** on the `precepts.me` zone to connect the domain.
+
+Sign-in returns only to addresses listed in Supabase under **Authentication → URL Configuration**. A new address needs its `/auth/callback` added there. Google needs no change, because it returns to Supabase.
+
 ### Admin page
 
 `/admin` shows usage totals and errors. Sign in, then enter the admin password.
