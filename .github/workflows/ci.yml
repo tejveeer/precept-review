@@ -14,7 +14,39 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A merge usually holds exactly the code its pull request already passed with, so it is not tested
+  # again. If this job is unsure, or fails, everything runs.
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      already: ${{ steps.compare.outputs.already }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          already=false
+          # The branch must have held everything on main, and the merge must have changed nothing.
+          if head=$(git rev-parse --verify --quiet HEAD^2) &&
+            git merge-base --is-ancestor HEAD^1 "$head" && git diff --quiet "$head" HEAD
+          then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success" --jq .total_count)
+            if [ "$passed" -gt 0 ]; then already=true; fi
+          fi
+          echo "Already tested: $already"
+          echo "already=$already" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,6 +63,8 @@ jobs:
       - run: pnpm test
 
   database:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -47,6 +81,8 @@ jobs:
       - run: pnpm exec supabase db lint --local --schema public,private --fail-on warning
 
   browser:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -74,8 +110,11 @@ jobs:
       - run: pnpm test:e2e
 
   deploy-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, database, browser]
+    needs: [tested, check, database, browser]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.tested.outputs.already == 'true' || (needs.check.result == 'success' &&
+      needs.database.result == 'success' && needs.browser.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
