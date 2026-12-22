@@ -1,0 +1,245 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { as, createUser, errorFrom, owner, pool } from "./database";
+
+interface Item {
+  id: string;
+  kind: string;
+  body: string;
+  status: string;
+  mine: boolean;
+  votes: number;
+  voted: boolean;
+  new: boolean;
+}
+interface News {
+  admin: boolean;
+  count: number;
+  notices: { id: string; kind: string; body: string; mine: boolean }[];
+}
+
+const call = async <T = null>(user: string | null, sql: string, values: unknown[] = []) =>
+  (await as(user, (q) => q<{ result: T }>(`select public.${sql} as result`, values), "any"))[0]
+    ?.result as T;
+const add = (user: string, body = "Bigger squares", kind = "feature") =>
+  call<string>(user, "add_request($1, $2)", [kind, body]);
+const vote = (user: string, id: string, wanted = true) =>
+  call(user, "vote_request($1, $2)", [id, wanted]);
+const open = (user: string) => call<Item[]>(user, "open_meta()");
+const news = (user: string) => call<News>(user, "meta_news()");
+const move = (user: string, id: string, seen: string, next: string) =>
+  call(user, "admin_move_request($1, $2, $3)", [id, seen, next]);
+const complete = async (id: string) => {
+  await move(admin, id, "requested", "in_progress");
+  await move(admin, id, "in_progress", "completed");
+};
+const createAdmin = async () => {
+  const id = await createUser();
+  await owner("insert into private.admins (user_id) values ($1)", [id]);
+  return id;
+};
+
+let ana: string;
+let ben: string;
+let admin: string;
+
+beforeEach(async () => {
+  await owner("delete from private.requests");
+  await owner("delete from private.admins");
+  [ana, ben, admin] = [await createUser(), await createUser(), await createAdmin()];
+});
+afterAll(async () => {
+  await owner("delete from private.requests");
+  await owner("delete from private.admins");
+  await pool.end();
+});
+
+describe("requests", () => {
+  it("are seen by everyone, without saying who made or upvoted them", async () => {
+    const id = await add(ana, "  Bigger squares ");
+    await vote(ben, id);
+    const seen = await open(ben);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      id,
+      kind: "feature",
+      body: "Bigger squares",
+      status: "requested",
+      mine: false,
+      votes: 2,
+      voted: true,
+      new: false,
+    });
+    expect((await open(ana))[0]).toMatchObject({ mine: true, voted: true });
+    for (const shown of [seen, await call(admin, "admin_requests()")]) {
+      expect(JSON.stringify(shown)).not.toContain(ana);
+      expect(JSON.stringify(shown)).not.toContain("@");
+    }
+  });
+
+  it("count each person's upvote once, and let them take it back", async () => {
+    const id = await add(ana);
+    await vote(ben, id);
+    await vote(ben, id);
+    expect((await open(ben))[0]?.votes).toBe(2);
+    await vote(ben, id, false);
+    await vote(ana, id, false);
+    expect((await open(ben))[0]).toMatchObject({ votes: 0, voted: false });
+  });
+
+  it("come with the most wanted first, in progress on top and completed at the end", async () => {
+    const [first, wanted, started, done] = [
+      await add(ana, "first"),
+      await add(ana, "wanted"),
+      await add(ana, "started"),
+      await add(ana, "done"),
+    ];
+    await vote(ben, wanted);
+    await vote(ben, done);
+    await move(admin, started, "requested", "in_progress");
+    await complete(done);
+    expect((await open(ben)).map((r) => r.id)).toEqual([started, wanted, first, done]);
+  });
+
+  it("can be taken back by their maker only, until work starts", async () => {
+    const id = await add(ana);
+    const remove = (user: string) => call(user, "remove_request($1)", [id]);
+    expect((await errorFrom(remove(ben))).message).toBe("request_changed");
+    await move(admin, id, "requested", "in_progress");
+    expect((await errorFrom(remove(ana))).message).toBe("request_changed");
+    await move(admin, id, "in_progress", "requested");
+    await remove(ana);
+    expect(await open(ana)).toEqual([]);
+  });
+
+  it("have limits on length and number", async () => {
+    expect((await errorFrom(add(ana, "x".repeat(301)))).code).toBe("23514");
+    expect((await errorFrom(add(ana, "  "))).code).toBe("23502");
+    for (let n = 0; n < 10; n++) await add(ana);
+    expect((await errorFrom(add(ana))).message).toBe("too_many_requests");
+    await add(ben);
+  });
+
+  it("go with their maker's account", async () => {
+    await add(ana);
+    await owner("delete from auth.users where id = $1", [ana]);
+    expect(await open(ben)).toEqual([]);
+  });
+});
+
+describe("a completed request", () => {
+  it("tells its maker and everyone who upvoted, and shows everyone else a number", async () => {
+    const other = await createUser();
+    const id = await add(ana, "Week loses its place", "bug");
+    await vote(ben, id);
+    await complete(id);
+
+    const notice = { id, kind: "bug", body: "Week loses its place" };
+    expect(await news(ana)).toEqual({
+      admin: false,
+      count: 0,
+      notices: [{ ...notice, mine: true }],
+    });
+    expect((await news(ben)).notices).toEqual([{ ...notice, mine: false }]);
+    expect(await news(other)).toEqual({ admin: false, count: 1, notices: [] });
+
+    await call(ben, "close_notices($1)", [[id]]);
+    expect(await news(ben)).toMatchObject({ count: 0, notices: [] });
+    // Closing one person's notice leaves the other's.
+    expect((await news(ana)).notices).toHaveLength(1);
+  });
+
+  it("only adds to the number when an admin made it", async () => {
+    const id = await add(admin);
+    await vote(ben, id);
+    await complete(id);
+    expect(await news(ben)).toMatchObject({ count: 1, notices: [] });
+    await complete(await add(admin));
+    expect((await news(ben)).count).toBe(2);
+  });
+
+  it("clears the number when Meta is opened, marked as new that once", async () => {
+    await complete(await add(admin));
+    expect((await open(ben))[0]?.new).toBe(true);
+    expect((await news(ben)).count).toBe(0);
+    expect((await open(ben))[0]?.new).toBe(false);
+  });
+
+  it("is not news to someone who joined later", async () => {
+    await complete(await add(admin));
+    expect((await news(await createUser())).count).toBe(0);
+  });
+
+  it("can no longer be upvoted, and moving it back takes the notices back", async () => {
+    const id = await add(ana);
+    await complete(id);
+    expect((await errorFrom(vote(ben, id))).message).toBe("request_changed");
+    await move(admin, id, "completed", "in_progress");
+    expect(await news(ana)).toMatchObject({ count: 0, notices: [] });
+    expect(await news(ben)).toMatchObject({ count: 0, notices: [] });
+  });
+});
+
+describe("admin accounts", () => {
+  const setAdmin = (user: string, account: string, value: boolean) =>
+    call(user, "admin_set_admin($1, $2)", [account, value]);
+
+  it("open the admin page without the password", async () => {
+    expect((await news(admin)).admin).toBe(true);
+    await call(admin, "admin_overview()");
+    expect((await errorFrom(call(ana, "admin_overview()"))).message).toBe("admin_locked");
+  });
+
+  it("can make others admins and remove them, but not themselves", async () => {
+    await setAdmin(admin, ana, true);
+    await setAdmin(admin, ana, true);
+    const listed = await call<{ id: string; admin: boolean }[]>(ana, "admin_accounts()");
+    expect(listed.find((a) => a.id === ana)?.admin).toBe(true);
+    expect(listed.find((a) => a.id === ben)?.admin).toBe(false);
+
+    expect((await errorFrom(setAdmin(ana, ana, false))).message).toBe("own_account");
+    await setAdmin(admin, ana, false);
+    expect((await errorFrom(call(ana, "admin_accounts()"))).message).toBe("admin_locked");
+  });
+
+  it("are the only ones who can manage requests or admins", async () => {
+    const id = await add(ana);
+    for (const work of [
+      () => setAdmin(ana, ana, true),
+      () => move(ana, id, "requested", "in_progress"),
+      () => call(ana, "admin_remove_request($1)", [id]),
+      () => call(ana, "admin_requests()"),
+    ])
+      expect((await errorFrom(work())).message).toBe("admin_locked");
+    await call(admin, "admin_remove_request($1)", [id]);
+    expect(await open(ana)).toEqual([]);
+  });
+
+  it("move a request one step at a time, and only from where they saw it", async () => {
+    const id = await add(ana);
+    expect((await errorFrom(move(admin, id, "requested", "completed"))).message).toBe(
+      "invalid_request",
+    );
+    await move(admin, id, "requested", "in_progress");
+    expect((await errorFrom(move(admin, id, "requested", "in_progress"))).message).toBe(
+      "request_changed",
+    );
+    expect((await errorFrom(move(admin, randomUUID(), "requested", "in_progress"))).message).toBe(
+      "request_changed",
+    );
+  });
+});
+
+describe("the Meta tables", () => {
+  it("cannot be reached directly, or by anyone signed out", async () => {
+    for (const table of ["admins", "requests", "request_votes", "request_notices", "meta_opened"])
+      for (const who of [admin, null])
+        expect((await errorFrom(as(who, (q) => q(`select * from private.${table}`)))).code).toBe(
+          "42501",
+        );
+    for (const sql of ["meta_news()", "open_meta()", "add_request('bug', 'x')", "admin_requests()"])
+      expect((await errorFrom(call(null, sql))).code).toBe("42501");
+    for (const sql of [`private.is_admin('${ana}')`, `private.request_list('${ana}')`])
+      expect((await errorFrom(as(ana, (q) => q(`select ${sql}`)))).code).toBe("42501");
+  });
+});

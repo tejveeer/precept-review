@@ -66,11 +66,14 @@ export function AdminPage<T>({
 /** The title, how fresh the page is, and a way to refresh it. */
 export function AdminHeading({
   title,
+  note = "Never shows what people write.",
   at,
   zone,
   reload,
 }: {
   title: string;
+  /** What this page keeps private. */
+  note?: string;
   at: Date;
   zone: string;
   reload: () => Promise<void>;
@@ -93,7 +96,7 @@ export function AdminHeading({
         {title}
       </PageTitle>
       <Text variant="small" muted>
-        Never shows what people write. Updated at{" "}
+        {note} Updated at{" "}
         {new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeStyle: "short" }).format(at)}
       </Text>
     </View>
@@ -170,7 +173,13 @@ export function Table({
   /** Gives the first column about half the width. */
   wide?: boolean;
   columns: string[];
-  rows: { key: string; cells: (string | number)[]; quiet?: boolean; note?: string }[];
+  rows: {
+    key: string;
+    cells: (string | number)[];
+    quiet?: boolean;
+    note?: string;
+    action?: ReactNode;
+  }[];
 }) {
   const theme = useTheme();
   const last = columns.length - 1;
@@ -194,7 +203,7 @@ export function Table({
           </View>
         ))}
       </View>
-      {rows.map(({ key, cells, quiet = false, note }) => (
+      {rows.map(({ key, cells, quiet = false, note, action }) => (
         <View key={key} role="row" style={[styles.row, { borderColor: theme.line }]}>
           {cells.map((cell, i) => (
             <View
@@ -218,6 +227,7 @@ export function Table({
                   {note}
                 </Text>
               ) : null}
+              {i === 0 ? action : null}
             </View>
           ))}
         </View>

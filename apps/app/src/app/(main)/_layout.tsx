@@ -8,9 +8,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NewsProvider, useNews } from "../../data/meta";
 import { PreceptDraftProvider } from "../../data/precept-draft";
 import { ReviewDraftProvider } from "../../data/review-draft";
-import { useLayout } from "../../ui/layout";
+import { Text } from "../../ui/controls";
+import { COLUMN, useLayout } from "../../ui/layout";
+import { PersonalNews } from "../../ui/news";
 import { FONT, useTheme } from "../../ui/theme";
 
 const TABS = [
@@ -18,30 +21,55 @@ const TABS = [
   { href: "/week", label: "Week" },
   { href: "/precepts", label: "Precepts" },
   { href: "/settings", label: "Settings" },
+  // About the app itself, so it stands apart at the right.
+  { href: "/meta", label: "Meta" },
 ] as const satisfies { href: Href; label: string }[];
+
+/** Space between two tabs, unless a narrow phone has less. */
+const GAP = 28;
 
 export default function MainLayout() {
   return (
     <PreceptDraftProvider>
       <ReviewDraftProvider>
-        <View style={styles.fill}>
+        <NewsProvider>
           <View style={styles.fill}>
-            <Slot />
+            <View style={styles.fill}>
+              <Slot />
+            </View>
+            <PersonalNews />
+            <Tabs />
           </View>
-          <Tabs />
-        </View>
+        </NewsProvider>
       </ReviewDraftProvider>
     </PreceptDraftProvider>
   );
 }
 
-/** Four words at the foot of the page, with a dot that travels to the current one. */
+/**
+ * Five words at the foot of the page, with a dot that travels to the current one. Places are worked
+ * out from widths, because a tab reports only when its own size changes, not when it moves.
+ */
 function Tabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { beside, gutter } = useLayout();
   const path = usePathname();
-  const [middles, setMiddles] = useState<Record<string, number>>({});
+  const { count } = useNews();
+  const [room, setRoom] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+
+  const known = room > 0 && TABS.every(({ href }) => widths[href] !== undefined);
+  const words = TABS.reduce((sum, { href }) => sum + (widths[href] ?? 0), 0);
+  const gap = known ? Math.max(0, Math.min(GAP, (room - words) / (TABS.length - 1))) : GAP;
+  let middle: number | undefined;
+  let left = 0;
+  for (const { href } of TABS) {
+    const width = widths[href] ?? 0;
+    if (known && href === path)
+      middle = (href === "/meta" ? Math.max(left, room - width) : left) + width / 2;
+    left += width + gap;
+  }
   return (
     <View
       role="navigation"
@@ -49,21 +77,29 @@ function Tabs() {
       style={[
         styles.foot,
         { backgroundColor: theme.background },
-        { paddingHorizontal: gutter, paddingBottom: insets.bottom + (beside ? 28 : 8) },
+        {
+          paddingHorizontal: gutter,
+          paddingBottom: insets.bottom + (beside ? 28 : 8),
+          maxWidth: COLUMN + gutter * 2,
+        },
       ]}
     >
-      {/* The margin stays outside this row. Tabs report a new place only when their own size
-          changes, so a margin that follows the window would leave the dot behind. */}
-      <View style={styles.tabs}>
+      <View
+        style={[styles.tabs, { gap }]}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setRoom(layout.width);
+        }}
+      >
         {TABS.map(({ href, label }) => {
           const current = path === href;
+          const news = href === "/meta" ? count : 0;
           return (
             <View
               key={href}
+              style={href === "/meta" && styles.apart}
               onLayout={({ nativeEvent: { layout } }) => {
-                const middle = layout.x + layout.width / 2;
-                setMiddles((known) =>
-                  known[href] === middle ? known : { ...known, [href]: middle },
+                setWidths((now) =>
+                  now[href] === layout.width ? now : { ...now, [href]: layout.width },
                 );
               }}
             >
@@ -71,18 +107,25 @@ function Tabs() {
                 href={href}
                 replace
                 aria-current={current ? "page" : undefined}
+                {...(news ? { "aria-label": `${label}, ${String(news)} new` } : {})}
                 style={[
                   styles.tab,
-                  { color: current ? theme.ink : theme.muted },
+                  { color: current || news ? theme.ink : theme.muted },
                   current && styles.current,
                 ]}
               >
                 {label}
               </Link>
+              {/* Hangs in the margin like an exponent, so nothing moves when it comes or goes. */}
+              {news ? (
+                <Text aria-hidden style={styles.news}>
+                  {news > 9 ? "9+" : news}
+                </Text>
+              ) : null}
             </View>
           );
         })}
-        <Dot x={middles[path]} />
+        <Dot x={middle} />
       </View>
     </View>
   );
@@ -109,9 +152,20 @@ function Dot({ x }: { x: number | undefined }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   foot: { paddingTop: 4 },
-  tabs: { flexDirection: "row", gap: 28 },
+  tabs: { flexDirection: "row" },
+  apart: { marginLeft: "auto" },
   tab: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 44, minWidth: 32 },
   current: { fontFamily: FONT.bold },
+  news: {
+    position: "absolute",
+    left: "100%",
+    top: 2,
+    marginLeft: 2,
+    fontFamily: FONT.bold,
+    fontSize: 14,
+    lineHeight: 18,
+    pointerEvents: "none",
+  },
   dot: {
     position: "absolute",
     top: 40,

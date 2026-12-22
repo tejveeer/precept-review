@@ -49,7 +49,7 @@ Sign-in returns only to addresses listed in Supabase under **Authentication → 
 
 ### Admin page
 
-`/admin` shows usage totals and errors. Sign in, then enter the admin password.
+`/admin` shows usage totals and errors, and manages the requests in Meta. Sign in, then enter the admin password. Choose **Make this account an admin** there to skip the password from then on; admins can make other accounts admins under **View accounts**.
 
 The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
 

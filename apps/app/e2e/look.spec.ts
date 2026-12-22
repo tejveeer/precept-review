@@ -16,6 +16,8 @@ test("each view has its own picture, and moving pictures cause no errors", async
   await expect(page.getByTestId("picture-tree")).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByTestId("picture-meadow")).toBeVisible();
+  await page.getByRole("link", { name: /^Meta/ }).click();
+  await expect(page.getByTestId("picture-blossom")).toBeVisible();
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
@@ -80,16 +82,20 @@ test("a solid button gives under a press and comes back to its size", async ({ p
 
 test("the dot stays under its tab when the window changes size", async ({ page }) => {
   await signIn(page, await createSettledUser("Quiet hour"));
-  const week = page.getByRole("link", { name: "Week" });
-  await week.click();
   const middle = async (what: Locator) => {
     const box = await what.boundingBox();
     return box ? box.x + box.width / 2 : -1;
   };
-  const apart = async () =>
-    Math.abs((await middle(page.getByTestId("tab-dot"))) - (await middle(week)));
-  for (const width of [1280, 700, 390, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    await expect.poll(apart).toBeLessThan(1);
+  for (const name of [/^Week/, /^Meta/]) {
+    const tab = page.getByRole("link", { name });
+    await tab.click();
+    const apart = async () =>
+      Math.abs((await middle(page.getByTestId("tab-dot"))) - (await middle(tab)));
+    for (const width of [1280, 700, 390, 320, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(apart).toBeLessThan(1);
+      const box = await tab.boundingBox();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    }
   }
 });

@@ -2,14 +2,21 @@ import { todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useAccount } from "../../../data/account";
-import { changeAdminPassword, loadOverview, lockAdmin, type Overview } from "../../../data/admin";
+import {
+  changeAdminPassword,
+  loadOverview,
+  lockAdmin,
+  setAdmin,
+  type Overview,
+} from "../../../data/admin";
 import { explain } from "../../../data/errors";
+import { useNews } from "../../../data/meta";
 import { BUILD } from "../../../data/report";
 import { AdminHeading, AdminPage, Facts, Section, Table } from "../../../ui/admin";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { shortDate } from "../../../ui/dates";
 
-/** Not linked from anywhere else in the app. */
+/** Linked only for admin accounts. Anyone else needs to know the address and the password. */
 export default function Admin() {
   return (
     <AdminPage title="Admin" load={loadOverview}>
@@ -28,7 +35,8 @@ function Contents({
   reload: () => Promise<void>;
 }) {
   const router = useRouter();
-  const { timeZone } = useAccount();
+  const { userId, timeZone } = useAccount();
+  const { admin, refresh } = useNews();
   const { busy, problem, run } = useTask(explain);
   const zone = timeZone ?? "UTC";
   const today = todayIn(zone);
@@ -45,6 +53,15 @@ function Contents({
           </Notice>
         ) : null}
       </Stack>
+
+      <Section title="Meta">
+        <Button
+          label="Manage requests"
+          onPress={() => {
+            router.push("/admin/requests");
+          }}
+        />
+      </Section>
 
       <Section title="People">
         <Facts
@@ -112,18 +129,35 @@ function Contents({
         />
       </Section>
 
-      <Section title="Password">
+      <Section title="Access">
         <ChangePassword onChanged={reload} />
-        <Button
-          label="Lock this page"
-          disabled={busy}
-          onPress={() => {
-            run(async () => {
-              await lockAdmin();
-              await reload();
-            });
-          }}
-        />
+        {admin ? null : (
+          <>
+            <Button
+              label="Make this account an admin"
+              disabled={busy}
+              onPress={() => {
+                run(async () => {
+                  await setAdmin(userId, true);
+                  await refresh();
+                });
+              }}
+            />
+            <Text variant="small" muted>
+              Admins open these pages from Meta and Settings, without the password.
+            </Text>
+            <Button
+              label="Lock this page"
+              disabled={busy}
+              onPress={() => {
+                run(async () => {
+                  await lockAdmin();
+                  await reload();
+                });
+              }}
+            />
+          </>
+        )}
       </Section>
     </Stack>
   );

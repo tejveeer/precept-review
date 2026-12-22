@@ -212,8 +212,10 @@ describe("the account list", () => {
     expect(Date.now() - Date.parse(mine[0]?.last_active_at ?? "")).toBeLessThan(60_000);
     expect(Date.parse(mine[1]?.last_active_at ?? "")).toBe(Date.parse("2026-01-05T12:00:00Z"));
     expect(Object.keys(mine[0] ?? {}).sort()).toEqual([
+      "admin",
       "days_reviewing",
       "email",
+      "id",
       "joined_at",
       "last_active_at",
       "set_up",
