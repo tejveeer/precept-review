@@ -3,7 +3,6 @@ import {
   currentEntry,
   editEntry,
   LIMITS,
-  markAllStable,
   planDaySave,
   pressStatus,
   rebaseDraft,
@@ -45,11 +44,9 @@ describe("drafts", () => {
     );
   });
 
-  it("marks all stable without saving or losing observations", () => {
-    const draft = markAllStable({}, saved, ["a", "b", "c"]);
-    expect(currentEntry(draft, saved, "a")).toEqual({ status: "stable", observation: "humming" });
-    expect(Object.keys(draft)).toEqual(["a", "c"]);
-    expect(summarizeDay(draft, saved, ["a", "b", "c"])).toEqual({ unsaved: 2, notAssessed: 1 });
+  it("counts what is unsaved, and what has no saved status", () => {
+    const draft = pressStatus({}, saved, "c", "stable");
+    expect(summarizeDay(draft, saved, ["a", "b", "c"])).toEqual({ unsaved: 1, notAssessed: 1 });
   });
 });
 

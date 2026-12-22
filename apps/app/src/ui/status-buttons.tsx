@@ -17,14 +17,11 @@ export function StatusButtons({
   value,
   onPress,
   disabled = false,
-  delay = 0,
 }: {
   label: string;
   value: Status | null;
   onPress: (status: Status) => void;
   disabled?: boolean;
-  /** How long to wait before showing a change, in milliseconds, so a list can fill in turn. */
-  delay?: number;
 }) {
   const theme = useTheme();
   return (
@@ -36,7 +33,6 @@ export function StatusButtons({
           colour={theme[status]}
           on={value === status}
           disabled={disabled}
-          delay={delay}
           onPress={() => {
             if (Platform.OS !== "web") void Haptics.selectionAsync();
             // The same for every status: the picture never reflects how a review went.

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -133,47 +133,6 @@ export function IconButton({
   );
 }
 
-export function Checkbox({
-  label,
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      role="checkbox"
-      aria-checked={checked}
-      aria-disabled={disabled}
-      disabled={disabled}
-      onPress={() => {
-        onChange(!checked);
-      }}
-      style={styles.checkbox}
-    >
-      <View
-        style={[
-          styles.box,
-          { borderColor: theme.outline },
-          checked && { backgroundColor: theme.action, borderColor: theme.action },
-        ]}
-      >
-        {checked ? (
-          <Text variant="small" aria-hidden color={theme.onAction}>
-            ✓
-          </Text>
-        ) : null}
-      </View>
-      <Text style={styles.checkboxLabel}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** Good news or a question. Announced without interrupting. */
 export function Notice({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -183,6 +142,9 @@ export function Notice({ children }: { children: ReactNode }) {
     </View>
   );
 }
+
+/** How long a field stays open after someone leaves it, so that what they press next holds still. */
+const FOLD_AFTER = 300;
 
 /** A line of ink draws itself along the foot of the field while someone writes in it. */
 export function Field({
@@ -197,12 +159,25 @@ export function Field({
   label: string;
   hint?: string;
   labelHidden?: boolean;
-  /** A line to write on, as on ruled paper, instead of a tinted box. */
+  /**
+   * A line to write on, as on ruled paper, instead of a tinted box. Long text folds to two lines
+   * until someone selects it.
+   */
   ruled?: boolean;
 } & TextInputProps) {
   const theme = useTheme();
   const drawn = useSharedValue(0);
   const ink = useAnimatedStyle(() => ({ transform: [{ scaleX: drawn.get() }] }));
+  const [open, setOpen] = useState(false);
+  const folding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(folding.current);
+    },
+    [],
+  );
+  const words = input.value?.trim().replace(/\s+/g, " ") ?? "";
+  const folded = ruled && !open && words !== "";
   const draw = (to: 0 | 1) => {
     drawn.set(withTiming(to, { duration: 380, easing: Easing.out(Easing.cubic) }));
   };
@@ -221,10 +196,15 @@ export function Field({
           selectionColor={theme.ink}
           {...input}
           onFocus={(event) => {
+            clearTimeout(folding.current);
+            setOpen(true);
             draw(1);
             onFocus?.(event);
           }}
           onBlur={(event) => {
+            folding.current = setTimeout(() => {
+              setOpen(false);
+            }, FOLD_AFTER);
             draw(0);
             onBlur?.(event);
           }}
@@ -233,14 +213,40 @@ export function Field({
             styles.input,
             { color: theme.ink },
             ruled ? styles.ruled : { backgroundColor: theme.soft },
+            folded && styles.folded,
           ]}
         />
+        {/* Drawn in place of the field, which stays underneath to be pressed and read aloud. */}
+        {folded ? (
+          <Text aria-hidden numberOfLines={2} style={styles.fold}>
+            {words}
+          </Text>
+        ) : null}
         {ruled ? <View style={[styles.rule, { backgroundColor: theme.outline }]} /> : null}
         <Animated.View style={[styles.ink, { backgroundColor: theme.ink }, ink]} />
       </View>
     </View>
   );
 }
+
+/** One line of a list of settings: what it is and how it stands, with its action at the end. */
+export const Row = ({
+  name,
+  detail,
+  children,
+}: {
+  name: string;
+  detail: string;
+  children: ReactNode;
+}) => (
+  <View style={styles.row}>
+    <View style={styles.rowText}>
+      <Text variant="label">{name}</Text>
+      <Text muted>{detail}</Text>
+    </View>
+    {children}
+  </View>
+);
 
 /** Announced by screen readers when it appears. */
 export function Problem({ message }: { message: string | null }) {
@@ -267,6 +273,9 @@ const styles = StyleSheet.create({
   field: { gap: 4 },
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
   ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 11, paddingBottom: 8 },
+  folded: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0 },
+  // Margins, because a third line would show through padding.
+  fold: { marginTop: 11, marginBottom: 8, pointerEvents: "none" },
   rule: { position: "absolute", right: 0, bottom: 0, left: 0, height: 1 },
   ink: {
     position: "absolute",
@@ -278,18 +287,11 @@ const styles = StyleSheet.create({
     pointerEvents: "none",
   },
   notice: { padding: 16, gap: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 20 },
+  rowText: { flex: 1 },
   icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   iconOff: { opacity: 0.5 },
   chevron: { width: 13, height: 13, borderTopWidth: 2, borderRightWidth: 2 },
-  checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
-  checkboxLabel: { flex: 1 },
-  box: {
-    width: 22,
-    height: 22,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });
 
 /** Runs one task at a time, with its progress and any problem ready to show. */

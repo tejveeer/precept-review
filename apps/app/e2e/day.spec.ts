@@ -68,6 +68,23 @@ test("review today: statuses, an observation, and nothing inferred", async ({ pa
   await expect(note(page, "Two")).toHaveValue("Close call at lunch");
 });
 
+test("a long observation folds to two lines until it is selected", async ({ page }) => {
+  await signIn(page, await createSettledUser(["One", "Two"]));
+  const field = note(page, "One");
+  const height = async () => (await field.boundingBox())?.height ?? 0;
+  const long = Array.from({ length: 8 }, (_, i) => `Paragraph ${i} of what happened.`).join("\n\n");
+  await field.fill(long);
+  await expect.poll(height).toBeGreaterThan(300);
+  // The first press on something below still lands, although the field above it then folds.
+  await press(page, "Two", "Stable");
+  await pressed(page, "Two", "Stable");
+  await expect.poll(height).toBeLessThan(75);
+  await expect(field).toHaveValue(long);
+  await expectAccessible(page);
+  await field.click();
+  await expect.poll(height).toBeGreaterThan(300);
+});
+
 test("an observation needs a status, and the precept is named", async ({ page }) => {
   await signIn(page, await createSettledUser(["One", "Two"]));
   await note(page, "Two").fill("Something happened");
@@ -78,19 +95,6 @@ test("an observation needs a status, and the precept is named", async ({ page })
   await press(page, "Two", "Breached");
   await save(page);
   await expect(page.getByRole("status")).toHaveText("Saved.");
-});
-
-test("mark all stable fills the review but does not save it", async ({ page }) => {
-  const session = await createSettledUser(["One", "Two"]);
-  await signIn(page, session);
-  await note(page, "One").fill("Kept note");
-  await page.getByRole("button", { name: "Mark all stable" }).click();
-  await pressed(page, "One", "Stable");
-  await pressed(page, "Two", "Stable");
-  await expect(note(page, "One")).toHaveValue("Kept note");
-  expect(await saved(session)).toEqual([]);
-  await save(page);
-  await expect(page.getByText("All saved")).toBeVisible();
 });
 
 test("pressing a status again clears it, unless it is already saved", async ({ page }) => {

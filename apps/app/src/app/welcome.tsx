@@ -88,7 +88,6 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
       versions: account.versions,
       assessments: [],
       today,
-      applyFrom: today,
       edits: FIVE_PRECEPTS.map((precept) => ({ type: "add", ...precept })),
     });
     if (!plan.ok) throw new Error(plan.problem.type);
@@ -102,9 +101,9 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
       <Stack gap={8}>
         <Text variant="title">Your precepts</Text>
         <Text>
-          The five precepts are only a starting point. At any time, you can reword or remove them,
-          add as many of your own as you like, and write a boundary for each: where you draw the
-          line.
+          The five precepts are only a starting point. At any time, you can reword or remove them
+          and add as many of your own as you like. You can also write a boundary for each: what it
+          permits and doesn’t permit.
         </Text>
       </Stack>
       <View role="list" style={styles.list}>
@@ -114,12 +113,7 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
           </View>
         ))}
       </View>
-      <Stack gap={4}>
-        <TimeZonePicker value={timeZone} onChange={setTimeZone} disabled={busy} />
-        <Text variant="small" muted>
-          This decides when your day ends. You can change it later.
-        </Text>
-      </Stack>
+      <TimeZonePicker value={timeZone} onChange={setTimeZone} disabled={busy} />
       <Problem message={problem} />
       <Stack gap={12}>
         <Button

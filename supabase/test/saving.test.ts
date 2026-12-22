@@ -114,67 +114,56 @@ describe("saving a day", () => {
 });
 
 describe("changing precepts", () => {
-  it("replaces a version and moves assessments when asked", async () => {
+  it("rewords a precept for all its days, and keeps one record of it", async () => {
     const a = await addPrecept(user, "A", daysAgo(5));
-    for (const n of [3, 2, 1]) await callSave(user, daysAgo(n), [entry(a.id)]);
-    const edit: PreceptEdit = {
-      type: "edit",
-      versionId: a.id,
-      title: "A",
-      boundary: "New",
-      wordingOnly: false,
-    };
-    const versions = await change(user, [edit], daysAgo(2), true);
-    const next = versions.find((v) => v.boundary === "New");
-    expect(next).toMatchObject({ preceptId: a.preceptId, effectiveFrom: daysAgo(2) });
-    expect((await as(user, loadAssessments)).map((x) => x.versionId)).toEqual([
-      a.id,
-      next?.id,
-      next?.id,
-    ]);
+    await callSave(user, daysAgo(2), [entry(a.id)]);
+    const edit: PreceptEdit = { type: "edit", versionId: a.id, title: "B", boundary: "New" };
+    expect(await change(user, [edit])).toEqual([{ ...a, title: "B", boundary: "New" }]);
+    expect(await as(user, loadAssessments)).toMatchObject([{ versionId: a.id }]);
   });
 
-  it("brings the old version back when an upcoming change is cancelled", async () => {
+  it("removes a precept, then brings it back with its reviews", async () => {
     const a = await addPrecept(user, "A", daysAgo(5));
-    const edit: PreceptEdit = {
-      type: "edit",
-      versionId: a.id,
-      title: "B",
-      boundary: null,
-      wordingOnly: false,
-    };
-    const scheduled = await change(user, [edit], addDays(today(), 3));
-    const next = scheduled.find((v) => v.title === "B");
-    const after = await change(user, [{ type: "remove", versionId: next?.id ?? "" }]);
-    expect(after.find((v) => v.id === a.id)).toEqual(a);
-    expect(after.filter((v) => appliesOn(v, addDays(today(), 9)))).toHaveLength(1);
+    await callSave(user, today(), [entry(a.id)]);
+    expect(await change(user, [{ type: "remove", versionId: a.id }])).toEqual([
+      { ...a, retiredOn: addDays(today(), 1) },
+    ]);
+    expect(await change(user, [{ type: "add", title: "a", boundary: null }])).toEqual([
+      { ...a, title: "a" },
+    ]);
+    expect(await as(user, loadAssessments)).toHaveLength(1);
+  });
+
+  it("lets a new precept reuse the title of a removed one", async () => {
+    const a = await addPrecept(user, "A", daysAgo(5));
+    await change(user, [{ type: "remove", versionId: a.id }]);
+    await addPrecept(user, "A");
+    expect(await as(user, loadVersions)).toHaveLength(2);
+    // Then the removed one can't come back beside it.
+    const seen = { ...expected(a), retired_on: today() };
+    const restore = { type: "restore", version_id: a.id, title: "A", expected: seen };
+    expect((await errorFrom(callChange(user, [restore]))).message).toBe("title_taken");
   });
 
   it("refuses a plan made from an outdated page", async () => {
     const a = await addPrecept(user, "A", daysAgo(5));
     const retire = { type: "retire", version_id: a.id, retired_on: today(), expected: expected(a) };
-    await change(user, [
-      { type: "edit", versionId: a.id, title: "A2", boundary: null, wordingOnly: true },
-    ]);
+    await change(user, [{ type: "edit", versionId: a.id, title: "A2", boundary: null }]);
     expect((await errorFrom(callChange(user, [retire]))).message).toBe("stale");
   });
 
   it("refuses to orphan an assessment saved after the plan was made", async () => {
     const a = await addPrecept(user, "A", daysAgo(5));
     await callSave(user, today(), [entry(a.id)]);
-    const base = { version_id: a.id, expected: expected(a) };
-    for (const op of [
-      { type: "retire", retired_on: today(), ...base },
-      { type: "replace", title: "B", effective_from: daysAgo(1), move_assessments: false, ...base },
-    ])
-      expect((await errorFrom(callChange(user, [op]))).message, op.type).toBe("stale");
+    const retire = { type: "retire", version_id: a.id, retired_on: today(), expected: expected(a) };
+    expect((await errorFrom(callChange(user, [retire]))).message).toBe("stale");
     expect(await as(user, loadVersions)).toEqual([a]);
   });
 
-  it("refuses to cancel a version that has already started", async () => {
+  it("refuses to bring back a precept that is still on the list", async () => {
     const a = await addPrecept(user, "A");
-    const cancel = { type: "cancel", version_id: a.id, expected: expected(a) };
-    expect((await errorFrom(callChange(user, [cancel]))).message).toBe("stale");
+    const restore = { type: "restore", version_id: a.id, title: "A", expected: expected(a) };
+    expect((await errorFrom(callChange(user, [restore]))).message).toBe("stale");
   });
 
   it("saves all of a request or none of it", async () => {
@@ -204,6 +193,7 @@ describe("changing precepts", () => {
       [{ type: "retire", ...base }],
       [{ type: "retire", retired_on: daysAgo(1), ...base }],
       [{ type: "replace", title: "B", effective_from: today(), ...base }],
+      [{ type: "cancel", ...base }],
       [
         { type: "retire", retired_on: today(), ...base },
         { type: "update", title: "B", ...base },
@@ -217,12 +207,15 @@ describe("changing precepts", () => {
 });
 
 describe("table limits", () => {
-  it("never lets two versions of one precept overlap, even by direct edit", async () => {
+  it("never lets a precept have two wordings, even by direct edit", async () => {
     const a = await addPrecept(user, "A");
     const insert = as(user, (q) =>
-      q("insert into public.precept_versions (precept_id, title) values ($1, 'x')", [a.preceptId]),
+      q(
+        "insert into public.precept_versions (precept_id, title, retired_on) values ($1, 'x', '2020-01-01')",
+        [a.preceptId],
+      ),
     );
-    expect((await errorFrom(insert)).code).toBe("23P01");
+    expect((await errorFrom(insert)).code).toBe("23505");
   });
 });
 
@@ -289,16 +282,13 @@ describe("the database and the shared rules", () => {
                   versionId: v.id,
                   title: r.chance(0.5) ? v.title : title(),
                   boundary: r.pick([null, "x"]),
-                  wordingOnly: r.chance(0.3),
                 },
           );
         if (r.chance(0.7)) edits.push({ type: "add", title: title(), boundary: null });
         const plan = planChanges({
           ...world,
           today: today(),
-          applyFrom: r.dayNear(daysAgo(2), 6),
           edits,
-          moveAssessments: r.chance(0.6),
         });
         if (plan.ok) {
           saved++;

@@ -20,7 +20,7 @@ import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
-import { dayColumn, dayHeading, shortDate, weekRange } from "../../ui/dates";
+import { dayColumn, dayHeading, weekRange } from "../../ui/dates";
 import { usePress } from "../../ui/press";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
@@ -35,10 +35,12 @@ const STATE_NAMES: Record<CellState, string> = {
   ...STATUS_NAMES,
   not_assessed: "Not assessed",
   not_yet_due: "Not yet due",
-  not_in_effect: "Not in effect",
+  not_in_effect: "Not on your list",
 };
 /** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
 const COMPACT_BELOW = 600;
+/** These squares are blank, so selecting one says why. */
+const isQuiet = (state: CellState) => state === "not_in_effect" || state === "not_yet_due";
 const isStatus = (state: CellState): state is Status => state in LETTER;
 
 export default function Week() {
@@ -169,7 +171,7 @@ export default function Week() {
           })}
         </View>
         {week.rows.length === 0 ? (
-          <Text muted>No precepts applied in this week.</Text>
+          <Text muted>No precepts on your list this week.</Text>
         ) : (
           <View role="table" aria-label={`Week of ${weekRange(monday, today)}`}>
             <View role="row" style={styles.row}>
@@ -242,29 +244,31 @@ export default function Week() {
         <View role="status" style={styles.details}>
           {pick ? (
             <Stack gap={8}>
-              <View>
-                <Text variant="label">
-                  {pick.row.version.title}, {STATE_NAMES[pick.cell.state].toLowerCase()}
-                </Text>
-                <Text variant="small" muted>
-                  {dayHeading(pick.cell.date, today)}
-                  {pick.cell.observation ? ` · ${pick.cell.observation}` : ""}
-                </Text>
-                {compact && (pick.row.startsOn || pick.row.lastDay) ? (
-                  <Text variant="small" muted>
-                    Applies {effectiveDates(pick.row, today).join(", ")}
+              <View style={styles.detailsTop}>
+                {pick.cell.observation ? (
+                  <Text variant="label" style={styles.grow}>
+                    Observation
                   </Text>
+                ) : (
+                  <Text muted style={styles.grow}>
+                    {isQuiet(pick.cell.state) ? STATE_NAMES[pick.cell.state] : "No observation"}
+                  </Text>
+                )}
+                {pick.cell.canOpen ? (
+                  <Button
+                    label="Open this day"
+                    end
+                    onPress={() => {
+                      review.setDay(pick.cell.date === today ? null : pick.cell.date);
+                      router.replace("/day");
+                    }}
+                  />
                 ) : null}
               </View>
-              {pick.cell.canOpen ? (
-                <Button
-                  label="Open this day"
-                  onPress={() => {
-                    review.setDay(pick.cell.date === today ? null : pick.cell.date);
-                    router.replace("/day");
-                  }}
-                />
-              ) : null}
+              {/* Even gaps between paragraphs, however many blank lines were typed. */}
+              {pick.cell.observation?.split(/\n\s*\n/).map((paragraph, i) => (
+                <Text key={i}>{paragraph}</Text>
+              ))}
             </Stack>
           ) : (
             <Text variant="small" muted>
@@ -275,14 +279,6 @@ export default function Week() {
       </Stack>
     </Screen>
   );
-}
-
-/** "from Mon, Dec 21" and "until Wed, Dec 23", when they fall within the week. */
-function effectiveDates(row: WeekRow, today: PlainDate): string[] {
-  return [
-    ...(row.startsOn ? [`from ${shortDate(row.startsOn, today)}`] : []),
-    ...(row.lastDay ? [`until ${shortDate(row.lastDay, today)}`] : []),
-  ];
 }
 
 function Row({
@@ -303,15 +299,14 @@ function Row({
   onSelect: (cell: WeekCell) => void;
 }) {
   const { version } = row;
-  const label = [version.title, ...effectiveDates(row, today).map((d) => `(${d})`)].join(" ");
+  // Selecting a square also pales the names of the other precepts.
+  const words = useStrength(selected && selected.versionId !== version.id ? 0.5 : 1);
   return (
     <View role="row" style={styles.row}>
-      <View
-        role="rowheader"
-        aria-label={label}
-        style={[styles.nameCell, compact && styles.nameCellCompact]}
-      >
-        <Text variant={compact ? "small" : "body"}>{compact ? version.title : label}</Text>
+      <View role="rowheader" style={[styles.nameCell, compact && styles.nameCellCompact]}>
+        <Animated.View style={words}>
+          <Text variant={compact ? "small" : "body"}>{version.title}</Text>
+        </Animated.View>
       </View>
       {row.cells.map((cell) => {
         return (
@@ -342,13 +337,24 @@ function Row({
       })}
       {compact ? null : (
         <View role="cell" style={styles.countCell}>
-          <Text variant="small" style={styles.right}>
-            {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
-          </Text>
+          <Animated.View style={words}>
+            <Text variant="small" style={styles.right}>
+              {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
+            </Text>
+          </Animated.View>
         </View>
       )}
     </View>
   );
+}
+
+/** Eases between full colour and pale. */
+function useStrength(strength: number) {
+  const shown = useSharedValue(strength);
+  useEffect(() => {
+    shown.set(withTiming(strength, { duration: 260 }));
+  }, [shown, strength]);
+  return useAnimatedStyle(() => ({ opacity: shown.get() }));
 }
 
 /**
@@ -372,13 +378,9 @@ function Square({
   onPress: () => void;
 }) {
   const press = usePress(0.94);
-  const shown = useSharedValue(strength);
-  useEffect(() => {
-    shown.set(withTiming(strength, { duration: 260 }));
-  }, [shown, strength]);
-  const colour = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  const colour = useStrength(strength);
   const status = isStatus(cell.state) ? cell.state : null;
-  const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
+  const quiet = isQuiet(cell.state);
   return (
     <Animated.View style={colour}>
       <Pressable
@@ -439,5 +441,6 @@ const styles = StyleSheet.create({
   right: { textAlign: "right" },
   square: { height: 46, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
+  detailsTop: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 20 },
   details: { minHeight: 96 },
 });

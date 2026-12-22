@@ -1,19 +1,14 @@
 import {
-  addDays,
   currentPreceptIds,
   currentVersions,
-  defaultApplyFrom,
-  isCancelled,
   isOrderCurrent,
   LIMITS,
   planChanges,
   todayIn,
-  type Assessment,
-  type ChangeProblem,
   type PreceptEdit,
   type PreceptVersion,
 } from "@precept-review/core";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadAssessmentsFrom } from "../../data/api";
@@ -24,9 +19,7 @@ import {
   type PreceptText,
   type VersionDraft,
 } from "../../data/precept-draft";
-import { Button, Checkbox, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
-import { DateField } from "../../ui/date-field";
-import { shortDate } from "../../ui/dates";
+import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { ReorderList } from "../../ui/reorder-list";
 import { PageTitle, Screen } from "../../ui/screen";
 
@@ -35,40 +28,23 @@ export default function Precepts() {
   return draft.order ? <Reorder order={draft.order} /> : <Edit />;
 }
 
-/** What the user must settle before a save can go ahead. */
-type Question = Extract<
-  ChangeProblem,
-  { type: "change_has_assessments" | "removal_has_assessments" }
->;
-
 function Edit() {
   const { versions, timeZone, changePrecepts } = useAccount();
   const { draft, update } = usePreceptDraft();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [saved, setSaved] = useState<string | null>(null);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [recent, setRecent] = useState<Assessment[]>([]);
   const nextKey = useRef(draft.added.length);
 
   const today = todayIn(timeZone ?? "UTC");
-  const shown = currentVersions(versions, today);
-  const editable = shown.filter((v) => v.retiredOn === null);
-  const drafts = editable.filter((v) => draft.versions[v.id]);
-  const dirty = drafts.length > 0 || draft.added.length > 0;
-  const applyFrom = draft.applyFrom ?? defaultApplyFrom(recent, today);
-  const canReorder = currentPreceptIds(versions, today).length > 1;
-  const name = (id: string) => versions.find((v) => v.id === id)?.title ?? "A precept";
-  const date = (d: string) => shortDate(d, today);
-
-  // Only decides which date to suggest. Saving checks again.
-  useEffect(() => {
-    loadAssessmentsFrom(today).then(setRecent, () => undefined);
-  }, [today]);
+  const shown = currentVersions(versions);
+  const drafts = shown.filter((v) => draft.versions[v.id]);
+  const unsaved = drafts.length + draft.added.length;
+  const dirty = unsaved > 0;
+  const canReorder = currentPreceptIds(versions).length > 1;
 
   const clear = () => {
     setSaved(null);
     setProblem(null);
-    setQuestion(null);
   };
   const setVersion = (id: string, next: VersionDraft | null) => {
     clear();
@@ -84,17 +60,8 @@ function Edit() {
     });
   };
 
-  const save = async (options: { from?: string; move?: boolean } = {}) => {
+  const save = async () => {
     clear();
-    const chosen = options.from ?? draft.applyFrom;
-    const assessments = await loadAssessmentsFrom(chosen && chosen < today ? chosen : today);
-    setRecent(assessments.filter((a) => a.date >= today));
-    const from = chosen ?? defaultApplyFrom(assessments, today);
-    // Never save with a date other than the one on screen.
-    if (!options.from && from !== applyFrom)
-      throw new AppError(
-        `Today has been reviewed since, so changes now apply from ${date(from)}. Save again to confirm.`,
-      );
     const edits: PreceptEdit[] = drafts.map((v): PreceptEdit => {
       const change = draft.versions[v.id];
       return change?.type === "edit"
@@ -106,33 +73,19 @@ function Edit() {
     );
     const plan = planChanges({
       versions,
-      assessments,
+      assessments: await loadAssessmentsFrom(today),
       today,
-      applyFrom: from,
       edits,
-      moveAssessments: options.move ?? false,
     });
     if (!plan.ok) {
       const { problem: found } = plan;
       switch (found.type) {
-        case "change_has_assessments":
-        case "removal_has_assessments":
-          // Keeps the date the question is about.
-          update({ applyFrom: from });
-          setQuestion(found);
-          return;
-        case "before_start":
-          throw new AppError(
-            `${name(found.versionId)} started on ${date(found.startsOn)}. Choose that date or later.`,
-          );
         case "title_missing":
           throw new AppError("Enter a title for each precept.");
         case "too_long":
           throw new AppError(`Keep each ${found.field} to ${found.limit} characters.`);
         case "title_taken":
           throw new AppError(`Two precepts would be called “${found.title}”.`);
-        case "invalid_date":
-          throw new AppError("Choose a valid date.");
         case "not_editable":
           throw new AppError("A precept changed on another device. Check it and try again.");
       }
@@ -144,58 +97,25 @@ function Edit() {
     }
     await changePrecepts(plan.operations);
     update(EMPTY_DRAFT);
-    const dated = plan.operations.some((op) => op.type !== "update" && op.type !== "cancel");
-    setSaved(dated ? `Saved. Changes apply from ${date(from)}.` : "Saved.");
+    setSaved("Saved.");
   };
 
   const footer = dirty ? (
     <>
       <Problem message={problem} />
-      {question ? (
-        <QuestionPanel
-          question={question}
-          from={applyFrom}
-          name={name}
-          date={date}
+      <View style={styles.bar}>
+        <Text variant="small" muted style={styles.grow}>
+          {unsaved === 1 ? "1 unsaved change" : `${unsaved} unsaved changes`}
+        </Text>
+        <Button
+          kind="primary"
+          label={busy ? "Saving…" : "Save changes"}
           disabled={busy}
-          onMove={() => {
-            run(() => save({ move: true }));
-          }}
-          onDate={(next) => {
-            update({ applyFrom: next });
-            run(() => save({ from: next }));
+          onPress={() => {
+            run(save);
           }}
         />
-      ) : (
-        <View style={styles.bar}>
-          <View style={styles.grow}>
-            <Text variant="small" muted>
-              Changes apply from
-            </Text>
-            <DateField
-              label="Changes apply from"
-              value={applyFrom}
-              today={today}
-              disabled={busy}
-              onChange={(next) => {
-                clear();
-                update({ applyFrom: next });
-              }}
-            />
-          </View>
-          {/* Buttons sit at the top of a line unless something holds them down. */}
-          <View>
-            <Button
-              kind="primary"
-              label={busy ? "Saving…" : "Save changes"}
-              disabled={busy}
-              onPress={() => {
-                run(save);
-              }}
-            />
-          </View>
-        </View>
-      )}
+      </View>
     </>
   ) : undefined;
 
@@ -216,7 +136,7 @@ function Edit() {
                   label="Reorder"
                   onPress={() => {
                     clear();
-                    update({ order: currentPreceptIds(versions, today) });
+                    update({ order: currentPreceptIds(versions) });
                   }}
                 />
               ) : null}
@@ -234,7 +154,7 @@ function Edit() {
             </View>
           }
         >
-          In effect now
+          Your precepts
         </PageTitle>
         <View style={styles.list}>
           {draft.added.map(({ key, ...text }) => (
@@ -266,17 +186,6 @@ function Edit() {
             <VersionItem
               key={v.id}
               version={v}
-              replaces={
-                v.effectiveFrom !== null &&
-                v.effectiveFrom > today &&
-                versions.some(
-                  (o) =>
-                    o.preceptId === v.preceptId &&
-                    o.retiredOn === v.effectiveFrom &&
-                    !isCancelled(o),
-                )
-              }
-              when={describeDates(v, today, date)}
               draft={draft.versions[v.id]}
               disabled={busy}
               onChange={(next) => {
@@ -293,25 +202,13 @@ function Edit() {
   );
 }
 
-function describeDates(v: PreceptVersion, today: string, date: (d: string) => string) {
-  // It stops applying on `retiredOn`, so the last day is the one before.
-  if (v.retiredOn) return `Until ${date(addDays(v.retiredOn, -1))}`;
-  if (!v.effectiveFrom) return null;
-  return `${v.effectiveFrom > today ? "Starts" : "Since"} ${date(v.effectiveFrom)}`;
-}
-
 function VersionItem({
   version: v,
-  replaces,
-  when,
   draft,
   disabled,
   onChange,
 }: {
   version: PreceptVersion;
-  /** Whether this is an upcoming change to a precept already in effect. */
-  replaces: boolean;
-  when: string | null;
   draft: VersionDraft | undefined;
   disabled: boolean;
   onChange: (draft: VersionDraft | null) => void;
@@ -325,10 +222,9 @@ function VersionItem({
           <Text variant="item" style={removing && styles.struck}>
             {v.title}
           </Text>
-          <Text>{v.boundary ?? "No boundary set"}</Text>
-          {when ? <Text muted>{when}</Text> : null}
+          {draft?.type === "edit" ? null : <Text muted>{v.boundary ?? "No boundary set"}</Text>}
         </View>
-        {v.retiredOn ? null : draft ? (
+        {draft ? (
           <Button
             label={removing ? "Undo" : "Cancel"}
             end
@@ -344,7 +240,7 @@ function VersionItem({
               accessibilityLabel={`Edit ${v.title}`}
               disabled={disabled}
               onPress={() => {
-                onChange({ type: "edit", wordingOnly: false, ...text });
+                onChange({ type: "edit", ...text });
               }}
             />
             <Button
@@ -360,30 +256,16 @@ function VersionItem({
         )}
       </View>
       {removing ? (
-        <Text variant="small">
-          {replaces
-            ? "This upcoming change will be cancelled, and the current version will carry on."
-            : "This will be removed when you save. Past reviews are kept."}
-        </Text>
+        <Text variant="small">This will be removed when you save. Past reviews are kept.</Text>
       ) : null}
       {draft?.type === "edit" ? (
-        <>
-          <Fields
-            text={draft}
-            disabled={disabled}
-            onChange={(next) => {
-              onChange({ ...draft, ...next });
-            }}
-          />
-          <Checkbox
-            label="Only fixing the wording, same meaning"
-            checked={draft.wordingOnly}
-            disabled={disabled}
-            onChange={(wordingOnly) => {
-              onChange({ ...draft, wordingOnly });
-            }}
-          />
-        </>
+        <Fields
+          text={draft}
+          disabled={disabled}
+          onChange={(next) => {
+            onChange({ type: "edit", ...next });
+          }}
+        />
       ) : null}
     </Item>
   );
@@ -414,6 +296,7 @@ function Fields({
       />
       <Field
         label="Boundary (optional)"
+        hint="What does this precept permit and not permit?"
         value={text.boundary}
         maxLength={LIMITS.boundary}
         editable={!disabled}
@@ -426,78 +309,14 @@ function Fields({
   );
 }
 
-function QuestionPanel({
-  question,
-  from,
-  name,
-  date,
-  disabled,
-  onMove,
-  onDate,
-}: {
-  question: Question;
-  from: string;
-  name: (id: string) => string;
-  date: (d: string) => string;
-  disabled: boolean;
-  onMove: () => void;
-  onDate: (date: string) => void;
-}) {
-  if (question.type === "removal_has_assessments")
-    return (
-      <Notice>
-        <Text>
-          You have already reviewed {question.versionIds.map(name).join(", ")} on or after{" "}
-          {date(from)}. To keep those reviews, the removal can start on{" "}
-          {date(question.earliestDate)}. Nothing is saved yet.
-        </Text>
-        <Button
-          kind="primary"
-          label={`Remove from ${date(question.earliestDate)}`}
-          disabled={disabled}
-          onPress={() => {
-            onDate(question.earliestDate);
-          }}
-        />
-      </Notice>
-    );
-  const affected = question.versions
-    .map(
-      ({ versionId, count }) => `${name(versionId)} (${count === 1 ? "1 day" : `${count} days`})`,
-    )
-    .join(", ");
-  return (
-    <Notice>
-      <Text>
-        Already reviewed on or after {date(from)}: {affected}. Did you judge those days by the new
-        meaning? Nothing is saved yet.
-      </Text>
-      <Button
-        kind="primary"
-        label="Yes, move them to the new version"
-        disabled={disabled}
-        onPress={onMove}
-      />
-      <Button
-        label={`No, start on ${date(question.dateAfterLast)}`}
-        disabled={disabled}
-        onPress={() => {
-          onDate(question.dateAfterLast);
-        }}
-      />
-    </Notice>
-  );
-}
-
 function Reorder({ order }: { order: readonly string[] }) {
-  const { versions, timeZone, reorderPrecepts } = useAccount();
+  const { versions, reorderPrecepts } = useAccount();
   const { update } = usePreceptDraft();
   const { busy, problem, run } = useTask(explain);
-  const today = todayIn(timeZone ?? "UTC");
-  const ids = currentPreceptIds(versions, today);
+  const ids = currentPreceptIds(versions);
   // Precepts added or removed on another device make this list out of date.
   const list = isOrderCurrent(order, ids) ? order : ids;
-  const shown = currentVersions(versions, today);
+  const shown = currentVersions(versions);
   return (
     <Screen
       underHeader
@@ -556,7 +375,7 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
 
 const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
-  bar: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
   list: { gap: 36, marginTop: 8 },
   item: { gap: 12 },

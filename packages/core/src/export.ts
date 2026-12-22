@@ -30,7 +30,7 @@ function cell(value: string | null): string {
 /**
  * Everything a person has recorded, as one spreadsheet file.
  *
- * Each review is a row, oldest first, with the precept as it was worded that day. Precepts that were
+ * Each review is a row, oldest first, with the precept as it is worded now. Precepts that were
  * never reviewed follow, without a date or status. Days that were not reviewed are left out, because
  * a missing assessment says nothing about the day.
  */

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { loadTimeZones } from "../data/api";
 import { explain } from "../data/errors";
-import { Button, Field, Problem, Stack, Text } from "./controls";
+import { Button, Field, Problem, Row, Stack, Text } from "./controls";
 import { useTheme } from "./theme";
 
 const readable = (zone: string) => zone.replaceAll("_", " ");
@@ -33,21 +33,18 @@ export function TimeZonePicker({
 
   if (!open)
     return (
-      <View style={styles.row}>
-        <View style={styles.grow}>
-          <Text variant="label">Time zone</Text>
-          <Text muted>{readable(value)}</Text>
-        </View>
+      <Row name="Time zone" detail={`${readable(value)}. Your day ends at midnight there.`}>
         <Button
           label="Change"
           end
+          accessibilityLabel="Change time zone"
           disabled={disabled}
           onPress={() => {
             setProblem(null);
             setOpen(true);
           }}
         />
-      </View>
+      </Row>
     );
 
   const wanted = search.trim().toLowerCase();
@@ -100,7 +97,5 @@ export function TimeZonePicker({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  grow: { flex: 1 },
   option: { minHeight: 44, justifyContent: "center" },
 });

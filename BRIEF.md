@@ -20,7 +20,7 @@ One pnpm monorepo:
 
     apps/site      Astro, static output   -> example.org
     apps/app       Expo + Expo Router     -> app.example.org, Android (iOS later)
-    packages/core  Pure TypeScript: dates, version rules, types, tests
+    packages/core  Pure TypeScript: dates, precept rules, types, tests
     supabase/      Migrations, SQL functions, database tests
 
 - **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
@@ -30,17 +30,19 @@ One pnpm monorepo:
 
 ## 3. Data model
 
-The original stores each version of a precept as a separate record, linked only by title. Here versions share a parent `precepts` row, so renaming keeps history connected.
+Each precept has one wording, which applies to its whole history. There are no versions: a changed wording replaces the old one everywhere. `precept_versions` keeps its name from when there were, and holds exactly one row for each precept.
 
     precepts
       id uuid pk, user_id uuid, position int, created_at
 
     precept_versions
       id uuid pk, user_id uuid, precept_id uuid
-      title text not null, boundary text
-      effective_from date null   -- null = always
-      retired_on date null       -- exclusive; null = open
+      title text not null
+      boundary text null
+      effective_from date null   -- first day on the list; null = always
+      retired_on date null       -- exclusive; null = still on the list
       updated_at
+      unique (precept_id, user_id)
 
     assessments
       id uuid pk, user_id uuid, version_id uuid
@@ -53,14 +55,13 @@ The original stores each version of a precept as a separate record, linked only 
     profiles
       user_id uuid pk, timezone text not null, created_at
 
-**A version applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
+**A precept applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
 
 Constraints, enforced in the database:
 
-- `retired_on >= effective_from` when both are set. Equal dates mean it was cancelled before it began; hide it.
-- Versions of one precept never overlap (exclusion constraint on `daterange(effective_from, retired_on, '[)')`, using `btree_gist`).
+- `retired_on >= effective_from` when both are set. Equal dates mean it was removed before it was ever reviewed; hide it.
 - Composite foreign keys that include `user_id`, so a row can never point at another user's row.
-- Two versions with the same title (case-insensitive, trimmed) cannot both apply on the same date for one user. Check inside the write functions.
+- Two precepts on the list cannot have the same title (case-insensitive, trimmed). Removed ones do not count. Check inside the write functions.
 - Length limits: title 120, boundary 500, observation 2,000.
 - All user data cascades on deletion of the auth user.
 
@@ -79,7 +80,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 - Previous and next day, and a Today button. Future days are unavailable.
 - Lists every precept that applies that day, plus any already assessed that day, with its boundary.
-- Stable, Fragile or Breached, plus an optional observation. "Mark all stable" fills the draft but does not save.
+- Stable, Fragile or Breached, plus an optional observation. There is no way to mark them all at once: going through them one by one is the point.
 - Pressing the selected status again clears it only if nothing is saved for it yet.
 - An observation without a status cannot be saved. Name the precept that needs one.
 - Drafts survive moving between days and tabs. Show the count of unsaved changes, "All saved", or how many are not assessed.
@@ -90,30 +91,33 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 - Monday to Sunday grid, precepts by day, coloured **and** lettered S, F or B.
 - Previous and next week, and a This week button. Future weeks are unavailable.
-- A dot marks an observation. Selecting a square shows details and "Open this day".
+- A dot marks an observation. Selecting a square shows its whole observation below the grid, and "Open this day". The precept, status and date are not repeated. A blank square says why it is blank.
 - The key shows a count for each status and highlights one when pressed.
 - The last column is Stable days out of assessed days.
-- Distinguish: not assessed, not yet due, not in effect.
-- Label versions that start or end within the week.
-- On phones the grid leaves out the Stable column, day numbers and start or end dates, so the squares have room. Selecting a square shows its dates.
+- Distinguish: not assessed, not yet due, not on the list.
+- Each precept has one row. One removed during the week stays in it, showing the days already reviewed.
+- On phones the grid leaves out the Stable column and day numbers, so the squares have room.
 
 ### Precepts
 
-- List in the user's order, with boundary and start or end date. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
-- Add, edit and remove, with one "Changes apply from" date (D). Default D is today, or tomorrow if today already has an assessment.
-- **Change of meaning:** retire the old version on D and create a new one from D.
-- **"Only fixing the wording":** update in place. Also do this if the version starts on D or has not started.
-- **Remove:** set `retired_on` to D. If it has not started, cancel it by setting `retired_on` to its own start date, and reopen the version it was due to replace, if any. (The original page ends the precept instead.) Never delete a version.
-- **Change with assessments on or after D:** ask whether those days were judged by the new meaning. Yes moves them to the new version. No starts the change the day after the last one.
-- **Removal with assessments on or after D:** save nothing and offer the day after the last one.
-- **D before a version's start:** ask for a later date.
+- List in the user's order, each with its boundary. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
+- Add, edit and remove, all saved together. There are no dates to choose.
+- **Boundary:** what the precept permits and does not permit, in the person's own words. The form asks exactly that, in one line, and the Day tab shows the answer under the precept.
+- **Add:** starts today. Adding back a title removed earlier in the same week restores that precept and its reviews, so a week never lists it twice.
+- **Edit:** replaces the wording everywhere, including past days. It never asks questions or affects reviews.
+- **Remove:** takes it off the list at once. Its last day is yesterday, or today if today is already reviewed. Never delete a precept or its reviews.
+
+### Settings
+
+- Three groups: Preferences (time zone, appearance), Your data (save a copy, start over) and Account (who is signed in, sign out).
+- Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
 
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
-- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
-- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
+- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line and fold to two lines until selected, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a meadow for Settings, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
@@ -125,8 +129,8 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
-- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square keeps its full colour while the others go pale, and its weekday turns bold; it has no border.
-- Status buttons fill with colour from the left on press, one after another when all are marked stable, with a light haptic tap on mobile.
+- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square keeps its full colour while the others and the names of the other precepts go pale, and its weekday turns bold; it has no border.
+- Status buttons fill with colour from the left on press, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.
 

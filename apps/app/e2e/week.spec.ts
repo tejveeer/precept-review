@@ -68,7 +68,7 @@ test("the grid shows statuses, counts and the difference between empty squares",
 });
 
 test("selecting a square shows details and can open that day", async ({ page }) => {
-  const session = await createSettledUser(["One"], addDays(monday(), -14));
+  const session = await createSettledUser(["One", "Two"], addDays(monday(), -14));
   const v = await ids(session);
   await api(session, "rpc/save_day", {
     day: monday(),
@@ -79,11 +79,15 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   const before = await dot.boundingBox();
   await square(page, "One", "Breached").click();
   expect(await dot.boundingBox()).toEqual(before);
-  await expect(page.getByRole("status")).toContainText("One, breached");
-  await expect(page.getByRole("status")).toContainText("Slipped");
+  await expect(page.getByRole("status").getByText("Observation", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").getByText("Slipped", { exact: true })).toBeVisible();
   // It keeps its colour, and the others go pale.
   await expect(square(page, "One", "Breached").locator("..")).toHaveCSS("opacity", "1");
   await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
+  // So do the names of the other precepts.
+  const name = (title: string) => page.getByRole("rowheader", { name: title }).locator("> div");
+  await expect(name("One")).toHaveCSS("opacity", "1");
+  await expect(name("Two")).toHaveCSS("opacity", "0.5");
   const colour = await square(page, "One", "Breached")
     .getByTestId("square")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
@@ -128,37 +132,39 @@ test("the key highlights one status", async ({ page }) => {
   await expect(key).toHaveAttribute("aria-pressed", "false");
 });
 
-test("earlier weeks, and precepts that start or end within them", async ({ page }) => {
-  const lastWeek = addDays(monday(), -7);
-  const session = await createSettledUser(["Old"], addDays(monday(), -30));
+test("a precept removed this week keeps its reviewed days, on one row", async ({ page }) => {
+  const session = await createSettledUser(["Old", "Kept"], addDays(monday(), -14));
   const v = await ids(session);
-  await api(session, "rpc/change_precepts", {
-    operations: [
-      {
-        type: "retire",
-        version_id: v["Old"],
-        retired_on: addDays(lastWeek, 3),
-        expected: {
-          title: "Old",
-          boundary: null,
-          effective_from: addDays(monday(), -30),
-          retired_on: null,
-        },
-      },
-      { type: "create", title: "New", boundary: null, effective_from: addDays(lastWeek, 3) },
-    ],
+  await api(session, "rpc/save_day", {
+    day: monday(),
+    entries: [{ version_id: v["Old"], status: "fragile", observation: "Close" }],
   });
-  await openWeek(page, session);
-  await expect(page.getByRole("row", { name: /^Old/ })).toHaveCount(0);
+  await signIn(page, session);
+  await page.getByRole("link", { name: "Precepts" }).click();
+  await page.getByRole("button", { name: "Remove Old" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  await page.getByRole("link", { name: "Week" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
+  await expect(square(page, "Old", "Fragile, Close")).toHaveCount(1);
+  if (today() !== addDays(monday(), 6)) {
+    await square(page, "Old", "Not on your list$").last().click();
+    await expect(page.getByRole("status")).toHaveText("Not on your list");
+    await expect(page.getByRole("button", { name: "Open this day" })).toHaveCount(0);
+  }
+
+  // Added back in the same week, it carries on where it left off.
+  await page.getByRole("link", { name: "Precepts" }).click();
+  await page.getByRole("button", { name: "Add precept" }).click();
+  await page.getByLabel("Title").fill("Old");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  await page.getByRole("link", { name: "Week" }).click();
+  await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
+  await expect(square(page, "Old", "Fragile, Close")).toHaveCount(1);
+
   await page.getByRole("button", { name: "Previous week" }).click();
-  await expect(page.getByRole("button", { name: "This week" })).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: /^Old \(until/ })).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: /^New \(from/ })).toBeVisible();
-  await expect(square(page, "New", "Not in effect$")).toHaveCount(3);
-  // Phones leave the dates out of the grid and show them with the selected square instead.
-  await expect(page.getByText(/^New \(from/)).toHaveCount(isPhone(page) ? 0 : 1);
-  await square(page, "New", "Not in effect$").first().click();
-  await expect(page.getByText(/^Applies from/)).toHaveCount(isPhone(page) ? 1 : 0);
+  await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
   await page.getByRole("button", { name: "This week" }).click();
   await expect(page.getByRole("button", { name: "This week" })).toHaveCount(0);
 });

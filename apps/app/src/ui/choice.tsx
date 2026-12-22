@@ -4,7 +4,6 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "./controls";
@@ -18,22 +17,19 @@ export function Choice({
   colour,
   on,
   disabled = false,
-  delay = 0,
   onPress,
 }: {
   label: string;
   colour: { background: string; ink: string };
   on: boolean;
   disabled?: boolean;
-  /** How long to wait before showing a change, in milliseconds. */
-  delay?: number;
   onPress: () => void;
 }) {
   // Reanimated goes straight to the end when the device asks for reduced motion.
   const fill = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    fill.set(withDelay(delay, withTiming(on ? 1 : 0, { duration: 320, easing: EASE })));
-  }, [on, delay, fill]);
+    fill.set(withTiming(on ? 1 : 0, { duration: 320, easing: EASE }));
+  }, [on, fill]);
   const block = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.get() }] }));
   const word = useAnimatedStyle(() => ({ transform: [{ translateX: (fill.get() - 1) * PAD }] }));
   const plain = useAnimatedStyle(() => ({ opacity: 1 - fill.get() }));

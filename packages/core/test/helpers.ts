@@ -35,16 +35,15 @@ let nextId = 0;
 
 /** Applies a plan the way the database will, so tests can check the result. */
 export function apply(world: World, operations: readonly PreceptOperation[]): World {
-  let { versions, assessments } = world;
+  let { versions } = world;
   const patch = (id: string, change: Partial<PreceptVersion>) => {
     versions = versions.map((v) => (v.id === id ? { ...v, ...change } : v));
   };
   for (const op of operations) {
-    const id = `new-${String(++nextId)}`;
     if (op.type === "create")
       versions = [
         ...versions,
-        version(id, {
+        version(`new-${String(++nextId)}`, {
           title: op.title,
           boundary: op.boundary,
           effectiveFrom: op.effectiveFrom,
@@ -53,25 +52,9 @@ export function apply(world: World, operations: readonly PreceptOperation[]): Wo
       ];
     else if (op.type === "update") patch(op.versionId, { title: op.title, boundary: op.boundary });
     else if (op.type === "retire") patch(op.versionId, { retiredOn: op.retiredOn });
-    else if (op.type === "cancel") {
-      const start = versions.find((v) => v.id === op.versionId)?.effectiveFrom ?? null;
-      patch(op.versionId, { retiredOn: start });
-      if (op.reopenVersionId) patch(op.reopenVersionId, { retiredOn: null });
-    } else {
-      const old = versions.find((v) => v.id === op.versionId);
-      if (!old) throw new Error("Unknown version");
-      patch(old.id, { retiredOn: op.effectiveFrom });
-      versions = [
-        ...versions,
-        { ...old, id, title: op.title, boundary: op.boundary, effectiveFrom: op.effectiveFrom },
-      ];
-      if (op.moveAssessments)
-        assessments = assessments.map((a) =>
-          a.versionId === old.id && a.date >= op.effectiveFrom ? { ...a, versionId: id } : a,
-        );
-    }
+    else patch(op.versionId, { title: op.title, boundary: op.boundary, retiredOn: null });
   }
-  return { versions, assessments };
+  return { versions, assessments: world.assessments };
 }
 
 /** A small repeatable random number generator, so a failure can be replayed from its seed. */
