@@ -136,7 +136,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
 - **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
-- **Export:** all data as JSON and CSV.
+- **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
 

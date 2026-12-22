@@ -1,5 +1,6 @@
 import {
   changePreceptsOperations,
+  exportHistory,
   type saveDayEntries,
   type Assessment,
   type PlainDate,
@@ -124,6 +125,13 @@ export async function saveDay(
   const saved = await supabase.rpc("save_day", { day, entries });
   if (saved.error) throw saved.error;
   return (saved.data as AssessmentRow[]).map(toAssessment);
+}
+
+/** Every precept and review the user has saved, as the text of one file. */
+export async function loadHistoryFile(): Promise<string> {
+  // Reviews first: a precept added in between is then only listed without reviews.
+  const assessments = await loadAssessments("0001-01-01", "9999-12-31");
+  return exportHistory(await loadVersions(), assessments);
 }
 
 /** Deletes every precept, review and setting the user has. Their sign-in stays. */
