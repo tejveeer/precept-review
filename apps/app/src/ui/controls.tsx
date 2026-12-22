@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -143,6 +143,9 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
+/** How long a field stays open after someone leaves it, so that what they press next holds still. */
+const FOLD_AFTER = 300;
+
 /** A line of ink draws itself along the foot of the field while someone writes in it. */
 export function Field({
   label,
@@ -156,12 +159,25 @@ export function Field({
   label: string;
   hint?: string;
   labelHidden?: boolean;
-  /** A line to write on, as on ruled paper, instead of a tinted box. */
+  /**
+   * A line to write on, as on ruled paper, instead of a tinted box. Long text folds to two lines
+   * until someone selects it.
+   */
   ruled?: boolean;
 } & TextInputProps) {
   const theme = useTheme();
   const drawn = useSharedValue(0);
   const ink = useAnimatedStyle(() => ({ transform: [{ scaleX: drawn.get() }] }));
+  const [open, setOpen] = useState(false);
+  const folding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(folding.current);
+    },
+    [],
+  );
+  const words = input.value?.trim().replace(/\s+/g, " ") ?? "";
+  const folded = ruled && !open && words !== "";
   const draw = (to: 0 | 1) => {
     drawn.set(withTiming(to, { duration: 380, easing: Easing.out(Easing.cubic) }));
   };
@@ -180,10 +196,15 @@ export function Field({
           selectionColor={theme.ink}
           {...input}
           onFocus={(event) => {
+            clearTimeout(folding.current);
+            setOpen(true);
             draw(1);
             onFocus?.(event);
           }}
           onBlur={(event) => {
+            folding.current = setTimeout(() => {
+              setOpen(false);
+            }, FOLD_AFTER);
             draw(0);
             onBlur?.(event);
           }}
@@ -192,8 +213,15 @@ export function Field({
             styles.input,
             { color: theme.ink },
             ruled ? styles.ruled : { backgroundColor: theme.soft },
+            folded && styles.folded,
           ]}
         />
+        {/* Drawn in place of the field, which stays underneath to be pressed and read aloud. */}
+        {folded ? (
+          <Text aria-hidden numberOfLines={2} style={styles.fold}>
+            {words}
+          </Text>
+        ) : null}
         {ruled ? <View style={[styles.rule, { backgroundColor: theme.outline }]} /> : null}
         <Animated.View style={[styles.ink, { backgroundColor: theme.ink }, ink]} />
       </View>
@@ -245,6 +273,9 @@ const styles = StyleSheet.create({
   field: { gap: 4 },
   input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
   ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 11, paddingBottom: 8 },
+  folded: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", opacity: 0 },
+  // Margins, because a third line would show through padding.
+  fold: { marginTop: 11, marginBottom: 8, pointerEvents: "none" },
   rule: { position: "absolute", right: 0, bottom: 0, left: 0, height: 1 },
   ink: {
     position: "absolute",

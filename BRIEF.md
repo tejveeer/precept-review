@@ -91,7 +91,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 - Monday to Sunday grid, precepts by day, coloured **and** lettered S, F or B.
 - Previous and next week, and a This week button. Future weeks are unavailable.
-- A dot marks an observation. Selecting a square shows details and "Open this day".
+- A dot marks an observation. Selecting a square shows its whole observation below the grid, and "Open this day". The precept, status and date are not repeated. A blank square says why it is blank.
 - The key shows a count for each status and highlights one when pressed.
 - The last column is Stable days out of assessed days.
 - Distinguish: not assessed, not yet due, not on the list.
@@ -116,7 +116,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
-- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
+- White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line and fold to two lines until selected, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
 - One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.

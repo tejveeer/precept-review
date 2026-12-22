@@ -39,6 +39,8 @@ const STATE_NAMES: Record<CellState, string> = {
 };
 /** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
 const COMPACT_BELOW = 600;
+/** These squares are blank, so selecting one says why. */
+const isQuiet = (state: CellState) => state === "not_in_effect" || state === "not_yet_due";
 const isStatus = (state: CellState): state is Status => state in LETTER;
 
 export default function Week() {
@@ -242,24 +244,31 @@ export default function Week() {
         <View role="status" style={styles.details}>
           {pick ? (
             <Stack gap={8}>
-              <View>
-                <Text variant="label">
-                  {pick.row.version.title}, {STATE_NAMES[pick.cell.state].toLowerCase()}
-                </Text>
-                <Text variant="small" muted>
-                  {dayHeading(pick.cell.date, today)}
-                  {pick.cell.observation ? ` · ${pick.cell.observation}` : ""}
-                </Text>
+              <View style={styles.detailsTop}>
+                {pick.cell.observation ? (
+                  <Text variant="label" style={styles.grow}>
+                    Observation
+                  </Text>
+                ) : (
+                  <Text muted style={styles.grow}>
+                    {isQuiet(pick.cell.state) ? STATE_NAMES[pick.cell.state] : "No observation"}
+                  </Text>
+                )}
+                {pick.cell.canOpen ? (
+                  <Button
+                    label="Open this day"
+                    end
+                    onPress={() => {
+                      review.setDay(pick.cell.date === today ? null : pick.cell.date);
+                      router.replace("/day");
+                    }}
+                  />
+                ) : null}
               </View>
-              {pick.cell.canOpen ? (
-                <Button
-                  label="Open this day"
-                  onPress={() => {
-                    review.setDay(pick.cell.date === today ? null : pick.cell.date);
-                    router.replace("/day");
-                  }}
-                />
-              ) : null}
+              {/* Even gaps between paragraphs, however many blank lines were typed. */}
+              {pick.cell.observation?.split(/\n\s*\n/).map((paragraph, i) => (
+                <Text key={i}>{paragraph}</Text>
+              ))}
             </Stack>
           ) : (
             <Text variant="small" muted>
@@ -371,7 +380,7 @@ function Square({
   const press = usePress(0.94);
   const colour = useStrength(strength);
   const status = isStatus(cell.state) ? cell.state : null;
-  const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
+  const quiet = isQuiet(cell.state);
   return (
     <Animated.View style={colour}>
       <Pressable
@@ -432,5 +441,6 @@ const styles = StyleSheet.create({
   right: { textAlign: "right" },
   square: { height: 46, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
+  detailsTop: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 20 },
   details: { minHeight: 96 },
 });

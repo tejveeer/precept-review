@@ -79,8 +79,8 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   const before = await dot.boundingBox();
   await square(page, "One", "Breached").click();
   expect(await dot.boundingBox()).toEqual(before);
-  await expect(page.getByRole("status")).toContainText("One, breached");
-  await expect(page.getByRole("status")).toContainText("Slipped");
+  await expect(page.getByRole("status").getByText("Observation", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").getByText("Slipped", { exact: true })).toBeVisible();
   // It keeps its colour, and the others go pale.
   await expect(square(page, "One", "Breached").locator("..")).toHaveCSS("opacity", "1");
   await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
@@ -149,7 +149,7 @@ test("a precept removed this week keeps its reviewed days, on one row", async ({
   await expect(square(page, "Old", "Fragile, Close")).toHaveCount(1);
   if (today() !== addDays(monday(), 6)) {
     await square(page, "Old", "Not on your list$").last().click();
-    await expect(page.getByRole("status")).toContainText("Old, not on your list");
+    await expect(page.getByRole("status")).toHaveText("Not on your list");
     await expect(page.getByRole("button", { name: "Open this day" })).toHaveCount(0);
   }
 
