@@ -77,3 +77,19 @@ test("a solid button gives under a press and comes back to its size", async ({ p
   await page.mouse.up();
   await expect.poll(width).toBeCloseTo(rest, 0);
 });
+
+test("the dot stays under its tab when the window changes size", async ({ page }) => {
+  await signIn(page, await createSettledUser("Quiet hour"));
+  const week = page.getByRole("link", { name: "Week" });
+  await week.click();
+  const middle = async (what: Locator) => {
+    const box = await what.boundingBox();
+    return box ? box.x + box.width / 2 : -1;
+  };
+  const apart = async () =>
+    Math.abs((await middle(page.getByTestId("tab-dot"))) - (await middle(week)));
+  for (const width of [1280, 700, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(apart).toBeLessThan(1);
+  }
+});

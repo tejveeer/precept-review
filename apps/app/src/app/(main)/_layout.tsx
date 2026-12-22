@@ -47,39 +47,43 @@ function Tabs() {
       role="navigation"
       aria-label="Views"
       style={[
-        styles.tabs,
+        styles.foot,
         { backgroundColor: theme.background },
         { paddingHorizontal: gutter, paddingBottom: insets.bottom + (beside ? 28 : 8) },
       ]}
     >
-      {TABS.map(({ href, label }) => {
-        const current = path === href;
-        return (
-          <View
-            key={href}
-            onLayout={({ nativeEvent: { layout } }) => {
-              const middle = layout.x + layout.width / 2;
-              setMiddles((known) =>
-                known[href] === middle ? known : { ...known, [href]: middle },
-              );
-            }}
-          >
-            <Link
-              href={href}
-              replace
-              aria-current={current ? "page" : undefined}
-              style={[
-                styles.tab,
-                { color: current ? theme.ink : theme.muted },
-                current && styles.current,
-              ]}
+      {/* The margin stays outside this row. Tabs report a new place only when their own size
+          changes, so a margin that follows the window would leave the dot behind. */}
+      <View style={styles.tabs}>
+        {TABS.map(({ href, label }) => {
+          const current = path === href;
+          return (
+            <View
+              key={href}
+              onLayout={({ nativeEvent: { layout } }) => {
+                const middle = layout.x + layout.width / 2;
+                setMiddles((known) =>
+                  known[href] === middle ? known : { ...known, [href]: middle },
+                );
+              }}
             >
-              {label}
-            </Link>
-          </View>
-        );
-      })}
-      <Dot x={middles[path]} />
+              <Link
+                href={href}
+                replace
+                aria-current={current ? "page" : undefined}
+                style={[
+                  styles.tab,
+                  { color: current ? theme.ink : theme.muted },
+                  current && styles.current,
+                ]}
+              >
+                {label}
+              </Link>
+            </View>
+          );
+        })}
+        <Dot x={middles[path]} />
+      </View>
     </View>
   );
 }
@@ -97,17 +101,20 @@ function Dot({ x }: { x: number | undefined }) {
     opacity: at.get() === null ? 0 : 1,
     transform: [{ translateX: at.get() ?? 0 }],
   }));
-  return <Animated.View style={[styles.dot, { backgroundColor: theme.ink }, place]} />;
+  return (
+    <Animated.View testID="tab-dot" style={[styles.dot, { backgroundColor: theme.ink }, place]} />
+  );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  tabs: { flexDirection: "row", gap: 28, paddingTop: 4 },
+  foot: { paddingTop: 4 },
+  tabs: { flexDirection: "row", gap: 28 },
   tab: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 44, minWidth: 32 },
   current: { fontFamily: FONT.bold },
   dot: {
     position: "absolute",
-    top: 44,
+    top: 40,
     left: 0,
     marginLeft: -2,
     width: 4,
