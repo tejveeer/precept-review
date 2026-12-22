@@ -17,19 +17,19 @@ test("the admin page opens only with the password", async ({ page }) => {
   await expect(page.getByText("Quiet hour")).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByLabel("Admin password")).toBeVisible();
-  await expect(page.getByText("Accounts", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Finished setting up")).toHaveCount(0);
   await expectAccessible(page);
 
   await page.getByLabel("Admin password").fill("not the password");
   await page.getByRole("button", { name: "Open" }).click();
   await expect(page.getByRole("alert")).toHaveText("That password isn’t right.");
-  await expect(page.getByText("Accounts", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Finished setting up")).toHaveCount(0);
 
   await page.getByLabel("Admin password").fill(PASSWORD);
   await page.getByLabel("Admin password").press("Enter");
-  await expect(page.getByText("Accounts", { exact: true })).toBeVisible();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Accounts", { exact: true })).toBeVisible();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
 
   await page.getByRole("button", { name: "Lock this page" }).click();
   await expect(page.getByLabel("Admin password")).toBeVisible();
@@ -70,6 +70,12 @@ test("it shows activity and unexpected errors, but nothing people wrote", async 
   await expect(
     page.getByRole("table", { name: "Last 14 days", exact: true }).getByRole("row"),
   ).toHaveCount(15);
+  const [name = "", domain = ""] = session.user.email.split("@");
+  const account = page
+    .getByRole("table", { name: "Accounts", exact: true })
+    .getByRole("row", { name: `${name.slice(0, 3)}…@${domain}` });
+  await expect(account.filter({ hasText: "Joined" }).first()).toBeVisible();
+  await expect(page.getByText(session.user.email)).toHaveCount(0);
   await expect(page.getByRole("row", { name: /^XX001 \/day/ })).toBeVisible();
   await expect(page.getByText("Quiet hour")).toHaveCount(0);
   await expectAccessible(page);

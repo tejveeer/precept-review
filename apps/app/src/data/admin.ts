@@ -14,12 +14,30 @@ export interface Overview {
   errors: { code: string; place: string; build: string; count: number; last_at: string }[];
 }
 
+/** The most recently active first, at most 100. */
+export interface AdminAccount {
+  /** Shortened, such as "ana…@example.org". */
+  email: string;
+  joined_at: string;
+  last_active_at: string;
+  set_up: boolean;
+  /** Days with a review saved, out of the last 14. */
+  days_reviewing: number;
+}
+
 /** Null when the admin password has to be entered first. */
-export async function loadOverview(): Promise<Overview | null> {
-  const loaded = await supabase.rpc("admin_overview");
-  if (loaded.error?.message === "admin_locked") return null;
-  if (loaded.error) throw loaded.error;
-  return loaded.data as Overview;
+export async function loadAdmin(): Promise<{
+  overview: Overview;
+  accounts: AdminAccount[];
+} | null> {
+  const [overview, accounts] = await Promise.all([
+    supabase.rpc("admin_overview"),
+    supabase.rpc("admin_accounts"),
+  ]);
+  const error = overview.error ?? accounts.error;
+  if (error?.message === "admin_locked") return null;
+  if (error) throw error;
+  return { overview: overview.data as Overview, accounts: accounts.data as AdminAccount[] };
 }
 
 export async function unlockAdmin(password: string): Promise<void> {

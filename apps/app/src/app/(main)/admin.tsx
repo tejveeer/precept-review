@@ -4,9 +4,10 @@ import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
 import {
   changeAdminPassword,
-  loadOverview,
+  loadAdmin,
   lockAdmin,
   unlockAdmin,
+  type AdminAccount,
   type Overview,
 } from "../../data/admin";
 import { explain } from "../../data/errors";
@@ -20,12 +21,12 @@ type State =
   | { status: "loading" }
   | { status: "locked" }
   | { status: "failed"; message: string }
-  | { status: "open"; overview: Overview; at: Date };
+  | { status: "open"; overview: Overview; accounts: AdminAccount[]; at: Date };
 
 async function load(): Promise<State> {
   try {
-    const overview = await loadOverview();
-    return overview ? { status: "open", overview, at: new Date() } : { status: "locked" };
+    const loaded = await loadAdmin();
+    return loaded ? { status: "open", ...loaded, at: new Date() } : { status: "locked" };
   } catch (error) {
     return { status: "failed", message: explain(error) };
   }
@@ -59,7 +60,7 @@ export default function Admin() {
         </Stack>
       </Screen>
     );
-  return <Open overview={state.overview} at={state.at} reload={reload} />;
+  return <Open overview={state.overview} accounts={state.accounts} at={state.at} reload={reload} />;
 }
 
 function Unlock({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
@@ -98,10 +99,12 @@ function Unlock({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
 
 function Open({
   overview,
+  accounts,
   at,
   reload,
 }: {
   overview: Overview;
+  accounts: AdminAccount[];
   at: Date;
   reload: () => Promise<void>;
 }) {
@@ -111,6 +114,8 @@ function Open({
   const today = todayIn(zone);
   const time = (value: Date, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: zone, ...options }).format(value);
+  /** The date a moment fell on, in the admin's time zone. */
+  const day = (value: string) => todayIn(zone, new Date(value));
   return (
     <Screen underHeader>
       <Stack gap={32}>
@@ -119,7 +124,7 @@ function Open({
             <View style={styles.grow}>
               <Text variant="heading">Admin</Text>
               <Text variant="small" muted>
-                Totals only, never what people write. Updated at {time(at, { timeStyle: "short" })}
+                Never shows what people write. Updated at {time(at, { timeStyle: "short" })}
               </Text>
             </View>
             <Button
@@ -146,6 +151,24 @@ function Open({
               ["Reviewed in the last 7 days", String(overview.reviewed_this_week)],
             ]}
           />
+        </Section>
+
+        <Section title="Accounts">
+          <Table
+            label="Accounts"
+            columns={["Account", "Last active", "Days reviewing"]}
+            rows={accounts.map((a, i) => ({
+              key: String(i),
+              cells: [a.email, shortDate(day(a.last_active_at), today), a.days_reviewing],
+              note: `Joined ${shortDate(day(a.joined_at), today)}${a.set_up ? "" : ", not set up yet"}`,
+            }))}
+          />
+          <Text variant="small" muted>
+            Days reviewing counts the last 14 days.
+            {overview.accounts > accounts.length
+              ? ` Showing the ${String(accounts.length)} most recently active.`
+              : ""}
+          </Text>
         </Section>
 
         <Section title="Last 14 days">
@@ -312,7 +335,7 @@ function Table({
 }: {
   label: string;
   columns: string[];
-  rows: { key: string; cells: (string | number)[]; quiet?: boolean }[];
+  rows: { key: string; cells: (string | number)[]; quiet?: boolean; note?: string }[];
 }) {
   const theme = useTheme();
   const last = columns.length - 1;
@@ -332,7 +355,7 @@ function Table({
           </View>
         ))}
       </View>
-      {rows.map(({ key, cells, quiet = false }) => (
+      {rows.map(({ key, cells, quiet = false, note }) => (
         <View key={key} role="row" style={[styles.row, { borderColor: theme.line }]}>
           {cells.map((cell, i) => (
             <View
@@ -347,6 +370,11 @@ function Table({
               >
                 {cell}
               </Text>
+              {i === 0 && note ? (
+                <Text variant="small" muted>
+                  {note}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
