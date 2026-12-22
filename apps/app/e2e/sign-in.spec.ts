@@ -30,7 +30,7 @@ test("a cancelled or broken sign-in is explained, without repeating the address"
   await expectAccessible(page);
 });
 
-const FIVE = ["No killing", "No stealing", "No sexual misconduct", "No lying", "No intoxicants"];
+const FIVE = ["No killing", "No stealing", "No cheating", "No lying", "No intoxicants"];
 
 test("first run: learn the statuses and start with the five precepts", async ({ page }) => {
   await signIn(page, await createUser());
