@@ -50,7 +50,10 @@ export async function as<T>(
 
 export async function createUser(timezone: string | null = "America/Toronto"): Promise<string> {
   const id = randomUUID();
-  await owner("insert into auth.users (id, email) values ($1, $2)", [id, `${id}@example.test`]);
+  await owner("insert into auth.users (id, email, created_at) values ($1, $2, now())", [
+    id,
+    `${id}@example.test`,
+  ]);
   if (timezone)
     await as(id, (q) => q("insert into public.profiles (timezone) values ($1)", [timezone]));
   return id;

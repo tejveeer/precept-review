@@ -2,7 +2,7 @@
 create schema auth;
 create table auth.users (
   id uuid primary key, email text, raw_user_meta_data jsonb,
-  created_at timestamptz default now()
+  created_at timestamptz
 );
 create table auth.identities (
   provider_id text not null,
