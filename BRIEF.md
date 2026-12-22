@@ -26,7 +26,7 @@ One pnpm monorepo:
 - **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
 - **Web hosting:** Cloudflare, static assets only, for both site and app.
 - **Mobile:** Expo Build, Submit and Update.
-- **Environments:** local Supabase for development, one hosted staging project, one production project.
+- **Environments:** try changes on your own computer with `pnpm local`, then one hosted project for everyone. There is no separate staging; the hosted project still has `staging` in its name.
 
 ## 3. Data model
 
@@ -164,7 +164,7 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 
 ## 7. Deployment
 
-- **Pull request:** type check, lint, unit tests, database tests on a fresh local Supabase, build, and preview links using staging.
+- **Pull request:** type check, lint, unit tests, database tests on a fresh local Supabase, and build.
 - **Merge to `main`:** apply migrations to production, then deploy site and app. Migrations must work with the previous app version, because phones update late.
 - **Mobile release:** manual trigger. Build, send to Google Play closed testing, then submit.
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
