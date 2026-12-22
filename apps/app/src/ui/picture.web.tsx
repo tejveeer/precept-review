@@ -6,7 +6,8 @@ import { wind } from "./wind";
 
 /** Fast enough to look alive, slow enough to be kind to a battery. */
 const FRAME = 1000 / 30;
-const SLIDE = 1200;
+/** How long a new photograph takes to come through the one before. */
+const ARRIVAL = 2600;
 const MAX_SCALE = 2;
 
 const address = (name: PictureName) => {
@@ -86,7 +87,7 @@ function start(canvas: HTMLCanvasElement) {
     time: at("time"),
     breeze: at("breeze"),
     lift: at("lift"),
-    slide: at("slide"),
+    arrival: at("arrival"),
     hand: at("hand"),
     drag: at("drag"),
     press: at("press"),
@@ -120,7 +121,7 @@ function start(canvas: HTMLCanvasElement) {
   let frame = 0;
   let last = 0;
   let clock = 0;
-  let slideFrom = -SLIDE;
+  let arrivedFrom = -ARRIVAL;
   // The picture is heavy: it follows the page late, and settles.
   let lift = wind.scroll;
   let speed = 0;
@@ -130,13 +131,15 @@ function start(canvas: HTMLCanvasElement) {
   const drag = { x: spring(), y: spring() };
   const press = spring();
 
+  const arrival = () => ease((clock - arrivedFrom) / ARRIVAL);
+
   const draw = () => {
     gl.uniform2f(place.size, canvas.width, canvas.height);
     gl.uniform1f(place.scale, canvas.width / Math.max(1, canvas.clientWidth));
     gl.uniform1f(place.time, clock / 1000);
     gl.uniform1f(place.breeze, breeze);
     gl.uniform1f(place.lift, still.matches ? 0 : lift);
-    gl.uniform1f(place.slide, still.matches ? 1 : ease((clock - slideFrom) / SLIDE));
+    gl.uniform1f(place.arrival, still.matches ? 1 : arrival());
     gl.uniform2f(place.hand, hand.x, hand.y);
     gl.uniform2f(place.drag, drag.x.at, drag.y.at);
     gl.uniform1f(place.press, press.at);
@@ -215,8 +218,9 @@ function start(canvas: HTMLCanvasElement) {
         (image) => {
           if (stopped || wanted !== name || shown?.name === name) return;
           if (shown) {
-            fill(1, shown.name, shown.image);
-            slideFrom = clock;
+            // Moving on again early: what is still mostly showing stays underneath.
+            if (arrival() > 0.5) fill(1, shown.name, shown.image);
+            arrivedFrom = clock;
           } else {
             fill(1, name, image);
           }
@@ -259,7 +263,7 @@ const settle = (s: Spring, step: number) => {
 const clamp = (n: number) => Math.max(-1, Math.min(1, n));
 const ease = (t: number) => {
   const n = Math.max(0, Math.min(1, t));
-  return n < 0.5 ? 4 * n ** 3 : 1 - (2 - 2 * n) ** 3 / 2;
+  return 1 - (1 - n) ** 1.5;
 };
 
 function link(gl: WebGLRenderingContext): WebGLProgram | null {

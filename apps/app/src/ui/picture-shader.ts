@@ -14,7 +14,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec2 size;
-uniform float scale, time, breeze, lift, slide;
+uniform float scale, time, breeze, lift, arrival;
 uniform vec2 hand, drag; // where the pointer is, and which way it is brushing
 uniform float press;     // how far a touch has pushed the plant apart
 uniform sampler2D photo0, photo1;
@@ -68,10 +68,16 @@ void main() {
   vec2 cell = floor(gl_FragCoord.xy / max(1.0, scale * 0.7));
   vec2 grain = vec2(random(cell), random(cell + 71.7)) - 0.5;
 
-  // A new photograph slides in from the left, over the one before.
-  vec3 colour = at.x <= slide
-    ? look(photo0, shape0, root0, vec2(at.x + (1.0 - slide) * 0.35, at.y), grain)
-    : look(photo1, shape1, root1, vec2(at.x - slide * 0.35, at.y), grain);
+  // A new photograph surfaces through the one before, grain by grain, in soft patches and with its
+  // brightest parts first. Neither of them moves aside.
+  vec3 colour = look(photo0, shape0, root0, at, grain);
+  if (arrival < 1.0) {
+    float patches = noise(at * vec2(2.6, 2.6 * size.y / size.x) + 4.0);
+    float bright = dot(colour, vec3(0.299, 0.587, 0.114));
+    float late = patches * 0.5 + (1.0 - bright) * 0.3 + random(cell + 29.3) * 0.14;
+    float here = smoothstep(late, late + 0.8, arrival * 1.75);
+    colour = mix(look(photo1, shape1, root1, at, grain), colour, here);
+  }
 
   // Pigment catches on the paper unevenly, most of all in the middle tones.
   float light = dot(colour, vec3(0.299, 0.587, 0.114));
