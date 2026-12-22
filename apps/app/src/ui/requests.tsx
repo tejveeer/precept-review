@@ -1,50 +1,50 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { Request, RequestStatus } from "../data/meta";
 import { Text } from "./controls";
+import { useReveal } from "./screen";
 import { FONT, useTheme } from "./theme";
 
-/** The parts of the list, in order. Completed is always last, and always open. */
-export const PARTS: { status: RequestStatus; title: string; folds: boolean; empty?: string }[] = [
+/** The parts of the list, in order. */
+const PARTS: { status: RequestStatus; title: string; empty?: string }[] = [
   // Only admins get these, so an empty part would mean nothing to anyone else.
-  { status: "review", title: "To review", folds: true },
-  { status: "in_progress", title: "In progress", folds: true, empty: "Nothing right now." },
-  { status: "requested", title: "Requests", folds: true, empty: "None yet." },
-  { status: "completed", title: "Completed", folds: false, empty: "Nothing yet." },
+  { status: "review", title: "To review" },
+  { status: "in_progress", title: "In progress", empty: "Nothing right now." },
+  { status: "requested", title: "Requests", empty: "None yet." },
+  { status: "completed", title: "Completed", empty: "Nothing yet." },
 ];
 
-/** Requests in three parts. The first two fold away under their headings. */
+export type OpenParts = Record<RequestStatus, boolean>;
+
+/** Requests in parts that fold away under their headings. */
 export function RequestList({
   requests,
+  open,
+  onFold,
   children,
 }: {
   requests: readonly Request[];
+  open: OpenParts;
+  onFold: (part: RequestStatus, open: boolean) => void;
   children: (request: Request) => ReactNode;
 }) {
-  const [folded, setFolded] = useState<Partial<Record<RequestStatus, boolean>>>({});
   return (
     <View style={styles.parts}>
-      {PARTS.map(({ status, title, folds, empty }) => {
+      {PARTS.map(({ status, title, empty }) => {
         const inside = requests.filter((r) => r.status === status);
         if (!inside.length && !empty) return null;
-        const open = !folded[status];
         return (
           <View key={status} role="group" aria-label={title}>
-            {folds ? (
-              <Fold
-                title={title}
-                count={inside.length}
-                open={open}
-                onPress={() => {
-                  setFolded((now) => ({ ...now, [status]: open }));
-                }}
-              />
-            ) : (
-              <View style={styles.heading}>
-                <Heading title={title} count={inside.length} />
-              </View>
-            )}
-            {open ? (
+            <Fold
+              title={title}
+              count={inside.length}
+              fresh={inside.filter((r) => r.new).length}
+              open={open[status]}
+              onPress={() => {
+                onFold(status, !open[status]);
+              }}
+            />
+            {open[status] ? (
               <View style={styles.items}>
                 {inside.length ? inside.map(children) : <Text muted>{empty}</Text>}
               </View>
@@ -59,11 +59,14 @@ export function RequestList({
 function Fold({
   title,
   count,
+  fresh,
   open,
   onPress,
 }: {
   title: string;
   count: number;
+  /** How many are new, which shows only while they are folded away. */
+  fresh: number;
   open: boolean;
   onPress: () => void;
 }) {
@@ -76,7 +79,12 @@ function Fold({
         onPress={onPress}
         style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
       >
-        <Heading title={title} count={count} inButton />
+        <Text variant="item">
+          {title}{" "}
+          <Text variant="item" muted style={styles.count}>
+            {count}
+          </Text>
+        </Text>
         <View
           style={[
             styles.chevron,
@@ -84,51 +92,58 @@ function Fold({
             open ? styles.chevronOpen : styles.chevronClosed,
           ]}
         />
+        {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
       </Pressable>
     </View>
   );
 }
 
-const Heading = ({
-  title,
-  count,
-  inButton = false,
-}: {
-  title: string;
-  count: number;
-  inButton?: boolean;
-}) => (
-  <Text variant="item" {...(inButton ? {} : { role: "heading", "aria-level": 3 })}>
-    {title}{" "}
-    <Text variant="item" muted style={styles.count}>
-      {count}
-    </Text>
-  </Text>
-);
-
 /** What was asked, a quiet line about it, and something at the end of the line. */
-export const RequestRow = ({
+export function RequestRow({
   request,
   about,
+  marked = false,
+  reveal = false,
   end,
   children,
 }: {
   request: Request;
   about: ReactNode;
+  /** Set apart from the others, because a notice led here. */
+  marked?: boolean;
+  /** Whether the page scrolls to it when it appears. */
+  reveal?: boolean;
   end?: ReactNode;
   children?: ReactNode;
-}) => (
-  <View role="group" aria-label={request.body} style={styles.row}>
-    <View style={styles.words}>
-      <Text>{request.body}</Text>
-      <Text variant="small" muted>
-        {about}
-      </Text>
-      {children}
+}) {
+  const theme = useTheme();
+  const row = useRef<ComponentRef<typeof View>>(null);
+  const scrollTo = useReveal();
+  useEffect(() => {
+    if (reveal && row.current) scrollTo(row.current);
+  }, [reveal, scrollTo]);
+  return (
+    <View
+      ref={row}
+      role="group"
+      aria-label={request.body}
+      aria-current={marked || undefined}
+      style={[
+        styles.row,
+        marked && [styles.marked, { backgroundColor: theme.soft, borderColor: theme.ink }],
+      ]}
+    >
+      <View style={styles.words}>
+        <Text>{request.body}</Text>
+        <Text variant="small" muted>
+          {about}
+        </Text>
+        {children}
+      </View>
+      {end}
     </View>
-    {end}
-  </View>
-);
+  );
+}
 
 /** An arrow over how many want it. Filled with ink once this person is one of them. */
 export function Upvote({ request, onPress }: { request: Request; onPress: () => void }) {
@@ -161,6 +176,7 @@ const styles = StyleSheet.create({
   count: { fontFamily: FONT.light },
   items: { gap: 20, paddingTop: 8 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
+  marked: { padding: 14, borderLeftWidth: 3 },
   words: { flex: 1, minWidth: 0 },
   vote: { width: 48, height: 52, alignItems: "center", justifyContent: "center" },
   number: { fontVariant: ["tabular-nums"], lineHeight: 20 },

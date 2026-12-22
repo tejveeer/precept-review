@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { moveRequest, publishRequest, removeRequest } from "../../data/admin";
@@ -16,16 +17,39 @@ import {
 } from "../../data/meta";
 import { Choice, choiceRow } from "../../ui/choice";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
+import { useLayout } from "../../ui/layout";
 import { MetaPages } from "../../ui/meta-pages";
-import { RequestList, RequestRow, Upvote } from "../../ui/requests";
+import { RequestList, RequestRow, Upvote, type OpenParts } from "../../ui/requests";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 
 /** The app about itself: what is being worked on, what people ask for, and what was done. */
 export default function Meta() {
+  // The completed requests that a notice led here for.
+  const { done } = useLocalSearchParams<{ done?: string }>();
+  return <Requests key={done} done={done ? done.split(",") : []} />;
+}
+
+function Requests({ done }: { done: string[] }) {
   const { admin, refresh } = useNews();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [requests, setRequests] = useState<Request[]>();
+  const { beside } = useLayout();
+  const [chosen, setChosen] = useState<Partial<OpenParts>>({});
+  // A notice opens only what it is about. Otherwise phones start with a short page, apart from what
+  // is waiting for an admin.
+  const led = done.length > 0;
+  const open: OpenParts = {
+    review: !led,
+    in_progress: !led && beside,
+    requested: !led && beside,
+    completed: led || beside,
+    ...chosen,
+  };
+  const fold = (part: RequestStatus, to: boolean) => {
+    setChosen((now) => ({ ...now, [part]: to }));
+  };
+  const first = requests?.find((r) => r.status === "completed" && done.includes(r.id));
 
   // Opening the page clears the number beside Meta, so that is asked for again.
   useEffect(() => {
@@ -92,10 +116,15 @@ export default function Meta() {
           <MetaPages />
           <Text muted>What’s changing in this app, and what people ask for.</Text>
         </View>
-        <Ask onSent={reload} />
+        <Ask
+          onSent={async (published) => {
+            await reload();
+            if (published) fold("requested", true);
+          }}
+        />
         <Problem message={problem} />
         {requests ? (
-          <RequestList requests={requests}>
+          <RequestList requests={requests} open={open} onFold={fold}>
             {(r) =>
               r.status === "review" ? (
                 <Review key={r.id} request={r} busy={busy} change={change} />
@@ -103,6 +132,8 @@ export default function Meta() {
                 <RequestRow
                   key={r.id}
                   request={r}
+                  marked={done.includes(r.id)}
+                  reveal={r === first}
                   about={
                     <>
                       {r.status === "completed"
@@ -260,7 +291,7 @@ function NewMark() {
 const KINDS = Object.keys(KIND) as RequestKind[];
 
 /** One button until someone wants to ask for something. */
-function Ask({ onSent }: { onSent: () => Promise<void> }) {
+function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
   const theme = useTheme();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [open, setOpen] = useState(false);
@@ -333,7 +364,7 @@ function Ask({ onSent }: { onSent: () => Promise<void> }) {
                 const published = await addRequest(kind, body);
                 setWaiting(!published);
                 close();
-                await onSent();
+                await onSent(published);
               });
             }}
           />

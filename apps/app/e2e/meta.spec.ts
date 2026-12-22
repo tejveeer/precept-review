@@ -29,13 +29,24 @@ const publish = async (id: string, body: string) =>
   api(await createAdmin(), "rpc/admin_publish_request", { request: id, body });
 
 async function addPublic(session: Session, kind: string, body: string) {
-  await publish((await api(session, "rpc/add_request", { kind, body })) as string, body);
+  const id = (await api(session, "rpc/add_request", { kind, body })) as string;
+  await publish(id, body);
+  return id;
+}
+
+/** Phones start with everything folded away. */
+async function unfold(page: Page) {
+  for (const name of ["In progress", "Requests", "Completed"]) {
+    const fold = part(page, name).getByRole("button", { name: new RegExp(`^${name}`) });
+    if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+  }
 }
 
 async function openMeta(page: Page, session: Session) {
   await signIn(page, session);
   await page.getByRole("link", { name: /^Meta/ }).click();
   await expect(page.getByRole("heading", { name: "Meta" })).toBeVisible();
+  await unfold(page);
 }
 
 async function send(page: Page, kind: string, body: string) {
@@ -82,6 +93,7 @@ test("a request can be made and upvoted, not taken back, and shows no one's iden
   await expect(seen.getByRole("button", { name: "Upvote, 2 so far", pressed: true })).toBeVisible();
   await expectAccessible(other);
   await other.reload();
+  await unfold(other);
   await seen.getByRole("button", { name: "Upvote, 2 so far", pressed: true }).click();
   await expect(
     seen.getByRole("button", { name: "Upvote, 1 so far", pressed: false }),
@@ -109,6 +121,7 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await admins.getByRole("link", { name: /^Meta, \d+ new$/ }).click();
   const waiting = request(part(admins, "To review"), body);
   await expect(waiting).toContainText("Not checked by AI.");
+  await unfold(admins);
   await expectAccessible(admins);
   const corrected = words("Corrected");
   await waiting.getByRole("textbox").fill(corrected);
@@ -117,23 +130,68 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await admins.context().close();
 
   await page.reload();
+  await unfold(page);
   await expect(request(page, corrected)).toContainText("Feature, yours");
 });
 
-test("in progress and requests fold away, and completed stays last", async ({ page }) => {
-  await openMeta(page, await createSettledUser("Quiet hour"));
+test("every part folds away, and phones start with them folded", async ({ page }) => {
   const body = words("Folding");
-  await ask(page, "Feature", body);
-  const places = await Promise.all(
-    ["In progress", "Requests", "Completed"].map((name) => part(page, name).boundingBox()),
-  );
+  await signIn(page, await createSettledUser("Quiet hour"));
+  await page.getByRole("link", { name: /^Meta/ }).click();
+  const names = ["In progress", "Requests", "Completed"];
+  const fold = (name: string) =>
+    part(page, name).getByRole("button", { name: new RegExp(`^${name}`) });
+  const wide = (page.viewportSize()?.width ?? 0) >= 1000;
+  for (const name of names) await expect(fold(name)).toHaveAttribute("aria-expanded", String(wide));
+  await expectAccessible(page);
+  const places = await Promise.all(names.map((name) => part(page, name).boundingBox()));
   expect(places.map((p) => p?.y)).toEqual(places.map((p) => p?.y).sort((a = 0, b = 0) => a - b));
-  const fold = page.getByRole("button", { name: /^Requests/, expanded: true });
-  await fold.click();
+
+  // What someone just asked for is shown to them.
+  await ask(page, "Feature", body);
+  await fold("Requests").click();
   await expect(request(page, body)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Requests/, expanded: false }).click();
+  await fold("Requests").click();
   await expect(request(page, body)).toBeVisible();
-  await expect(part(page, "Completed").getByRole("button")).toHaveCount(0);
+  const before = await fold("Completed").getAttribute("aria-expanded");
+  await fold("Completed").click();
+  await expect(fold("Completed")).toHaveAttribute("aria-expanded", String(before !== "true"));
+});
+
+test("a notice leads to its completed request, with only that part open", async ({ page }) => {
+  const body = words("Led here");
+  const maker = await createSettledUser("Quiet hour");
+  const admin = await createAdmin();
+  const id = await addPublic(maker, "feature", body);
+  await api(admin, "rpc/admin_move_request", {
+    request: id,
+    seen: "requested",
+    next: "in_progress",
+  });
+  await api(admin, "rpc/admin_move_request", {
+    request: id,
+    seen: "in_progress",
+    next: "completed",
+  });
+
+  await signIn(page, maker);
+  await page
+    .getByRole("status", { name: "Your requests" })
+    .getByRole("button", { name: "Your feature was added" })
+    .click();
+  await expect(request(page, body)).toBeInViewport();
+  await expect(request(page, body)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("[aria-current=true]")).toHaveCount(1);
+  for (const [name, open] of [
+    ["In progress", "false"],
+    ["Requests", "false"],
+    ["Completed", "true"],
+  ] as const)
+    await expect(
+      part(page, name).getByRole("button", { name: new RegExp(`^${name}`) }),
+    ).toHaveAttribute("aria-expanded", open);
+  await expect(page.getByRole("status", { name: "Your requests" })).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("completing a request tells its maker personally, and everyone else with a number", async ({
@@ -181,6 +239,7 @@ test("completing a request tells its maker personally, and everyone else with a 
   await expect(theirs.getByRole("status", { name: "Your requests" })).toHaveCount(0);
   await expectAccessible(theirs);
   await tab.click();
+  await unfold(theirs);
   await expect(request(theirs, body)).toContainText("New");
   await expect(theirs.getByRole("link", { name: "Meta", exact: true })).toBeVisible();
   await theirs.context().close();

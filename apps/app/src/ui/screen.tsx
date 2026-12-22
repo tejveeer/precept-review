@@ -1,6 +1,16 @@
 import { usePathname } from "expo-router";
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./controls";
 import { COLUMN, useLayout } from "./layout";
@@ -59,6 +69,13 @@ export function Frame({ children }: { children: ReactNode }) {
   );
 }
 
+type ViewRef = ComponentRef<typeof View>;
+
+const RevealContext = createContext<(item: ViewRef) => void>(() => undefined);
+
+/** Scrolls the page until an item on it is in view, a third of the way down. */
+export const useReveal = () => use(RevealContext);
+
 /** A scrolling page, with an optional bar that stays at the bottom. */
 export function Screen({
   underHeader = false,
@@ -75,16 +92,33 @@ export function Screen({
   const { beside, gutter, top, height } = useLayout();
   const path = usePathname();
   const column = [styles.column, { paddingHorizontal: gutter, maxWidth: COLUMN + gutter * 2 }];
+  const page = useRef<ViewRef>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const still = useReducedMotion();
   useEffect(() => {
     setScroll(0);
   }, [path]);
+  const reveal = useCallback(
+    (item: ViewRef) => {
+      page.current?.measureInWindow((_x, pageTop, _width, pageHeight) => {
+        item.measureInWindow((_itemX, itemTop) => {
+          const y = offset.current + itemTop - pageTop - pageHeight / 3;
+          scroller.current?.scrollTo({ y: Math.max(0, y), animated: !still });
+        });
+      });
+    },
+    [still],
+  );
   return (
-    <View style={[styles.fill, { backgroundColor: theme.background }]}>
+    <View ref={page} style={[styles.fill, { backgroundColor: theme.background }]}>
       <ScrollView
+        ref={scroller}
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
         onScroll={(event) => {
+          offset.current = event.nativeEvent.contentOffset.y;
           setScroll(event.nativeEvent.contentOffset.y);
         }}
         contentContainerStyle={{
@@ -103,7 +137,7 @@ export function Screen({
           </View>
         ) : null}
         <View role="main" style={[column, !beside && !underHeader && styles.below]}>
-          {children}
+          <RevealContext value={reveal}>{children}</RevealContext>
         </View>
       </ScrollView>
       {footer ? (

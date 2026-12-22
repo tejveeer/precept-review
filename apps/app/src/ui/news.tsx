@@ -25,7 +25,10 @@ export function PersonalNews() {
           onClose={closeNotices}
           onOpen={() => {
             closeNotices();
-            router.replace("/meta");
+            router.replace({
+              pathname: "/meta",
+              params: { done: notices.map((n) => n.id).join(",") },
+            });
           }}
         />
       ) : null,
