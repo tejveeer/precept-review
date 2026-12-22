@@ -17,19 +17,19 @@ test("the admin page opens only with the password", async ({ page }) => {
   await expect(page.getByText("Quiet hour")).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByLabel("Admin password")).toBeVisible();
-  await expect(page.getByText("Accounts", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Finished setting up")).toHaveCount(0);
   await expectAccessible(page);
 
   await page.getByLabel("Admin password").fill("not the password");
   await page.getByRole("button", { name: "Open" }).click();
   await expect(page.getByRole("alert")).toHaveText("That password isn’t right.");
-  await expect(page.getByText("Accounts", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Finished setting up")).toHaveCount(0);
 
   await page.getByLabel("Admin password").fill(PASSWORD);
   await page.getByLabel("Admin password").press("Enter");
-  await expect(page.getByText("Accounts", { exact: true })).toBeVisible();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Accounts", { exact: true })).toBeVisible();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
 
   await page.getByRole("button", { name: "Lock this page" }).click();
   await expect(page.getByLabel("Admin password")).toBeVisible();
@@ -91,4 +91,28 @@ test("the password can be changed", async ({ page }) => {
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Password changed." })).toBeVisible();
   await expect(page.getByLabel("Current password")).toHaveCount(0);
+});
+
+test("the accounts page shows who is active, but nothing they wrote", async ({ page }) => {
+  const session = await createSettledUser("Quiet hour");
+  await review(session, [today()]);
+  await openAdmin(page, session);
+  await page.getByRole("button", { name: "View accounts" }).click();
+  await expect(page.getByRole("heading", { name: "Accounts", exact: true })).toBeVisible();
+  const row = page.getByRole("row", { name: session.user.email });
+  await expect(row).toContainText("Joined");
+  await expect(row).toContainText(/1$/);
+  await expect(page.getByText("Quiet hour")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Back to admin" }).click();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
+});
+
+test("the accounts page needs the password too", async ({ page }) => {
+  const session = await createSettledUser("Quiet hour");
+  await signIn(page, session);
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await page.goto("/admin/accounts");
+  await expect(page.getByLabel("Admin password")).toBeVisible();
+  await expect(page.getByText(session.user.email)).toHaveCount(0);
 });

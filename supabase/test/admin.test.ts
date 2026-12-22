@@ -167,6 +167,62 @@ describe("the overview", () => {
   });
 });
 
+describe("the account list", () => {
+  interface AccountRow {
+    email: string;
+    joined_at: string;
+    last_active_at: string;
+    set_up: boolean;
+    days_reviewing: number;
+  }
+  const accounts = () => call<AccountRow[]>(user, session, "admin_accounts()");
+  const named = async (email: string, joined: string) => {
+    const id = await createUser(null);
+    await owner("update auth.users set email = $2, created_at = $3 where id = $1", [
+      id,
+      email,
+      joined,
+    ]);
+    return id;
+  };
+
+  it("needs the password", async () => {
+    expect((await errorFrom(accounts())).message).toBe("admin_locked");
+  });
+
+  it("shows when each account was active, and nothing they wrote", async () => {
+    await unlock(user, session);
+    const domain = `${randomUUID()}.test`;
+    const writer = await named(`writer.name@${domain}`, "2026-01-02T12:00:00Z");
+    const quiet = await named(`abc@${domain}`, "2026-01-03T12:00:00Z");
+    await owner("update auth.users set last_sign_in_at = '2026-01-05T12:00:00Z' where id = $1", [
+      quiet,
+    ]);
+    await as(writer, (q) => q("insert into public.profiles (timezone) values ('UTC')"));
+    const v = await addPrecept(writer, "Secret title");
+    await callSave(writer, today(), [entry(v.id, "breached", "Secret observation")]);
+
+    const all = await accounts();
+    const mine = all.filter((a) => a.email.endsWith(domain));
+    // Most recently active first.
+    expect(mine.map((a) => [a.email, a.set_up, a.days_reviewing])).toEqual([
+      [`writer.name@${domain}`, true, 1],
+      [`abc@${domain}`, false, 0],
+    ]);
+    expect(Date.now() - Date.parse(mine[0]?.last_active_at ?? "")).toBeLessThan(60_000);
+    expect(Date.parse(mine[1]?.last_active_at ?? "")).toBe(Date.parse("2026-01-05T12:00:00Z"));
+    expect(Object.keys(mine[0] ?? {}).sort()).toEqual([
+      "days_reviewing",
+      "email",
+      "joined_at",
+      "last_active_at",
+      "set_up",
+    ]);
+    expect(JSON.stringify(all)).not.toMatch(/secret|breached/i);
+    await owner("delete from auth.users where id = any($1)", [[writer, quiet]]);
+  });
+});
+
 describe("error reports", () => {
   it("are counted, without saying who", async () => {
     await report(user, "TypeError");

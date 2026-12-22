@@ -14,12 +14,29 @@ export interface Overview {
   errors: { code: string; place: string; build: string; count: number; last_at: string }[];
 }
 
+export interface AdminAccount {
+  email: string;
+  joined_at: string;
+  last_active_at: string;
+  set_up: boolean;
+  /** Days with a review saved, out of the last 14. */
+  days_reviewing: number;
+}
+
+/** The most accounts the database returns. */
+export const ACCOUNT_LIMIT = 500;
+
 /** Null when the admin password has to be entered first. */
-export async function loadOverview(): Promise<Overview | null> {
-  const loaded = await supabase.rpc("admin_overview");
+export const loadOverview = () => load<Overview>("admin_overview");
+
+/** The most recently active first. Null when the admin password has to be entered first. */
+export const loadAdminAccounts = () => load<AdminAccount[]>("admin_accounts");
+
+async function load<T>(name: string): Promise<T | null> {
+  const loaded = await supabase.rpc(name);
   if (loaded.error?.message === "admin_locked") return null;
   if (loaded.error) throw loaded.error;
-  return loaded.data as Overview;
+  return loaded.data as T;
 }
 
 export async function unlockAdmin(password: string): Promise<void> {
