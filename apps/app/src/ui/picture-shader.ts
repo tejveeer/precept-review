@@ -45,17 +45,17 @@ vec3 look(sampler2D photo, vec3 shape, vec3 root, vec2 at, vec2 grain) {
   // Wind crosses from the left in slow, uneven waves. What is far from the root moves most.
   float reach = clamp(length(p - root.xy), 0.0, 1.0);
   reach *= reach;
-  float wave = noise(vec2(p.x * 1.6 - time * 0.22, p.y * 1.1 + time * 0.05)) - 0.5;
-  float flutter = noise(p * 9.0 + vec2(-time * 0.7, time * 0.2)) - 0.5;
+  float wave = noise(vec2(p.x * 1.6 - time * 0.14, p.y * 1.1 + time * 0.03)) - 0.5;
+  float flutter = noise(p * 9.0 + vec2(-time * 0.35, time * 0.1)) - 0.5;
   float lean = root.z * reach * (wave * 2.2 + breeze * 2.4);
   vec2 push = vec2(lean, abs(lean) * 0.25)
     + root.z * reach * flutter * (0.35 + abs(breeze)) * vec2(0.8, 0.5);
 
-  // Even in still air a slow swell passes through, a breath of about seven seconds. A second,
+  // Even in still air a slow swell passes through, one wave in about thirteen seconds. A second,
   // slower one keeps it from repeating.
-  float swell = 0.65 * sin(p.x * 5.0 + p.y * 3.0 - time * 0.9)
-    + 0.35 * sin(p.y * 4.0 - p.x * 2.0 - time * 0.57);
-  push += root.z * mix(0.3, 1.0, reach) * swell * vec2(0.5, 0.22);
+  float swell = 0.65 * sin(p.x * 5.0 + p.y * 3.0 - time * 0.48)
+    + 0.35 * sin(p.y * 4.0 - p.x * 2.0 - time * 0.31);
+  push += root.z * mix(0.3, 1.0, reach) * swell * vec2(0.3, 0.13);
 
   // A hand brushes past: what is near it is carried along, or parts around a press.
   vec2 away = (at - hand) * vec2(frame, 1.0);
