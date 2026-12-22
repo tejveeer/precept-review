@@ -1,4 +1,4 @@
-import { useDark } from "./appearance";
+import { useAppearance } from "./appearance";
 
 /**
  * One set for every view and both themes, so a status always looks the same. Moss, straw and brick:
@@ -40,7 +40,7 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
-export const useTheme = (): Theme => (useDark() ? dark : light);
+export const useTheme = (): Theme => (useAppearance() === "dark" ? dark : light);
 
 /** One face for everything. Each weight is a separate file, so weight is a family name. */
 export const FONT = {

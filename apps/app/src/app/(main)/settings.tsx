@@ -88,7 +88,7 @@ export default function Settings() {
   );
 }
 
-const APPEARANCE_NAMES = { device: "Device", light: "Light", dark: "Dark" } as const;
+const APPEARANCE_NAMES = { light: "Light", dark: "Dark" } as const;
 
 function AppearancePicker() {
   const theme = useTheme();
@@ -110,7 +110,7 @@ function AppearancePicker() {
         ))}
       </View>
       <Text variant="small" muted>
-        Device follows this device’s own setting. Your choice stays on this device.
+        Your choice stays on this device.
       </Text>
     </Stack>
   );
