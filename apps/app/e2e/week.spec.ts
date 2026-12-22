@@ -68,7 +68,7 @@ test("the grid shows statuses, counts and the difference between empty squares",
 });
 
 test("selecting a square shows details and can open that day", async ({ page }) => {
-  const session = await createSettledUser(["One"], addDays(monday(), -14));
+  const session = await createSettledUser(["One", "Two"], addDays(monday(), -14));
   const v = await ids(session);
   await api(session, "rpc/save_day", {
     day: monday(),
@@ -84,6 +84,10 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   // It keeps its colour, and the others go pale.
   await expect(square(page, "One", "Breached").locator("..")).toHaveCSS("opacity", "1");
   await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
+  // So do the names of the other precepts.
+  const name = (title: string) => page.getByRole("rowheader", { name: title }).locator("> div");
+  await expect(name("One")).toHaveCSS("opacity", "1");
+  await expect(name("Two")).toHaveCSS("opacity", "0.5");
   const colour = await square(page, "One", "Breached")
     .getByTestId("square")
     .evaluate((element) => getComputedStyle(element).backgroundColor);

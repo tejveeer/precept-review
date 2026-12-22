@@ -290,10 +290,14 @@ function Row({
   onSelect: (cell: WeekCell) => void;
 }) {
   const { version } = row;
+  // Selecting a square also pales the names of the other precepts.
+  const words = useStrength(selected && selected.versionId !== version.id ? 0.5 : 1);
   return (
     <View role="row" style={styles.row}>
       <View role="rowheader" style={[styles.nameCell, compact && styles.nameCellCompact]}>
-        <Text variant={compact ? "small" : "body"}>{version.title}</Text>
+        <Animated.View style={words}>
+          <Text variant={compact ? "small" : "body"}>{version.title}</Text>
+        </Animated.View>
       </View>
       {row.cells.map((cell) => {
         return (
@@ -324,13 +328,24 @@ function Row({
       })}
       {compact ? null : (
         <View role="cell" style={styles.countCell}>
-          <Text variant="small" style={styles.right}>
-            {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
-          </Text>
+          <Animated.View style={words}>
+            <Text variant="small" style={styles.right}>
+              {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
+            </Text>
+          </Animated.View>
         </View>
       )}
     </View>
   );
+}
+
+/** Eases between full colour and pale. */
+function useStrength(strength: number) {
+  const shown = useSharedValue(strength);
+  useEffect(() => {
+    shown.set(withTiming(strength, { duration: 260 }));
+  }, [shown, strength]);
+  return useAnimatedStyle(() => ({ opacity: shown.get() }));
 }
 
 /**
@@ -354,11 +369,7 @@ function Square({
   onPress: () => void;
 }) {
   const press = usePress(0.94);
-  const shown = useSharedValue(strength);
-  useEffect(() => {
-    shown.set(withTiming(strength, { duration: 260 }));
-  }, [shown, strength]);
-  const colour = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  const colour = useStrength(strength);
   const status = isStatus(cell.state) ? cell.state : null;
   const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
   return (
