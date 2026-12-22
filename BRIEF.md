@@ -170,7 +170,7 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 ## 7. Deployment
 
 - **Pull request:** type check, lint, unit tests, database tests on a fresh local Supabase, and build.
-- **Merge to `main`:** apply migrations to production, then deploy site and app. Migrations must work with the previous app version, because phones update late.
+- **Merge to `main`:** run the same checks, unless the pull request already passed them with exactly this code. Then apply migrations to production, then deploy site and app. Migrations must work with the previous app version, because phones update late.
 - **Mobile release:** manual trigger. Build, send to Google Play closed testing, then submit.
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
