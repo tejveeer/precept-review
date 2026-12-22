@@ -47,9 +47,13 @@ The app is at https://precepts.me. `www.precepts.me` redirects there (`apps/app/
 
 Sign-in returns only to addresses listed in Supabase under **Authentication → URL Configuration**. A new address needs its `/auth/callback` added there. Google needs no change, because it returns to Supabase.
 
+### Checking requests
+
+New requests in Meta are checked and reworded by Claude, in `apps/app/worker`. This needs an [Anthropic API key](https://platform.claude.com/settings/keys) as the repository secret `ANTHROPIC_API_KEY`; the next deployment picks it up. Without it, and when running locally, every request waits for an admin.
+
 ### Admin page
 
-`/admin` shows usage totals and errors, and manages the requests in Meta. Sign in, then enter the admin password. Choose **Make this account an admin** there to skip the password from then on; admins can make other accounts admins under **View accounts**.
+`/admin` shows usage totals and errors. Sign in, then enter the admin password. Choose **Make this account an admin** there to open it from Meta without the password from then on, and to manage the requests there; admins can make other accounts admins under **View accounts**.
 
 The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
 

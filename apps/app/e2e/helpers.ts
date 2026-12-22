@@ -26,7 +26,7 @@ export async function createUser(): Promise<Session> {
   return (await response.json()) as Session;
 }
 
-export async function api(session: Session, path: string, body: unknown) {
+export async function api(session: Session, path: string, body: unknown): Promise<unknown> {
   const response = await fetch(`${url}/rest/v1/${path}`, {
     method: "POST",
     headers: {
@@ -36,7 +36,9 @@ export async function api(session: Session, path: string, body: unknown) {
     },
     body: JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`${path} failed: ${await response.text()}`);
+  const text = await response.text();
+  if (!response.ok) throw new Error(`${path} failed: ${text}`);
+  return text ? JSON.parse(text) : null;
 }
 
 /** A user who has finished the first run, with precepts that started on a given date. */

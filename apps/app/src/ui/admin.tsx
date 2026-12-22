@@ -27,10 +27,13 @@ async function attempt<T>(load: () => Promise<T | null>): Promise<State<T>> {
  */
 export function AdminPage<T>({
   title,
+  under,
   load,
   children,
 }: {
   title: string;
+  /** Stays under the title while the page loads. */
+  under?: ReactNode;
   load: () => Promise<T | null>;
   children: (data: T, at: Date, reload: () => Promise<void>) => ReactNode;
 }) {
@@ -48,13 +51,21 @@ export function AdminPage<T>({
     setState(await attempt(load));
   };
 
-  if (state.status === "loading") return <Loading />;
+  if (state.status === "loading")
+    return (
+      <Screen underHeader>
+        <PageTitle>{title}</PageTitle>
+        {under}
+        <Loading />
+      </Screen>
+    );
   if (state.status === "locked") return <Unlock onUnlocked={reload} />;
   if (state.status === "failed")
     return (
       <Screen underHeader>
         <Stack>
           <PageTitle>{title}</PageTitle>
+          {under}
           <Problem message={state.message} />
           <Button label="Try again" onPress={() => void reload()} />
         </Stack>
@@ -66,14 +77,13 @@ export function AdminPage<T>({
 /** The title, how fresh the page is, and a way to refresh it. */
 export function AdminHeading({
   title,
-  note = "Never shows what people write.",
+  under,
   at,
   zone,
   reload,
 }: {
   title: string;
-  /** What this page keeps private. */
-  note?: string;
+  under?: ReactNode;
   at: Date;
   zone: string;
   reload: () => Promise<void>;
@@ -95,8 +105,9 @@ export function AdminHeading({
       >
         {title}
       </PageTitle>
+      {under}
       <Text variant="small" muted>
-        {note} Updated at{" "}
+        Never shows what people write. Updated at{" "}
         {new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeStyle: "short" }).format(at)}
       </Text>
     </View>

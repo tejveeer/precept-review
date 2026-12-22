@@ -41,7 +41,7 @@ export default function AdminAccounts() {
               : ""}
           </Text>
           <Button
-            label="Back to admin"
+            label="Back"
             onPress={() => {
               router.navigate("/admin");
             }}

@@ -55,6 +55,6 @@ export function pictureFor(path: string): PictureName {
   if (path === "/day") return "daisies";
   if (path === "/week") return "roses";
   if (path === "/settings") return "meadow";
-  if (path === "/meta") return "blossom";
+  if (path === "/meta" || path.startsWith("/admin")) return "blossom";
   return "tree";
 }

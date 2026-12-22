@@ -54,7 +54,8 @@ function Tabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { beside, gutter } = useLayout();
-  const path = usePathname();
+  // The admin pages belong to Meta.
+  const path = usePathname().replace(/^\/admin.*/, "/meta");
   const { count } = useNews();
   const [room, setRoom] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});

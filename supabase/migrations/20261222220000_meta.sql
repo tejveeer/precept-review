@@ -5,8 +5,8 @@
 -- even to admins. The tables are in the private schema, so only the functions below reach them.
 
 create type public.request_kind as enum ('bug', 'feature', 'other');
--- In the order the tab shows them.
-create type public.request_status as enum ('in_progress', 'requested', 'completed');
+-- In the order the tab shows them. Only admins see those in review.
+create type public.request_status as enum ('review', 'in_progress', 'requested', 'completed');
 
 create table private.admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -18,10 +18,16 @@ create table private.requests (
   created_by uuid not null references auth.users (id) on delete cascade,
   kind public.request_kind not null,
   body text not null check (body ~ '\S' and char_length(body) <= 300),
-  status public.request_status not null default 'requested',
+  status public.request_status not null default 'review',
+  -- While in review: whether the check began, what the person wrote if it was reworded, and why it
+  -- was held back. The last two go once it is public.
+  check_started boolean not null default false,
+  original text check (char_length(original) <= 300),
+  reason text check (char_length(reason) <= 200),
   created_at timestamptz not null default now(),
   completed_at timestamptz,
-  check ((status = 'completed') = (completed_at is not null))
+  check ((status = 'completed') = (completed_at is not null)),
+  check (status = 'review' or (original is null and reason is null))
 );
 create index requests_created_by on private.requests (created_by, created_at);
 
@@ -110,8 +116,10 @@ language sql stable set search_path = '' as $$
       exists (
         select from private.request_votes v where v.request_id = r.id and v.user_id = account
       ) as voted,
-      coalesce(r.completed_at > private.meta_opened_at(account), false) as new
+      coalesce(r.completed_at > private.meta_opened_at(account), false) as new,
+      r.original, r.reason
     from private.requests r
+    where r.status <> 'review' or private.is_admin(account)
     order by r.status, r.completed_at desc nulls first, votes desc, r.created_at
     limit 500
   ) l
@@ -120,7 +128,8 @@ $$;
 -- For everyone signed in --------------------------------------------------------------------------
 -- These run with the owner's rights, so each one checks the caller itself.
 
--- What the app shows outside the tab: the number beside Meta and any personal notices.
+-- What the app shows outside the tab: the number beside Meta and any personal notices. For admins
+-- the number includes requests waiting for review.
 create function public.meta_news() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -130,10 +139,10 @@ begin
     'admin', private.is_admin(me),
     'count', (
       select count(*) from private.requests r
-      where r.completed_at > private.meta_opened_at(me)
-        and not exists (
+      where (r.status = 'review' and private.is_admin(me))
+        or (r.completed_at > private.meta_opened_at(me) and not exists (
           select from private.request_notices n where n.request_id = r.id and n.user_id = me
-        )
+        ))
     ),
     'notices', (
       select coalesce(
@@ -168,7 +177,7 @@ language sql security definer set search_path = '' as $$
     where n.user_id = auth.uid() and n.request_id = any (requests) and n.closed_at is null
 $$;
 
--- Starts with its maker's own upvote, which they can take back. Returns its id.
+-- Starts in review, with its maker's own upvote. It cannot be taken back. Returns its id.
 create function public.add_request(kind public.request_kind, body text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -188,12 +197,65 @@ begin
   return new_id;
 end $$;
 
--- People can take back their own request until work on it starts.
-create function public.remove_request(request uuid) returns void
+-- The check ---------------------------------------------------------------------------------------
+-- apps/app/worker asks an AI whether a new request can go public, and for tidier wording. It proves
+-- itself with a key that each deployment replaces. Without it, or if anything fails, the request
+-- simply stays in review for an admin.
+
+create table private.review_key (
+  id boolean primary key default true check (id),
+  hash text not null
+);
+alter table private.review_key enable row level security;
+revoke all on private.review_key from public, anon, authenticated;
+
+create function private.set_review_key(key text) returns void
+language sql set search_path = '' as $$
+  insert into private.review_key (hash) values (encode(sha256(convert_to(key, 'UTF8')), 'hex'))
+    on conflict (id) do update set hash = excluded.hash
+$$;
+
+create function private.require_review_key(key text) returns void
+language plpgsql stable set search_path = '' as $$
+begin
+  if not exists (
+    select from private.review_key k
+    where k.hash = encode(sha256(convert_to(key, 'UTF8')), 'hex')
+  ) then
+    raise exception 'wrong_key';
+  end if;
+end $$;
+
+-- Hands over the caller's own request, once, so nobody can run up the cost of checking.
+create function public.start_check(request uuid, key text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  found_request jsonb;
+begin
+  perform private.require_review_key(key);
+  update private.requests r set check_started = true
+    where r.id = request and r.created_by = auth.uid() and r.status = 'review'
+      and not r.check_started
+    returning jsonb_build_object('kind', r.kind, 'body', r.body) into found_request;
+  if found_request is null then
+    raise exception 'request_changed';
+  end if;
+  return found_request;
+end $$;
+
+-- Publishes the tidier wording, or leaves the request in review with the reason and both wordings.
+create function public.finish_check(
+  request uuid, key text, publish boolean, wording text, reason text
+) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  delete from private.requests r
-    where r.id = request and r.created_by = auth.uid() and r.status = 'requested';
+  perform private.require_review_key(key);
+  update private.requests r set
+      status = case when publish then 'requested' else 'review' end::public.request_status,
+      original = case when publish then null else r.body end,
+      reason = case when publish then null else private.clean(finish_check.reason) end,
+      body = private.clean(wording)
+    where r.id = request and r.created_by = auth.uid() and r.status = 'review' and r.check_started;
   if not found then
     raise exception 'request_changed';
   end if;
@@ -205,7 +267,8 @@ declare
   me uuid := private.require_user();
 begin
   -- The lock makes a vote land either before the request is completed or not at all.
-  perform from private.requests r where r.id = request and r.status <> 'completed' for share;
+  perform from private.requests r where r.id = request and r.status in ('requested', 'in_progress')
+    for share;
   if not found then
     raise exception 'request_changed';
   end if;
@@ -219,13 +282,6 @@ end $$;
 
 -- For admins --------------------------------------------------------------------------------------
 
-create function public.admin_requests() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-begin
-  perform private.require_admin();
-  return private.request_list(auth.uid());
-end $$;
-
 -- `seen` is the status the admin was looking at, so two admins cannot undo each other by accident.
 create function public.admin_move_request(
   request uuid, seen public.request_status, next public.request_status
@@ -236,7 +292,11 @@ declare
 begin
   perform private.require_admin();
   -- One step at a time: a request is completed only from in progress.
-  if (seen = 'requested' and next = 'completed') or (seen = 'completed' and next = 'requested') then
+  -- Publishing has its own function.
+  if seen = 'review' or next = 'review'
+    or (seen = 'requested' and next = 'completed')
+    or (seen = 'completed' and next = 'requested')
+  then
     raise exception 'invalid_request';
   end if;
   update private.requests r
@@ -253,6 +313,22 @@ begin
       select request, v.user_id from private.request_votes v where v.request_id = request;
   else
     delete from private.request_notices n where n.request_id = request;
+  end if;
+end $$;
+
+-- Makes a request in review public, in the admin's wording.
+create function public.admin_publish_request(request uuid, body text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_admin();
+  update private.requests r set
+      status = 'requested',
+      body = private.clean(admin_publish_request.body),
+      original = null,
+      reason = null
+    where r.id = request and r.status = 'review';
+  if not found then
+    raise exception 'request_changed';
   end if;
 end $$;
 
@@ -320,17 +396,20 @@ revoke all on function
   private.is_admin(uuid),
   private.require_user(),
   private.meta_opened_at(uuid),
-  private.request_list(uuid)
+  private.request_list(uuid),
+  private.set_review_key(text),
+  private.require_review_key(text)
   from public, anon, authenticated;
 revoke all on function
   public.meta_news(),
   public.open_meta(),
   public.close_notices(uuid[]),
   public.add_request(public.request_kind, text),
-  public.remove_request(uuid),
+  public.start_check(uuid, text),
+  public.finish_check(uuid, text, boolean, text, text),
   public.vote_request(uuid, boolean),
-  public.admin_requests(),
   public.admin_move_request(uuid, public.request_status, public.request_status),
+  public.admin_publish_request(uuid, text),
   public.admin_remove_request(uuid),
   public.admin_set_admin(uuid, boolean)
   from public, anon;
@@ -339,10 +418,11 @@ grant execute on function
   public.open_meta(),
   public.close_notices(uuid[]),
   public.add_request(public.request_kind, text),
-  public.remove_request(uuid),
+  public.start_check(uuid, text),
+  public.finish_check(uuid, text, boolean, text, text),
   public.vote_request(uuid, boolean),
-  public.admin_requests(),
   public.admin_move_request(uuid, public.request_status, public.request_status),
+  public.admin_publish_request(uuid, text),
   public.admin_remove_request(uuid),
   public.admin_set_admin(uuid, boolean)
   to authenticated;

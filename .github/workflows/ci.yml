@@ -160,10 +160,27 @@ jobs:
           else
             psql "$DATABASE_URL" -f supabase/initial-admin-password.sql
           fi
-      - run: pnpm --filter @precept-review/app exec wrangler deploy
+      # The app's server code checks requests made in Meta. Its key is new each time, known only to it
+      # and the database. Until both have the same one, requests wait for an admin.
+      - name: Deploy the app
         env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PGSSLMODE: require
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          REVIEW_KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$REVIEW_KEY"
+          export REVIEW_KEY
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::The ANTHROPIC_API_KEY secret is missing, so every request in Meta waits for an admin."
+          fi
+          secrets="$RUNNER_TEMP/app-secrets.json"
+          trap 'rm -f "$secrets"' EXIT
+          (umask 077 && jq -n '{REVIEW_KEY: env.REVIEW_KEY, ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY} | map_values(select(. != ""))' > "$secrets")
+          psql "$DATABASE_URL" -q -o /dev/null -f supabase/review-key.sql
+          pnpm --filter @precept-review/app exec wrangler deploy --secrets-file "$secrets"
       - name: Send www to the main address
         run: pnpm --filter @precept-review/app exec wrangler deploy --config www/wrangler.jsonc
         env:

@@ -5,7 +5,6 @@ import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
-import { useNews } from "../../data/meta";
 import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
@@ -17,8 +16,6 @@ import { TimeZonePicker } from "../../ui/time-zone";
 export default function Settings() {
   const session = useSession();
   const { timeZone, setTimeZone } = useAccount();
-  const { admin } = useNews();
-  const router = useRouter();
   const zone = timeZone ?? "UTC";
   const timeZoneTask = useTask(explain);
   const signOutTask = useTask(explain);
@@ -53,18 +50,6 @@ export default function Settings() {
             />
           </Row>
           <Problem message={signOutTask.problem} />
-          {admin ? (
-            <Row name="Admin" detail="This account is an admin.">
-              <Button
-                label="Open"
-                end
-                accessibilityLabel="Open admin"
-                onPress={() => {
-                  router.push("/admin");
-                }}
-              />
-            </Row>
-          ) : null}
         </Group>
       </Stack>
     </Screen>

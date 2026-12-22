@@ -15,11 +15,16 @@ import { BUILD } from "../../../data/report";
 import { AdminHeading, AdminPage, Facts, Section, Table } from "../../../ui/admin";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { shortDate } from "../../../ui/dates";
+import { MetaPages } from "../../../ui/meta-pages";
 
-/** Linked only for admin accounts. Anyone else needs to know the address and the password. */
+/**
+ * Observability, the second page of Meta for admin accounts. Anyone else needs to know the address
+ * and the password.
+ */
 export default function Admin() {
+  const { admin } = useNews();
   return (
-    <AdminPage title="Admin" load={loadOverview}>
+    <AdminPage title={admin ? "Meta" : "Admin"} under={<MetaPages />} load={loadOverview}>
       {(overview, at, reload) => <Contents overview={overview} at={at} reload={reload} />}
     </AdminPage>
   );
@@ -45,7 +50,13 @@ function Contents({
   return (
     <Stack gap={32}>
       <Stack>
-        <AdminHeading title="Admin" at={at} zone={zone} reload={reload} />
+        <AdminHeading
+          title={admin ? "Meta" : "Admin"}
+          under={<MetaPages />}
+          at={at}
+          zone={zone}
+          reload={reload}
+        />
         <Problem message={problem} />
         {overview.initial_password ? (
           <Notice>
@@ -53,15 +64,6 @@ function Contents({
           </Notice>
         ) : null}
       </Stack>
-
-      <Section title="Meta">
-        <Button
-          label="Manage requests"
-          onPress={() => {
-            router.push("/admin/requests");
-          }}
-        />
-      </Section>
 
       <Section title="People">
         <Facts
@@ -144,7 +146,7 @@ function Contents({
               }}
             />
             <Text variant="small" muted>
-              Admins open these pages from Meta and Settings, without the password.
+              Admins open this page from Meta, without the password.
             </Text>
             <Button
               label="Lock this page"

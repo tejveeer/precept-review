@@ -16,21 +16,40 @@ async function createAdmin(): Promise<Session> {
   return session;
 }
 
+/** Makes a request public, as the check does. There is no AI in these tests. */
+const publish = async (id: string, body: string) =>
+  api(await createAdmin(), "rpc/admin_publish_request", { request: id, body });
+
+async function addPublic(session: Session, kind: string, body: string) {
+  await publish((await api(session, "rpc/add_request", { kind, body })) as string, body);
+}
+
 async function openMeta(page: Page, session: Session) {
   await signIn(page, session);
   await page.getByRole("link", { name: /^Meta/ }).click();
   await expect(page.getByRole("heading", { name: "Meta" })).toBeVisible();
 }
 
-async function ask(page: Page, kind: string, body: string) {
+async function send(page: Page, kind: string, body: string) {
   await page.getByRole("button", { name: "Make a request" }).click();
   await page.getByRole("button", { name: kind, exact: true }).click();
   await page.getByRole("textbox", { name: "Your request" }).fill(body);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(request(page, body)).toBeVisible();
 }
 
-test("a request can be made, upvoted and removed, and shows no one's identity", async ({
+/** Makes a request that passes the check, in new wording. */
+async function ask(page: Page, kind: string, body: string) {
+  await page.route("**/api/check-request", async (route) => {
+    expect(route.request().headers()["authorization"]).toMatch(/^Bearer ./);
+    await publish((route.request().postDataJSON() as { request: string }).request, body);
+    await route.fulfill({ json: { published: true } });
+  });
+  await send(page, kind, `damn ${body}`);
+  await expect(request(page, body)).toBeVisible();
+  await expect(page.getByText("An admin will read it")).toHaveCount(0);
+}
+
+test("a request can be made and upvoted, not taken back, and shows no one's identity", async ({
   page,
   browser,
 }) => {
@@ -51,7 +70,6 @@ test("a request can be made, upvoted and removed, and shows no one's identity", 
   await expect(seen).toContainText("Bug");
   await expect(seen).not.toContainText("yours");
   await expect(other.getByText(ana.user.email)).toHaveCount(0);
-  await expect(seen.getByRole("button", { name: "Remove" })).toHaveCount(0);
   await seen.getByRole("button", { name: "Upvote, 1 so far" }).click();
   await expect(seen.getByRole("button", { name: "Upvote, 2 so far", pressed: true })).toBeVisible();
   await expectAccessible(other);
@@ -63,8 +81,35 @@ test("a request can be made, upvoted and removed, and shows no one's identity", 
   await context.close();
 
   await expect(request(page, body)).toContainText("Bug, yours");
-  await request(page, body).getByRole("button", { name: "Remove" }).click();
+  await expect(request(page, body).getByRole("button")).toHaveCount(1);
+});
+
+test("a request that isn't let through waits for an admin, who can correct and publish it", async ({
+  page,
+  browser,
+}) => {
+  const body = words("Held back");
+  await openMeta(page, await createSettledUser("Quiet hour"));
+  await send(page, "Feature", body);
+  await expect(page.getByText("An admin will read it")).toBeVisible();
   await expect(request(page, body)).toHaveCount(0);
+  await expect(part(page, "To review")).toHaveCount(0);
+  await expectAccessible(page);
+
+  const admins = await (await browser.newContext()).newPage();
+  await signIn(admins, await createAdmin());
+  await admins.getByRole("link", { name: /^Meta, \d+ new$/ }).click();
+  const waiting = request(part(admins, "To review"), body);
+  await expect(waiting).toContainText("Not checked by AI.");
+  await expectAccessible(admins);
+  const corrected = words("Corrected");
+  await waiting.getByRole("textbox").fill(corrected);
+  await waiting.getByRole("button", { name: "Publish" }).click();
+  await expect(request(part(admins, "Requests"), corrected)).toBeVisible();
+  await admins.context().close();
+
+  await page.reload();
+  await expect(request(page, corrected)).toContainText("Feature, yours");
 });
 
 test("in progress and requests fold away, and completed stays last", async ({ page }) => {
@@ -89,11 +134,10 @@ test("completing a request tells its maker personally, and everyone else with a 
 }) => {
   const body = words("Week loses its place");
   const maker = await createSettledUser("Quiet hour");
-  await api(maker, "rpc/add_request", { kind: "bug", body });
+  await addPublic(maker, "bug", body);
   const bystander = await createSettledUser("Quiet hour");
 
   await openMeta(page, await createAdmin());
-  await page.getByRole("button", { name: "Manage requests" }).click();
   await request(page, body).getByRole("button", { name: "Start" }).click();
   await expect(request(part(page, "In progress"), body)).toBeVisible();
   await expectAccessible(page);
@@ -130,8 +174,14 @@ test("completing a request tells its maker personally, and everyone else with a 
 test("an admin can make another account an admin, who then needs no password", async ({ page }) => {
   const other = await createSettledUser("Quiet hour");
   await signIn(page, await createAdmin());
-  await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Open admin" }).click();
+  await page.getByRole("link", { name: /^Meta/ }).click();
+  await page.getByRole("button", { name: "Observability" }).click();
+  await expect(page.getByRole("link", { name: /^Meta/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Requests", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Make a request" })).toBeVisible();
+  await page.getByRole("button", { name: "Observability" }).click();
+  await expect(page.getByText("Finished setting up")).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole("button", { name: "View accounts" }).click();
   const row = page.getByRole("row", { name: other.user.email });
   await row.getByRole("button", { name: /^Make admin/ }).click();
@@ -143,17 +193,18 @@ test("an admin can make another account an admin, who then needs no password", a
     localStorage.clear();
   });
   await signIn(page, other);
-  await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Open admin" }).click();
+  await page.getByRole("link", { name: /^Meta/ }).click();
+  await page.getByRole("button", { name: "Observability" }).click();
   await expect(page.getByText("Finished setting up")).toBeVisible();
 });
 
-test("someone who isn't an admin sees no way in", async ({ page }) => {
+test("someone who isn't an admin sees no switch and no controls", async ({ page }) => {
+  const body = words("Not mine");
+  await addPublic(await createSettledUser("Quiet hour"), "other", body);
   await openMeta(page, await createSettledUser("Quiet hour"));
-  await expect(page.getByRole("button", { name: "Manage requests" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open admin" })).toHaveCount(0);
-  await page.goto("/admin/requests");
+  await expect(request(page, body)).toBeVisible();
+  await expect(request(page, body).getByRole("button")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Observability" })).toHaveCount(0);
+  await page.goto("/admin");
   await expect(page.getByLabel("Admin password")).toBeVisible();
 });

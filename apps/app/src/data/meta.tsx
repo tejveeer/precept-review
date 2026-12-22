@@ -8,12 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useAccount } from "./account";
 import { supabase } from "./supabase";
 
 export type RequestKind = "bug" | "feature" | "other";
-export type RequestStatus = "in_progress" | "requested" | "completed";
+export type RequestStatus = "review" | "in_progress" | "requested" | "completed";
 
 /** A request as one person sees it. Never says who else made or upvoted it. */
 export interface Request {
@@ -28,9 +28,16 @@ export interface Request {
   voted: boolean;
   /** Completed since this person last opened Meta. */
   new: boolean;
+  /** For admins, while in review: what the person wrote, if it was reworded. */
+  original: string | null;
+  /** For admins, while in review: why it was held back. */
+  reason: string | null;
 }
 
 export type RequestNotice = Pick<Request, "id" | "kind" | "body" | "mine">;
+
+/** Where the check runs, for phones' own apps. */
+const SITE = "https://precepts.me";
 
 export const REQUEST_LIMIT = 300;
 export const KIND: Record<RequestKind, string> = { bug: "Bug", feature: "Feature", other: "Other" };
@@ -43,9 +50,29 @@ export const OUTCOME: Record<RequestKind, string> = {
 
 /** Every request, in the order to show them. Also clears the number beside Meta. */
 export const openMeta = () => call<Request[]>("open_meta");
-export const addRequest = (kind: RequestKind, body: string) =>
-  call<string>("add_request", { kind, body });
-export const removeRequest = (request: string) => call<null>("remove_request", { request });
+
+/**
+ * Saves a request, then has it checked and reworded by apps/app/worker. Says whether it is public.
+ * If the check doesn't happen, the request waits for an admin.
+ */
+export async function addRequest(kind: RequestKind, body: string): Promise<boolean> {
+  const request = await call<string>("add_request", { kind, body });
+  try {
+    const { data } = await supabase.auth.getSession();
+    const answer = await fetch(`${Platform.OS === "web" ? "" : SITE}/api/check-request`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ request }),
+    });
+    return ((await answer.json()) as { published?: unknown }).published === true;
+  } catch {
+    return false;
+  }
+}
+
 export const voteRequest = (request: string, wanted: boolean) =>
   call<null>("vote_request", { request, wanted });
 

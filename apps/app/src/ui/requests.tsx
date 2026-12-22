@@ -5,7 +5,9 @@ import { Text } from "./controls";
 import { FONT, useTheme } from "./theme";
 
 /** The parts of the list, in order. Completed is always last, and always open. */
-export const PARTS: { status: RequestStatus; title: string; folds: boolean; empty: string }[] = [
+export const PARTS: { status: RequestStatus; title: string; folds: boolean; empty?: string }[] = [
+  // Only admins get these, so an empty part would mean nothing to anyone else.
+  { status: "review", title: "To review", folds: true },
   { status: "in_progress", title: "In progress", folds: true, empty: "Nothing right now." },
   { status: "requested", title: "Requests", folds: true, empty: "None yet." },
   { status: "completed", title: "Completed", folds: false, empty: "Nothing yet." },
@@ -24,6 +26,7 @@ export function RequestList({
     <View style={styles.parts}>
       {PARTS.map(({ status, title, folds, empty }) => {
         const inside = requests.filter((r) => r.status === status);
+        if (!inside.length && !empty) return null;
         const open = !folded[status];
         return (
           <View key={status} role="group" aria-label={title}>

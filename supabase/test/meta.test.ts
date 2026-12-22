@@ -11,6 +11,8 @@ interface Item {
   votes: number;
   voted: boolean;
   new: boolean;
+  original: string | null;
+  reason: string | null;
 }
 interface News {
   admin: boolean;
@@ -21,8 +23,20 @@ interface News {
 const call = async <T = null>(user: string | null, sql: string, values: unknown[] = []) =>
   (await as(user, (q) => q<{ result: T }>(`select public.${sql} as result`, values), "any"))[0]
     ?.result as T;
-const add = (user: string, body = "Bigger squares", kind = "feature") =>
+const submit = (user: string, body = "Bigger squares", kind = "feature") =>
   call<string>(user, "add_request($1, $2)", [kind, body]);
+const KEY = "invented review key";
+const startCheck = (user: string, id: string, key = KEY) =>
+  call<{ kind: string; body: string }>(user, "start_check($1, $2)", [id, key]);
+const finishCheck = (user: string, id: string, publish: boolean, wording: string, reason = "") =>
+  call(user, "finish_check($1, $2, $3, $4, $5)", [id, KEY, publish, wording, reason]);
+/** A request that has passed the check and is public. */
+const add = async (user: string, body = "Bigger squares", kind = "feature") => {
+  const id = await submit(user, body, kind);
+  await startCheck(user, id);
+  await finishCheck(user, id, true, body);
+  return id;
+};
 const vote = (user: string, id: string, wanted = true) =>
   call(user, "vote_request($1, $2)", [id, wanted]);
 const open = (user: string) => call<Item[]>(user, "open_meta()");
@@ -46,6 +60,7 @@ let admin: string;
 beforeEach(async () => {
   await owner("delete from private.requests");
   await owner("delete from private.admins");
+  await owner("select private.set_review_key('an earlier key'), private.set_review_key($1)", [KEY]);
   [ana, ben, admin] = [await createUser(), await createUser(), await createAdmin()];
 });
 afterAll(async () => {
@@ -71,7 +86,7 @@ describe("requests", () => {
       new: false,
     });
     expect((await open(ana))[0]).toMatchObject({ mine: true, voted: true });
-    for (const shown of [seen, await call(admin, "admin_requests()")]) {
+    for (const shown of [seen, await open(admin)]) {
       expect(JSON.stringify(shown)).not.toContain(ana);
       expect(JSON.stringify(shown)).not.toContain("@");
     }
@@ -101,29 +116,85 @@ describe("requests", () => {
     expect((await open(ben)).map((r) => r.id)).toEqual([started, wanted, first, done]);
   });
 
-  it("can be taken back by their maker only, until work starts", async () => {
-    const id = await add(ana);
-    const remove = (user: string) => call(user, "remove_request($1)", [id]);
-    expect((await errorFrom(remove(ben))).message).toBe("request_changed");
-    await move(admin, id, "requested", "in_progress");
-    expect((await errorFrom(remove(ana))).message).toBe("request_changed");
-    await move(admin, id, "in_progress", "requested");
-    await remove(ana);
-    expect(await open(ana)).toEqual([]);
-  });
-
   it("have limits on length and number", async () => {
-    expect((await errorFrom(add(ana, "x".repeat(301)))).code).toBe("23514");
-    expect((await errorFrom(add(ana, "  "))).code).toBe("23502");
-    for (let n = 0; n < 10; n++) await add(ana);
-    expect((await errorFrom(add(ana))).message).toBe("too_many_requests");
-    await add(ben);
+    expect((await errorFrom(submit(ana, "x".repeat(301)))).code).toBe("23514");
+    expect((await errorFrom(submit(ana, "  "))).code).toBe("23502");
+    for (let n = 0; n < 10; n++) await submit(ana);
+    expect((await errorFrom(submit(ana))).message).toBe("too_many_requests");
+    await submit(ben);
   });
 
   it("go with their maker's account", async () => {
     await add(ana);
     await owner("delete from auth.users where id = $1", [ana]);
     expect(await open(ben)).toEqual([]);
+  });
+});
+
+describe("a new request", () => {
+  it("waits for an admin until it has been checked", async () => {
+    const id = await submit(ana, "Bigger squares");
+    expect(await open(ana)).toEqual([]);
+    expect(await open(ben)).toEqual([]);
+    expect((await errorFrom(vote(ben, id))).message).toBe("request_changed");
+    expect(await open(admin)).toMatchObject([
+      { id, status: "review", body: "Bigger squares", original: null, reason: null },
+    ]);
+    expect((await news(admin)).count).toBe(1);
+    expect((await news(ben)).count).toBe(0);
+  });
+
+  it("goes public in its new wording when it passes, without the old one", async () => {
+    const id = await submit(ana, "make the damn squares biger");
+    expect(await startCheck(ana, id)).toEqual({
+      kind: "feature",
+      body: "make the damn squares biger",
+    });
+    await finishCheck(ana, id, true, "Make the squares bigger.");
+    expect(await open(ben)).toMatchObject([
+      { id, status: "requested", body: "Make the squares bigger.", votes: 1 },
+    ]);
+    expect(JSON.stringify(await open(admin))).not.toContain("damn");
+  });
+
+  it("goes to admins with the reason and both wordings when it is held back", async () => {
+    const id = await submit(ana, "buy my stuff");
+    await startCheck(ana, id);
+    await finishCheck(ana, id, false, "An advertisement.", "Not about the app");
+    expect(await open(ana)).toEqual([]);
+    expect((await open(admin))[0]).toMatchObject({
+      body: "An advertisement.",
+      original: "buy my stuff",
+      reason: "Not about the app",
+    });
+
+    const publish = (user: string) =>
+      call(user, "admin_publish_request($1, $2)", [id, "Say who runs the app."]);
+    expect((await errorFrom(publish(ana))).message).toBe("admin_locked");
+    await publish(admin);
+    expect((await open(ben))[0]).toMatchObject({
+      status: "requested",
+      body: "Say who runs the app.",
+      original: null,
+      reason: null,
+    });
+    expect((await errorFrom(publish(admin))).message).toBe("request_changed");
+  });
+
+  it("can't be let through by its maker, checked twice, or checked by someone else", async () => {
+    const id = await submit(ana);
+    expect((await errorFrom(startCheck(ana, id, "a guess"))).message).toBe("wrong_key");
+    expect((await errorFrom(startCheck(ana, id, "an earlier key"))).message).toBe("wrong_key");
+    expect((await errorFrom(startCheck(ben, id))).message).toBe("request_changed");
+    // Not before the check has begun.
+    expect((await errorFrom(finishCheck(ana, id, true, "x"))).message).toBe("request_changed");
+    await startCheck(ana, id);
+    expect((await errorFrom(startCheck(ana, id))).message).toBe("request_changed");
+    expect((await errorFrom(move(admin, id, "review", "requested"))).message).toBe(
+      "invalid_request",
+    );
+    await finishCheck(ana, id, true, "x");
+    expect((await errorFrom(finishCheck(ana, id, true, "y"))).message).toBe("request_changed");
   });
 });
 
@@ -208,7 +279,6 @@ describe("admin accounts", () => {
       () => setAdmin(ana, ana, true),
       () => move(ana, id, "requested", "in_progress"),
       () => call(ana, "admin_remove_request($1)", [id]),
-      () => call(ana, "admin_requests()"),
     ])
       expect((await errorFrom(work())).message).toBe("admin_locked");
     await call(admin, "admin_remove_request($1)", [id]);
@@ -232,12 +302,19 @@ describe("admin accounts", () => {
 
 describe("the Meta tables", () => {
   it("cannot be reached directly, or by anyone signed out", async () => {
-    for (const table of ["admins", "requests", "request_votes", "request_notices", "meta_opened"])
+    for (const table of [
+      "admins",
+      "requests",
+      "request_votes",
+      "request_notices",
+      "meta_opened",
+      "review_key",
+    ])
       for (const who of [admin, null])
         expect((await errorFrom(as(who, (q) => q(`select * from private.${table}`)))).code).toBe(
           "42501",
         );
-    for (const sql of ["meta_news()", "open_meta()", "add_request('bug', 'x')", "admin_requests()"])
+    for (const sql of ["meta_news()", "open_meta()", "add_request('bug', 'x')", "admin_accounts()"])
       expect((await errorFrom(call(null, sql))).code).toBe("42501");
     for (const sql of [`private.is_admin('${ana}')`, `private.request_list('${ana}')`])
       expect((await errorFrom(as(ana, (q) => q(`select ${sql}`)))).code).toBe("42501");
