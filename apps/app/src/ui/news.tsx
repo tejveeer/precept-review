@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { useEffect, useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -8,62 +8,75 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { OUTCOME, useNews, type RequestNotice } from "../data/meta";
-import { Button, Text } from "./controls";
-import { COLUMN, useLayout } from "./layout";
+import { Text } from "./controls";
+import { useLayout } from "./layout";
+import { useOver } from "./screen";
 import { useTheme } from "./theme";
-
-/** The most to name at once. The rest are counted. */
-const SHOWN = 3;
 
 /** Tells someone that what they asked for or upvoted was done. Stays until they close it. */
 export function PersonalNews() {
-  const { notices } = useNews();
-  return notices.length ? <Popup notices={notices} /> : null;
+  const { notices, closeNotices } = useNews();
+  const router = useRouter();
+  const card = useMemo(
+    () =>
+      notices.length ? (
+        <Card
+          notices={notices}
+          onClose={closeNotices}
+          onOpen={() => {
+            closeNotices();
+            router.replace("/meta");
+          }}
+        />
+      ) : null,
+    [notices, closeNotices, router],
+  );
+  useOver(card);
+  return null;
 }
 
-function Popup({ notices }: { notices: RequestNotice[] }) {
+/** Two short lines in reversed colours, so it stands clear of whatever is under it. */
+function Card({
+  notices,
+  onOpen,
+  onClose,
+}: {
+  notices: RequestNotice[];
+  onOpen: () => void;
+  onClose: () => void;
+}) {
   const theme = useTheme();
-  const router = useRouter();
-  const { closeNotices } = useNews();
-  const { gutter } = useLayout();
-  // Comes up from the tabs. Reanimated skips this when the device asks for reduced motion.
+  const { beside } = useLayout();
+  // Comes in from the nearest edge. Reanimated skips this when the device asks for reduced motion.
   const arrived = useSharedValue(0);
   useEffect(() => {
     arrived.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
   }, [arrived]);
-  const rise = useAnimatedStyle(() => ({
+  const from = beside ? 24 : -24;
+  const enter = useAnimatedStyle(() => ({
     opacity: arrived.get(),
-    transform: [{ translateY: (1 - arrived.get()) * 24 }],
+    transform: [{ translateY: (1 - arrived.get()) * from }],
   }));
-  const more = notices.length - SHOWN;
+  const only = notices.length === 1 ? notices[0] : undefined;
   return (
-    <View style={{ paddingHorizontal: gutter, maxWidth: COLUMN + gutter * 2 }}>
-      <Animated.View
-        role="status"
-        aria-label="Your requests"
-        style={[styles.popup, { backgroundColor: theme.soft, borderColor: theme.ink }, rise]}
-      >
-        {notices.slice(0, SHOWN).map((n) => (
-          <View key={n.id}>
-            <Text variant="label">{sentence(n)}</Text>
-            <Text muted numberOfLines={2}>
-              {n.body}
-            </Text>
-          </View>
-        ))}
-        {more > 0 ? <Text muted>And {more} more.</Text> : null}
-        <View style={styles.actions}>
-          <Button label="Close" onPress={closeNotices} />
-          <Button
-            label="Open Meta"
-            onPress={() => {
-              closeNotices();
-              router.replace("/meta");
-            }}
-          />
-        </View>
-      </Animated.View>
-    </View>
+    <Animated.View
+      role="status"
+      aria-label="Your requests"
+      style={[styles.card, { backgroundColor: theme.action }, enter]}
+    >
+      <Pressable role="button" onPress={onOpen} style={styles.words}>
+        <Text variant="label" color={theme.onAction} numberOfLines={1}>
+          {only ? sentence(only) : `${String(notices.length)} requests are done`}
+        </Text>
+        <Text variant="small" color={theme.onAction} numberOfLines={1} style={styles.quiet}>
+          {only ? only.body : "See them in Meta"}
+        </Text>
+      </Pressable>
+      <Pressable role="button" aria-label="Close" onPress={onClose} style={styles.close}>
+        <View style={[styles.stroke, styles.down, { backgroundColor: theme.onAction }]} />
+        <View style={[styles.stroke, styles.up, { backgroundColor: theme.onAction }]} />
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -74,6 +87,11 @@ const sentence = ({ kind, mine }: RequestNotice) =>
     : `A ${THING[kind]} you upvoted was ${OUTCOME[kind]}`;
 
 const styles = StyleSheet.create({
-  popup: { padding: 16, paddingBottom: 8, gap: 12, borderTopWidth: 2, marginBottom: 4 },
-  actions: { flexDirection: "row", gap: 24 },
+  card: { flexDirection: "row", alignItems: "center", width: "100%", maxWidth: 440 },
+  words: { flex: 1, minWidth: 0, paddingVertical: 10, paddingLeft: 16 },
+  quiet: { opacity: 0.75 },
+  close: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  stroke: { position: "absolute", width: 16, height: 2 },
+  down: { transform: [{ rotate: "45deg" }] },
+  up: { transform: [{ rotate: "-45deg" }] },
 });

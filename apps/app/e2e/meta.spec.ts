@@ -158,6 +158,13 @@ test("completing a request tells its maker personally, and everyone else with a 
   await expect(popup).toContainText("Your bug was fixed");
   await expect(popup).toContainText(body);
   await expectAccessible(makers);
+  // It floats at the top of a phone, and at the bottom of a wide screen, clear of the tabs.
+  const card = await popup.boundingBox();
+  const size = makers.viewportSize();
+  if (!card || !size) throw new Error("Nothing to measure");
+  const wide = size.width >= 1000;
+  expect(wide ? size.height - card.y - card.height : card.y).toBeLessThan(40);
+  expect(card.height).toBeLessThan(80);
   const closed = makers.waitForResponse("**/rpc/close_notices");
   await popup.getByRole("button", { name: "Close" }).click();
   await closed;

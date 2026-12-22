@@ -1,5 +1,5 @@
 import { usePathname } from "expo-router";
-import { useEffect, type ReactNode } from "react";
+import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./controls";
@@ -9,17 +9,50 @@ import { pictureFor } from "./pictures";
 import { useTheme } from "./theme";
 import { setScroll } from "./wind";
 
+const OverContext = createContext<(card: ReactNode) => void>(() => undefined);
+
+/** Shows a small card over the whole app, detached from the page. There is room for one. */
+export function useOver(card: ReactNode) {
+  const show = use(OverContext);
+  useEffect(() => {
+    show(card);
+  }, [show, card]);
+  useEffect(
+    () => () => {
+      show(null);
+    },
+    [show],
+  );
+}
+
 /** The words on the left and one picture on the right, with a hard edge between them. */
 export function Frame({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { beside } = useLayout();
   const path = usePathname();
+  const insets = useSafeAreaInsets();
+  const [over, setOver] = useState<ReactNode>(null);
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
-      <View style={styles.fill}>{children}</View>
+      <View style={styles.fill}>
+        <OverContext value={setOver}>{children}</OverContext>
+      </View>
       {beside ? (
         <View style={styles.panel}>
           <Picture name={pictureFor(path)} />
+        </View>
+      ) : null}
+      {/* On the picture where it stands beside the words, so it never covers the tabs or Save. */}
+      {over ? (
+        <View
+          style={[
+            styles.over,
+            beside
+              ? { right: 28, bottom: insets.bottom + 28, width: 360 }
+              : { left: 12, right: 12, top: insets.top + 12, alignItems: "center" },
+          ]}
+        >
+          {over}
         </View>
       ) : null}
     </View>
@@ -108,6 +141,7 @@ export function Loading() {
 const styles = StyleSheet.create({
   frame: { flex: 1, flexDirection: "row" },
   fill: { flex: 1 },
+  over: { position: "absolute", pointerEvents: "box-none" },
   panel: { width: "44%" },
   center: { alignItems: "center", justifyContent: "center", minHeight: 120 },
   column: { width: "100%" },
