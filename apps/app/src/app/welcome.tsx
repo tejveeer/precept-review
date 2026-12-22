@@ -102,8 +102,8 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
         <Text variant="title">Your precepts</Text>
         <Text>
           The five precepts are only a starting point. At any time, you can reword or remove them
-          and add as many of your own as you like. For each one you can also write your line: what
-          would count as breaching it, in your own words.
+          and add as many of your own as you like. You can also write a boundary for each: what it
+          permits and doesn’t permit.
         </Text>
       </Stack>
       <View role="list" style={styles.list}>

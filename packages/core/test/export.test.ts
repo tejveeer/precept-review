@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exportHistory } from "../src";
 import { assessment, version } from "./helpers";
 
-const HEADER = "Date,Precept,Your line,Status,Observation,Precept first day,Precept last day";
+const HEADER = "Date,Precept,Boundary,Status,Observation,Precept first day,Precept last day";
 const lines = (file: string) => file.replace("\uFEFF", "").split("\r\n").slice(0, -1);
 
 describe("exportHistory", () => {

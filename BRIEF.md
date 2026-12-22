@@ -38,7 +38,7 @@ Each precept has one wording, which applies to its whole history. There are no v
     precept_versions
       id uuid pk, user_id uuid, precept_id uuid
       title text not null
-      boundary text null         -- the app calls it "your line"
+      boundary text null
       effective_from date null   -- first day on the list; null = always
       retired_on date null       -- exclusive; null = still on the list
       updated_at
@@ -79,7 +79,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 ### Day
 
 - Previous and next day, and a Today button. Future days are unavailable.
-- Lists every precept that applies that day, plus any already assessed that day, with the person's own line for it.
+- Lists every precept that applies that day, plus any already assessed that day, with its boundary.
 - Stable, Fragile or Breached, plus an optional observation. There is no way to mark them all at once: going through them one by one is the point.
 - Pressing the selected status again clears it only if nothing is saved for it yet.
 - An observation without a status cannot be saved. Name the precept that needs one.
@@ -100,9 +100,9 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ### Precepts
 
-- List in the user's order, each with its line. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
+- List in the user's order, each with its boundary. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
 - Add, edit and remove, all saved together. There are no dates to choose.
-- **Your line:** each precept can have one, saying in the person's own words what would count as breaching it. The app asks for it that way, and shows it under the precept each day, where the status is chosen. The database calls it `boundary`.
+- **Boundary:** what the precept permits and does not permit, in the person's own words. The form asks exactly that, in one line, and the Day tab shows the answer under the precept.
 - **Add:** starts today. Adding back a title removed earlier in the same week restores that precept and its reviews, so a week never lists it twice.
 - **Edit:** replaces the wording everywhere, including past days. It never asks questions or affects reviews.
 - **Remove:** takes it off the list at once. Its last day is yesterday, or today if today is already reviewed. Never delete a precept or its reviews.
@@ -140,7 +140,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - Google only, on web and Android.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
-- **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no lines; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
+- **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
 - **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.

@@ -83,9 +83,7 @@ function Edit() {
         case "title_missing":
           throw new AppError("Enter a title for each precept.");
         case "too_long":
-          throw new AppError(
-            `Keep each ${found.field === "title" ? "title" : "line"} to ${found.limit} characters.`,
-          );
+          throw new AppError(`Keep each ${found.field} to ${found.limit} characters.`);
         case "title_taken":
           throw new AppError(`Two precepts would be called “${found.title}”.`);
         case "not_editable":
@@ -224,9 +222,7 @@ function VersionItem({
           <Text variant="item" style={removing && styles.struck}>
             {v.title}
           </Text>
-          {draft?.type === "edit" ? null : (
-            <Text muted>{v.boundary ? `Your line: ${v.boundary}` : "No line written"}</Text>
-          )}
+          {draft?.type === "edit" ? null : <Text muted>{v.boundary ?? "No boundary set"}</Text>}
         </View>
         {draft ? (
           <Button
@@ -299,8 +295,8 @@ function Fields({
         }}
       />
       <Field
-        label="Your line (optional)"
-        hint="What would count as breaching this precept, in your own words. You’ll see it each day as you choose a status."
+        label="Boundary (optional)"
+        hint="What does this precept permit and not permit?"
         value={text.boundary}
         maxLength={LIMITS.boundary}
         editable={!disabled}

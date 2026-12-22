@@ -11,7 +11,7 @@ const STATUS_NAMES: Record<Status, string> = {
 const COLUMNS = [
   "Date",
   "Precept",
-  "Your line",
+  "Boundary",
   "Status",
   "Observation",
   "Precept first day",

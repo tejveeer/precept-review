@@ -33,7 +33,7 @@ const rows = async (session: Session) =>
     a.effective_from.localeCompare(b.effective_from),
   );
 
-test("add, reword and write a line for precepts in one save", async ({ page }) => {
+test("add, reword and set the boundary of precepts in one save", async ({ page }) => {
   const session = await createSettledUser(["One", "Two"]);
   await openPrecepts(page, session);
   await page.getByRole("button", { name: "Add precept" }).click();
@@ -41,13 +41,13 @@ test("add, reword and write a line for precepts in one save", async ({ page }) =
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Title").fill("First");
   await page.getByRole("button", { name: "Edit Two" }).click();
-  await item(page, "Two").getByLabel("Your line (optional)").fill("Stricter");
+  await item(page, "Two").getByLabel("Boundary (optional)").fill("Stricter");
   await expect(page.getByText("3 unsaved changes")).toBeVisible();
   await expectAccessible(page);
   await save(page);
   await expect(status(page)).toContainText("Saved.");
   expect(await titles(page)).toEqual(["First", "Two", "Three"]);
-  await expect(item(page, "Two")).toContainText("Your line: Stricter");
+  await expect(item(page, "Two")).toContainText("Stricter");
 
   const saved = await rows(session);
   expect(saved.map((r) => [r.title, r.boundary, r.effective_from, r.retired_on])).toEqual(
@@ -89,7 +89,7 @@ test("a change to a reviewed precept needs no questions and keeps its reviews", 
   await review(session, [addDays(today(), -1), today()]);
   await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
-  await item(page, "One").getByLabel("Your line (optional)").fill("Clearer");
+  await item(page, "One").getByLabel("Boundary (optional)").fill("Clearer");
   await save(page);
   await expect(status(page)).toContainText("Saved.");
   expect(await rows(session)).toMatchObject([{ boundary: "Clearer", retired_on: null }]);
@@ -127,7 +127,7 @@ test("a change made on another device is caught, then shown", async ({ page }) =
   const session = await createSettledUser("One");
   await openPrecepts(page, session);
   await page.getByRole("button", { name: "Edit One" }).click();
-  await item(page, "One").getByLabel("Your line (optional)").fill("Mine");
+  await item(page, "One").getByLabel("Boundary (optional)").fill("Mine");
   const [seen] = await rows(session);
   await api(session, "rpc/change_precepts", {
     operations: [
@@ -147,7 +147,7 @@ test("a change made on another device is caught, then shown", async ({ page }) =
   });
   await save(page);
   await expect(page.getByRole("alert")).toContainText("changed on another device");
-  await expect(item(page, "Uno").getByLabel("Your line (optional)")).toHaveValue("Mine");
+  await expect(item(page, "Uno").getByLabel("Boundary (optional)")).toHaveValue("Mine");
 });
 
 test("reorder with the keyboard and by dragging", async ({ page }) => {

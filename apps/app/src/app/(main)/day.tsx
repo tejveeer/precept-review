@@ -231,7 +231,7 @@ export default function Day() {
               <View key={v.id} role="group" aria-label={v.title} style={styles.item}>
                 <View>
                   <Text variant="item">{v.title}</Text>
-                  {v.boundary ? <Text muted>Your line: {v.boundary}</Text> : null}
+                  {v.boundary ? <Text muted>{v.boundary}</Text> : null}
                 </View>
                 <StatusButtons
                   label={`${v.title} status`}

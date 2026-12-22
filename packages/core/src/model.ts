@@ -13,7 +13,7 @@ export interface PreceptVersion {
   /** The precept's place in the user's list. */
   position: number;
   title: string;
-  /** Where the person draws the line, in their words. The app calls it "your line". */
+  /** What the precept permits and does not permit, in the person's words. */
   boundary: string | null;
   /** First day it applies. Null means it has always applied. */
   effectiveFrom: PlainDate | null;
