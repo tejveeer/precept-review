@@ -1,5 +1,12 @@
 import { Link, Slot, usePathname, type Href } from "expo-router";
+import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PreceptDraftProvider } from "../../data/precept-draft";
 import { ReviewDraftProvider } from "../../data/review-draft";
@@ -28,12 +35,13 @@ export default function MainLayout() {
   );
 }
 
-/** Four words at the foot of the page, with a dot under the current one. */
+/** Four words at the foot of the page, with a dot that travels to the current one. */
 function Tabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { beside, gutter } = useLayout();
   const path = usePathname();
+  const [middles, setMiddles] = useState<Record<string, number>>({});
   return (
     <View
       role="navigation"
@@ -47,7 +55,15 @@ function Tabs() {
       {TABS.map(({ href, label }) => {
         const current = path === href;
         return (
-          <View key={href}>
+          <View
+            key={href}
+            onLayout={({ nativeEvent: { layout } }) => {
+              const middle = layout.x + layout.width / 2;
+              setMiddles((known) =>
+                known[href] === middle ? known : { ...known, [href]: middle },
+              );
+            }}
+          >
             <Link
               href={href}
               replace
@@ -60,12 +76,28 @@ function Tabs() {
             >
               {label}
             </Link>
-            {current ? <View style={[styles.dot, { backgroundColor: theme.ink }]} /> : null}
           </View>
         );
       })}
+      <Dot x={middles[path]} />
     </View>
   );
+}
+
+/** Hidden on a page that has no tab of its own. */
+function Dot({ x }: { x: number | undefined }) {
+  const theme = useTheme();
+  const at = useSharedValue<number | null>(null);
+  useEffect(() => {
+    if (x === undefined) at.set(null);
+    else if (at.get() === null) at.set(x);
+    else at.set(withTiming(x, { duration: 420, easing: Easing.inOut(Easing.cubic) }));
+  }, [x, at]);
+  const place = useAnimatedStyle(() => ({
+    opacity: at.get() === null ? 0 : 1,
+    transform: [{ translateX: at.get() ?? 0 }],
+  }));
+  return <Animated.View style={[styles.dot, { backgroundColor: theme.ink }, place]} />;
 }
 
 const styles = StyleSheet.create({
@@ -75,8 +107,8 @@ const styles = StyleSheet.create({
   current: { fontFamily: FONT.bold },
   dot: {
     position: "absolute",
-    bottom: 4,
-    left: "50%",
+    top: 44,
+    left: 0,
     marginLeft: -2,
     width: 4,
     height: 4,

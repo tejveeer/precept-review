@@ -362,7 +362,7 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -12 },
   thisWeek: { marginRight: 8 },
   grow: { flex: 1 },
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },

@@ -183,14 +183,17 @@ function Edit() {
               }}
             />
           </View>
-          <Button
-            kind="primary"
-            label={busy ? "Saving…" : "Save changes"}
-            disabled={busy}
-            onPress={() => {
-              run(save);
-            }}
-          />
+          {/* Buttons sit at the top of a line unless something holds them down. */}
+          <View>
+            <Button
+              kind="primary"
+              label={busy ? "Saving…" : "Save changes"}
+              disabled={busy}
+              onPress={() => {
+                run(save);
+              }}
+            />
+          </View>
         </View>
       )}
     </>

@@ -122,6 +122,7 @@ describe("someone signed out", () => {
       "public.admin_unlock('x')",
       "public.admin_lock()",
       "public.admin_change_password('x', 'x')",
+      "public.admin_accounts()",
       "public.admin_overview()",
       "public.report_error('x', '/', 'x')",
       "private.begin_save()",
@@ -157,6 +158,7 @@ describe("everything in the API", () => {
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
       order by proname`);
     expect(functions.map((f) => f["proname"])).toEqual([
+      "admin_accounts",
       "admin_change_password",
       "admin_lock",
       "admin_overview",

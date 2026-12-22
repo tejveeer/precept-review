@@ -37,9 +37,13 @@ export type Theme = typeof light;
 
 export const useTheme = (): Theme => (useColorScheme() === "dark" ? dark : light);
 
-/** The font has a separate file for each weight, so weight is chosen by family name. */
+/**
+ * A quiet serif names things, and a plain sans does the rest. Each weight is a separate file, so
+ * weight is chosen by family name.
+ */
 export const FONT = {
-  light: "HankenGrotesk_300Light",
+  serif: "Newsreader_400Regular",
+  serifMedium: "Newsreader_500Medium",
   regular: "HankenGrotesk_400Regular",
   bold: "HankenGrotesk_600SemiBold",
 } as const;

@@ -9,3 +9,8 @@ export const setScroll = (y: number) => {
 export const blow = (direction: -1 | 1) => {
   wind.gust = direction;
 };
+
+/** A light stir, the same whatever was touched. */
+export const stir = () => {
+  wind.gust = 0.45;
+};

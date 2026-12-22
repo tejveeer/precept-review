@@ -87,6 +87,9 @@ function start(canvas: HTMLCanvasElement) {
     breeze: at("breeze"),
     lift: at("lift"),
     slide: at("slide"),
+    hand: at("hand"),
+    drag: at("drag"),
+    press: at("press"),
   };
   // Two layers: the photograph arriving, and the one it covers.
   const layers = [0, 1].map((i) => {
@@ -122,6 +125,10 @@ function start(canvas: HTMLCanvasElement) {
   let lift = wind.scroll;
   let speed = 0;
   let breeze = 0;
+  // A pointer brushes the plant, which springs back and sways a little before it rests.
+  const hand = { x: 0.5, y: 0.5, seen: false };
+  const drag = { x: spring(), y: spring() };
+  const press = spring();
 
   const draw = () => {
     gl.uniform2f(place.size, canvas.width, canvas.height);
@@ -130,6 +137,9 @@ function start(canvas: HTMLCanvasElement) {
     gl.uniform1f(place.breeze, breeze);
     gl.uniform1f(place.lift, still.matches ? 0 : lift);
     gl.uniform1f(place.slide, still.matches ? 1 : ease((clock - slideFrom) / SLIDE));
+    gl.uniform2f(place.hand, hand.x, hand.y);
+    gl.uniform2f(place.drag, drag.x.at, drag.y.at);
+    gl.uniform1f(place.press, press.at);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -145,6 +155,7 @@ function start(canvas: HTMLCanvasElement) {
       lift += speed * step;
       breeze += (wind.gust + clamp(speed / 1400) - breeze) * Math.min(1, step * 3.2);
       wind.gust *= Math.exp(-step * 1.7);
+      for (const s of [drag.x, drag.y, press]) settle(s, step);
       draw();
     }
     frame = requestAnimationFrame(tick);
@@ -157,6 +168,29 @@ function start(canvas: HTMLCanvasElement) {
       frame = requestAnimationFrame(tick);
     }
   };
+
+  const move = (event: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    if (hand.seen) {
+      drag.x.speed = clamp(drag.x.speed / PUSH + (x - hand.x) * 2.5) * PUSH;
+      drag.y.speed = clamp(drag.y.speed / PUSH + (y - hand.y) * 2.5) * PUSH;
+    }
+    Object.assign(hand, { x, y, seen: true });
+  };
+  const touch = (event: PointerEvent) => {
+    hand.seen = false;
+    move(event);
+    press.speed = PUSH;
+  };
+  const leave = () => {
+    hand.seen = false;
+  };
+  // The canvas lies on top of the photograph, so it is what the pointer meets.
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerdown", touch);
+  canvas.addEventListener("pointerleave", leave);
 
   const resize = new ResizeObserver(() => {
     const scale = Math.min(window.devicePixelRatio, MAX_SCALE);
@@ -198,6 +232,9 @@ function start(canvas: HTMLCanvasElement) {
     stop: () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerdown", touch);
+      canvas.removeEventListener("pointerleave", leave);
       resize.disconnect();
       sight.disconnect();
       document.removeEventListener("visibilitychange", wake);
@@ -206,6 +243,18 @@ function start(canvas: HTMLCanvasElement) {
     },
   };
 }
+
+/** The fastest a hand can set the plant moving. */
+const PUSH = 9;
+interface Spring {
+  at: number;
+  speed: number;
+}
+const spring = (): Spring => ({ at: 0, speed: 0 });
+const settle = (s: Spring, step: number) => {
+  s.speed += (-s.at * 38 - s.speed * 3.6) * step;
+  s.at += s.speed * step;
+};
 
 const clamp = (n: number) => Math.max(-1, Math.min(1, n));
 const ease = (t: number) => {

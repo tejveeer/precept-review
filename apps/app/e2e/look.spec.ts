@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { createSettledUser, signIn } from "./helpers";
 
 test("each view has its own picture, and moving pictures cause no errors", async ({ page }) => {
@@ -16,4 +16,15 @@ test("each view has its own picture, and moving pictures cause no errors", async
   await expect(page.getByTestId("picture-tree")).toBeVisible();
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
+});
+
+test("words and blocks of colour share one left edge", async ({ page }) => {
+  await signIn(page, await createSettledUser("Quiet hour"));
+  const title = await page.getByText("Quiet hour", { exact: true }).boundingBox();
+  const stable = page.getByRole("button", { name: "Stable", exact: true });
+  const edge = async (what: Locator) => (await what.boundingBox())?.x;
+  expect(await edge(stable)).toBe(title?.x);
+  expect(await edge(stable.getByText("Stable").first())).toBeCloseTo(title?.x ?? -1, 0);
+  await stable.click();
+  expect(await edge(stable)).toBe(title?.x);
 });

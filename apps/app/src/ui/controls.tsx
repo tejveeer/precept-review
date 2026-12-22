@@ -12,14 +12,14 @@ import { FONT, useTheme } from "./theme";
 
 type Variant = "body" | "small" | "label" | "item" | "heading" | "title";
 
-/** Three sizes. Rank comes from weight and grey, not from size. */
+/** Names and titles are in the serif, one size. Rank comes from the face, weight and grey. */
 const TEXT = StyleSheet.create({
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
   label: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 24 },
-  item: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 28 },
-  heading: { fontFamily: FONT.light, fontSize: 20, lineHeight: 30 },
-  title: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 30 },
+  item: { fontFamily: FONT.serifMedium, fontSize: 22, lineHeight: 28 },
+  heading: { fontFamily: FONT.serif, fontSize: 22, lineHeight: 30 },
+  title: { fontFamily: FONT.serifMedium, fontSize: 22, lineHeight: 30 },
 });
 const LEVEL: Partial<Record<Variant, number>> = { title: 1, heading: 2 };
 
@@ -112,7 +112,7 @@ export function IconButton({
         disabled && styles.off,
       ]}
     >
-      <Text variant="heading">{icon}</Text>
+      <Text style={styles.arrow}>{icon}</Text>
     </Pressable>
   );
 }
@@ -232,6 +232,7 @@ const styles = StyleSheet.create({
   plain: { minHeight: 44, paddingHorizontal: 0, paddingVertical: 10 },
   notice: { padding: 16, gap: 12 },
   icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  arrow: { fontSize: 20, lineHeight: 28 },
   checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
   checkboxLabel: { flex: 1 },
   box: {

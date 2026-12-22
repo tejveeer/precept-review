@@ -112,8 +112,8 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
-- White (or near-black in dark mode), ink and grey, in Hanken Grotesk at 14, 16 and 20 px. Rank comes from weight and grey, not size. No boxes, dividers or rounded corners.
-- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: a daisy for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind, and follows scrolling late.
+- White (or near-black in dark mode), ink and grey, with names and titles in Newsreader at 22 px and everything else in Hanken Grotesk at 14 and 16 px. Rank comes from the face, weight and grey. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: a daisy for Day, roses for Week, a tree for everything else. It is drawn as grain, moves in a slow wind, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen.
 - Colour appears only in the photograph and the statuses: moss, yellow and red.
 - The picture never reflects how a review went.
 
@@ -125,7 +125,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
-- Status buttons fill with colour on press, with a light haptic tap on mobile.
+- Status buttons fill with colour from the left on press, one after another when all are marked stable, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.
 
@@ -170,7 +170,7 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
-- **Admin page:** `/admin` in the app, not linked from anywhere. It needs a normal sign-in plus one admin password, which can be changed on the page. It shows totals (accounts, reviewing, errors, versions), never emails, precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
+- **Admin page:** `/admin` in the app, not linked from anywhere. It needs a normal sign-in plus one admin password, which can be changed on the page. It shows totals (accounts, reviewing, errors, versions) and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
 - **Analytics:** cookieless, public site only.
 
 ## 8. Privacy

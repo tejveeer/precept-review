@@ -27,7 +27,7 @@ import { Button, Field, IconButton, Problem, Stack, Text, useTask } from "../../
 import { dayHeading } from "../../ui/dates";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { StatusButtons } from "../../ui/status-buttons";
-import { blow } from "../../ui/wind";
+import { blow, stir } from "../../ui/wind";
 
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
@@ -43,6 +43,8 @@ export default function Day() {
   const { busy, problem, setProblem, run } = useTask(explain);
 
   const [attempt, setAttempt] = useState(0);
+  /** Whether the statuses are filling in one after another, from marking them all at once. */
+  const [cascade, setCascade] = useState(false);
 
   // Also reloads when the precepts do, for example after coming back to the app.
   useEffect(() => {
@@ -230,6 +232,8 @@ export default function Day() {
             label="Mark all stable"
             disabled={busy}
             onPress={() => {
+              setCascade(true);
+              stir();
               change(markAllStable(kept, saved, ids));
             }}
           />
@@ -237,7 +241,7 @@ export default function Day() {
           <Text muted>No precepts applied on this day.</Text>
         )}
         <View style={styles.list}>
-          {shown.map((v) => {
+          {shown.map((v, i) => {
             const entry = currentEntry(kept, saved, v.id);
             return (
               <View key={v.id} role="group" aria-label={v.title} style={styles.item}>
@@ -249,7 +253,9 @@ export default function Day() {
                   label={`${v.title} status`}
                   value={entry.status}
                   disabled={busy}
+                  delay={cascade ? i * 70 : 0}
                   onPress={(status) => {
+                    setCascade(false);
                     change(pressStatus(kept, saved, v.id, status));
                   }}
                 />
@@ -276,11 +282,11 @@ export default function Day() {
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
+  nav: { flexDirection: "row", alignItems: "center", marginRight: -12 },
   grow: { flex: 1 },
   today: { marginRight: 8 },
   // Space does the grouping, so there are no lines or boxes.
   list: { gap: 20, marginTop: 8 },
-  item: { gap: 4 },
+  item: { gap: 8 },
   bar: { flexDirection: "row", alignItems: "center", gap: 12 },
 });

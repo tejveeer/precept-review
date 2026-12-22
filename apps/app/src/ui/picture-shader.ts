@@ -15,6 +15,8 @@ precision mediump float;
 #endif
 uniform vec2 size;
 uniform float scale, time, breeze, lift, slide;
+uniform vec2 hand, drag; // where the pointer is, and which way it is brushing
+uniform float press;     // how far a touch has pushed the plant apart
 uniform sampler2D photo0, photo1;
 uniform vec3 shape0, shape1; // width over height, then the focus point
 uniform vec3 root0, root1;   // where it is rooted, then how far it leans
@@ -49,8 +51,15 @@ vec3 look(sampler2D photo, vec3 shape, vec3 root, vec2 at, vec2 grain) {
   vec2 push = vec2(lean, abs(lean) * 0.25)
     + root.z * reach * flutter * (0.35 + abs(breeze)) * vec2(0.8, 0.5);
 
+  // A hand brushes past: what is near it is carried along, or parts around a press.
+  vec2 away = (at - hand) * vec2(frame, 1.0);
+  float near = exp(-dot(away, away) * 14.0);
+  vec2 brushed = (drag + away * press * 6.0) * near;
+  push += root.z * mix(0.4, 1.0, reach) * 2.2 * brushed;
+
   // Loose grain, scattered further along the wind when it blows.
-  vec2 dust = grain * (0.0035 + 0.004 * reach) * vec2(1.0 + abs(breeze) * 5.0 * reach, 1.0);
+  vec2 dust = grain * (0.0035 + 0.004 * reach) * vec2(1.0 + abs(breeze) * 5.0 * reach, 1.0)
+    * (1.0 + 4.0 * min(1.0, length(brushed)));
   return texture2D(photo, p - push + dust).rgb;
 }
 
