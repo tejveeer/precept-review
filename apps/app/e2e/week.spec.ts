@@ -109,7 +109,7 @@ test("a square gives under a press, and its dot stays where it is", async ({ pag
   const [rest, before] = [await width(), await dot.boundingBox()];
   await one.hover();
   await page.mouse.down();
-  await expect.poll(width).toBeLessThan(rest * 0.9);
+  await expect.poll(width).toBeLessThan(rest * 0.95);
   expect(await dot.boundingBox()).toEqual(before);
   await page.mouse.up();
   await expect.poll(width).toBeCloseTo(rest, 0);

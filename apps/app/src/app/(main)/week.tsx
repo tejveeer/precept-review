@@ -14,7 +14,7 @@ import {
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
@@ -337,7 +337,10 @@ function Row({
   );
 }
 
-/** One day of one precept. The square gives under a press; the dot of an observation stays still. */
+/**
+ * One day of one precept. The square gives under a press; the dot of an observation stays still.
+ * When selected, it is framed like a print: a fine line, a margin of page, then the colour.
+ */
 function Square({
   cell,
   label,
@@ -353,7 +356,12 @@ function Square({
   dim: boolean;
   onPress: () => void;
 }) {
-  const press = usePress(0.86);
+  const press = usePress(0.94);
+  const shown = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    shown.set(withTiming(selected ? 1 : 0, { duration: 220 }));
+  }, [selected, shown]);
+  const frame = useAnimatedStyle(() => ({ opacity: shown.get() }));
   const status = isStatus(cell.state) ? cell.state : null;
   const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
   return (
@@ -363,7 +371,7 @@ function Square({
       aria-label={label}
       onPress={onPress}
       {...press.handlers}
-      style={[selected && styles.above, dim && styles.dim]}
+      style={dim && styles.dim}
     >
       <Animated.View
         testID="square"
@@ -374,12 +382,13 @@ function Square({
             : quiet
               ? null
               : { backgroundColor: theme.soft },
-          selected && [styles.selected, { outlineColor: theme.ink }],
           press.style,
         ]}
       >
         {/* On top of the square rather than a border of it, which would push the letter inwards. */}
-        {selected ? <View style={[styles.ring, { borderColor: theme.background }]} /> : null}
+        <Animated.View style={[styles.edge, styles.mat, { borderColor: theme.background }, frame]}>
+          <View style={[styles.edge, styles.line, { borderColor: theme.ink }]} />
+        </Animated.View>
         <Text variant="label" aria-hidden color={status ? theme[status].ink : theme.muted}>
           {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
         </Text>
@@ -411,9 +420,10 @@ const styles = StyleSheet.create({
   headerText: { textAlign: "center" },
   right: { textAlign: "right" },
   square: { height: 46, alignItems: "center", justifyContent: "center" },
-  ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2 },
-  selected: { outlineWidth: 2, outlineStyle: "solid" },
-  above: { zIndex: 1 },
+  edge: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  mat: { borderWidth: 3 },
+  // Out over the margin, to the edge of the square.
+  line: { top: -3, right: -3, bottom: -3, left: -3, borderWidth: 1 },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
   details: { minHeight: 96 },
 });

@@ -72,7 +72,7 @@ export function Button({
 }) {
   const theme = useTheme();
   const primary = kind === "primary";
-  const press = usePress(0.94);
+  const press = usePress(0.97);
   return (
     <Pressable
       role="button"

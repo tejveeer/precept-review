@@ -74,7 +74,7 @@ test("a solid button gives under a press and comes back to its size", async ({ p
   const rest = await width();
   await button.hover();
   await page.mouse.down();
-  await expect.poll(width).toBeLessThan(rest * 0.96);
+  await expect.poll(width).toBeLessThan(rest * 0.98);
   // Let go elsewhere, so nothing is pressed.
   await page.mouse.move(0, 0);
   await page.mouse.up();
