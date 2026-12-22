@@ -11,6 +11,7 @@ import {
 } from "./helpers";
 
 const monday = () => weekStart(today());
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 const square = (page: Page, title: string, state: RegExp | string) =>
   page.getByRole("button", {
     name: new RegExp(`^${title}, .*: ${typeof state === "string" ? state : state.source}`),
@@ -49,7 +50,15 @@ test("the grid shows statuses, counts and the difference between empty squares",
   await expect(page.getByRole("button", { name: "Breached 0" })).toBeVisible();
   await expect(square(page, "One", "Stable")).toHaveCount(1);
   await expect(square(page, "Two", "Fragile, Close")).toHaveCount(1);
-  await expect(page.getByRole("row", { name: /^One/ })).toContainText("1/1");
+  const row = page.getByRole("row", { name: /^One/ });
+  const stableColumn = page.getByRole("columnheader", { name: "Stable", exact: true });
+  if (isPhone(page)) {
+    await expect(stableColumn).toHaveCount(0);
+    await expect(row).not.toContainText("1/1");
+  } else {
+    await expect(stableColumn).toBeVisible();
+    await expect(row).toContainText("1/1");
+  }
   if (today() !== monday()) await expect(square(page, "One", "Not assessed$")).not.toHaveCount(0);
   if (today() !== addDays(monday(), 6))
     await expect(square(page, "One", "Not yet due$")).not.toHaveCount(0);
@@ -113,6 +122,10 @@ test("earlier weeks, and precepts that start or end within them", async ({ page 
   await expect(page.getByRole("rowheader", { name: /^Old \(until/ })).toBeVisible();
   await expect(page.getByRole("rowheader", { name: /^New \(from/ })).toBeVisible();
   await expect(square(page, "New", "Not in effect$")).toHaveCount(3);
+  // Phones leave the dates out of the grid and show them with the selected square instead.
+  await expect(page.getByText(/^New \(from/)).toHaveCount(isPhone(page) ? 0 : 1);
+  await square(page, "New", "Not in effect$").first().click();
+  await expect(page.getByText(/^Applies from/)).toHaveCount(isPhone(page) ? 1 : 0);
   await page.getByRole("button", { name: "This week" }).click();
   await expect(page.getByRole("button", { name: "This week" })).toHaveCount(0);
 });

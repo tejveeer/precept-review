@@ -13,7 +13,7 @@ import {
 } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
@@ -34,10 +34,13 @@ const STATE_NAMES: Record<CellState, string> = {
   not_yet_due: "Not yet due",
   not_in_effect: "Not in effect",
 };
+/** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
+const COMPACT_BELOW = 600;
 const isStatus = (state: CellState): state is Status => state in LETTER;
 
 export default function Week() {
   const theme = useTheme();
+  const compact = useWindowDimensions().width < COMPACT_BELOW;
   const router = useRouter();
   const { versions, timeZone } = useAccount();
   const review = useReviewDraft();
@@ -79,7 +82,7 @@ export default function Week() {
           go(addDays(monday, -7));
         }}
       />
-      <Text variant="heading" style={styles.grow}>
+      <Text variant={compact ? "label" : "heading"} style={styles.grow}>
         {weekRange(monday, today)}
       </Text>
       {monday < thisWeek ? (
@@ -167,7 +170,10 @@ export default function Week() {
         ) : (
           <View role="table" aria-label={`Week of ${weekRange(monday, today)}`}>
             <View role="row" style={styles.row}>
-              <View role="columnheader" style={styles.nameCell}>
+              <View
+                role="columnheader"
+                style={[styles.nameCell, compact && styles.nameCellCompact]}
+              >
                 <Text variant="small" muted>
                   Precept
                 </Text>
@@ -184,28 +190,33 @@ export default function Week() {
                     <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
                       {weekday}
                     </Text>
-                    <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
-                      {day}
-                    </Text>
+                    {compact ? null : (
+                      <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
+                        {day}
+                      </Text>
+                    )}
                   </View>
                 );
               })}
-              <View role="columnheader" style={styles.countCell}>
-                <Text
-                  variant="small"
-                  muted
-                  numberOfLines={1}
-                  style={[styles.headerText, styles.right]}
-                >
-                  Stable
-                </Text>
-              </View>
+              {compact ? null : (
+                <View role="columnheader" style={styles.countCell}>
+                  <Text
+                    variant="small"
+                    muted
+                    numberOfLines={1}
+                    style={[styles.headerText, styles.right]}
+                  >
+                    Stable
+                  </Text>
+                </View>
+              )}
             </View>
             {week.rows.map((row) => (
               <Row
                 key={row.version.id}
                 row={row}
                 today={today}
+                compact={compact}
                 theme={theme}
                 highlight={highlight}
                 selected={selected}
@@ -231,6 +242,11 @@ export default function Week() {
                   {dayHeading(pick.cell.date, today)}
                   {pick.cell.observation ? ` · ${pick.cell.observation}` : ""}
                 </Text>
+                {compact && (pick.row.startsOn || pick.row.lastDay) ? (
+                  <Text variant="small" muted>
+                    Applies {effectiveDates(pick.row, today).join(", ")}
+                  </Text>
+                ) : null}
               </View>
               {pick.cell.canOpen ? (
                 <View style={styles.start}>
@@ -255,9 +271,18 @@ export default function Week() {
   );
 }
 
+/** "from Mon, Dec 21" and "until Wed, Dec 23", when they fall within the week. */
+function effectiveDates(row: WeekRow, today: PlainDate): string[] {
+  return [
+    ...(row.startsOn ? [`from ${shortDate(row.startsOn, today)}`] : []),
+    ...(row.lastDay ? [`until ${shortDate(row.lastDay, today)}`] : []),
+  ];
+}
+
 function Row({
   row,
   today,
+  compact,
   theme,
   highlight,
   selected,
@@ -265,21 +290,23 @@ function Row({
 }: {
   row: WeekRow;
   today: PlainDate;
+  compact: boolean;
   theme: Theme;
   highlight: Status | null;
   selected: { versionId: string; date: PlainDate } | null;
   onSelect: (cell: WeekCell) => void;
 }) {
   const { version } = row;
-  const label =
-    version.title +
-    (row.startsOn ? ` (from ${shortDate(row.startsOn, today)})` : "") +
-    (row.lastDay ? ` (until ${shortDate(row.lastDay, today)})` : "");
+  const label = [version.title, ...effectiveDates(row, today).map((d) => `(${d})`)].join(" ");
   return (
     <View role="row" style={styles.row}>
-      <View role="rowheader" style={styles.nameCell}>
+      <View
+        role="rowheader"
+        aria-label={label}
+        style={[styles.nameCell, compact && styles.nameCellCompact]}
+      >
         <Text variant="small" style={styles.bold}>
-          {label}
+          {compact ? version.title : label}
         </Text>
       </View>
       {row.cells.map((cell) => {
@@ -323,11 +350,13 @@ function Row({
           </View>
         );
       })}
-      <View role="cell" style={styles.countCell}>
-        <Text variant="small" style={styles.right}>
-          {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
-        </Text>
-      </View>
+      {compact ? null : (
+        <View role="cell" style={styles.countCell}>
+          <Text variant="small" style={styles.right}>
+            {row.assessed ? `${row.stable}/${row.assessed}` : "–"}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -348,6 +377,7 @@ const styles = StyleSheet.create({
   bold: { fontFamily: FONT.bold },
   row: { flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: 2 },
   nameCell: { flexBasis: "28%", flexGrow: 0, flexShrink: 0, paddingRight: 4 },
+  nameCellCompact: { flexBasis: "26%" },
   dayCell: { flex: 1 },
   countCell: { width: 44 },
   headerText: { fontSize: 12, lineHeight: 16, textAlign: "center" },
