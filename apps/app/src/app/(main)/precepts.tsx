@@ -28,8 +28,7 @@ import { Button, Checkbox, Field, Notice, Problem, Stack, Text, useTask } from "
 import { DateField } from "../../ui/date-field";
 import { shortDate } from "../../ui/dates";
 import { ReorderList } from "../../ui/reorder-list";
-import { Screen } from "../../ui/screen";
-import { useTheme } from "../../ui/theme";
+import { PageTitle, Screen } from "../../ui/screen";
 
 export default function Precepts() {
   const { draft } = usePreceptDraft();
@@ -184,14 +183,17 @@ function Edit() {
               }}
             />
           </View>
-          <Button
-            kind="primary"
-            label={busy ? "Saving…" : "Save changes"}
-            disabled={busy}
-            onPress={() => {
-              run(save);
-            }}
-          />
+          {/* Buttons sit at the top of a line unless something holds them down. */}
+          <View>
+            <Button
+              kind="primary"
+              label={busy ? "Saving…" : "Save changes"}
+              disabled={busy}
+              onPress={() => {
+                run(save);
+              }}
+            />
+          </View>
         </View>
       )}
     </>
@@ -205,39 +207,45 @@ function Edit() {
             <Text>{saved}</Text>
           </Notice>
         ) : null}
-        <View style={[styles.top, styles.center]}>
-          <Text variant="heading" style={styles.grow}>
-            Precepts in effect
-          </Text>
-          {canReorder && !dirty ? (
-            <Button
-              label="Reorder"
-              onPress={() => {
-                clear();
-                update({ order: currentPreceptIds(versions, today) });
-              }}
-            />
-          ) : null}
-          <Button
-            label="Add"
-            accessibilityLabel="Add precept"
-            disabled={busy}
-            onPress={() => {
-              clear();
-              const key = nextKey.current++;
-              update({ added: [...draft.added, { key, title: "", boundary: "" }] });
-            }}
-          />
-        </View>
-        <View>
+        <PageTitle
+          actions={
+            <View style={styles.top}>
+              {" "}
+              {canReorder && !dirty ? (
+                <Button
+                  label="Reorder"
+                  onPress={() => {
+                    clear();
+                    update({ order: currentPreceptIds(versions, today) });
+                  }}
+                />
+              ) : null}
+              <Button
+                label="Add"
+                end
+                accessibilityLabel="Add precept"
+                disabled={busy}
+                onPress={() => {
+                  clear();
+                  const key = nextKey.current++;
+                  update({ added: [...draft.added, { key, title: "", boundary: "" }] });
+                }}
+              />
+            </View>
+          }
+        >
+          Precepts in effect
+        </PageTitle>
+        <View style={styles.list}>
           {draft.added.map(({ key, ...text }) => (
             <Item key={`new-${key}`} label="New precept">
               <View style={styles.top}>
-                <Text variant="label" style={styles.grow}>
+                <Text variant="item" style={styles.grow}>
                   New precept
                 </Text>
                 <Button
                   label="Discard"
+                  end
                   disabled={busy}
                   onPress={() => {
                     setAdded(key, null);
@@ -314,21 +322,16 @@ function VersionItem({
     <Item label={v.title}>
       <View style={styles.top}>
         <View style={styles.grow}>
-          <Text variant="label" style={removing && styles.struck}>
+          <Text variant="item" style={removing && styles.struck}>
             {v.title}
           </Text>
-          <Text variant="small" muted>
-            {v.boundary ?? "No boundary set"}
-          </Text>
-          {when ? (
-            <Text variant="small" muted>
-              {when}
-            </Text>
-          ) : null}
+          <Text>{v.boundary ?? "No boundary set"}</Text>
+          {when ? <Text muted>{when}</Text> : null}
         </View>
         {v.retiredOn ? null : draft ? (
           <Button
             label={removing ? "Undo" : "Cancel"}
+            end
             disabled={disabled}
             onPress={() => {
               onChange(null);
@@ -346,6 +349,7 @@ function VersionItem({
             />
             <Button
               label="Remove"
+              end
               accessibilityLabel={`Remove ${v.title}`}
               disabled={disabled}
               onPress={() => {
@@ -510,25 +514,23 @@ function Reorder({ order }: { order: readonly string[] }) {
                 }}
               />
             </View>
-            <View style={styles.grow}>
-              <Button
-                kind="primary"
-                label={busy ? "Saving…" : "Save order"}
-                disabled={busy}
-                onPress={() => {
-                  run(async () => {
-                    await reorderPrecepts(list);
-                    update({ order: null });
-                  });
-                }}
-              />
-            </View>
+            <Button
+              kind="primary"
+              label={busy ? "Saving…" : "Save order"}
+              disabled={busy}
+              onPress={() => {
+                run(async () => {
+                  await reorderPrecepts(list);
+                  update({ order: null });
+                });
+              }}
+            />
           </View>
         </>
       }
     >
       <Stack>
-        <Text variant="heading">Reorder precepts</Text>
+        <PageTitle>Reorder precepts</PageTitle>
         <ReorderList
           disabled={busy}
           items={list.map((id) => ({
@@ -545,19 +547,18 @@ function Reorder({ order }: { order: readonly string[] }) {
 }
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
-  const theme = useTheme();
   return (
-    <View role="group" aria-label={label} style={[styles.item, { borderColor: theme.line }]}>
+    <View role="group" aria-label={label} style={styles.item}>
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  center: { alignItems: "center" },
+  top: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
   bar: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   grow: { flex: 1 },
-  item: { borderTopWidth: 1, paddingVertical: 14, gap: 10 },
+  list: { gap: 36, marginTop: 8 },
+  item: { gap: 12 },
   struck: { textDecorationLine: "line-through" },
 });

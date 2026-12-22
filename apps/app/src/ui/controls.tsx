@@ -8,16 +8,24 @@ import {
   type TextInputProps,
   type TextProps,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { FONT, useTheme } from "./theme";
 
-type Variant = "body" | "small" | "label" | "heading" | "title";
+type Variant = "body" | "small" | "label" | "item" | "heading" | "title";
 
+/** Three sizes. Rank comes from weight and grey, not from size. */
 const TEXT = StyleSheet.create({
-  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
+  body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
   label: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 24 },
-  heading: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 26 },
-  title: { fontFamily: FONT.bold, fontSize: 28, lineHeight: 34 },
+  item: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 28 },
+  heading: { fontFamily: FONT.light, fontSize: 20, lineHeight: 30 },
+  title: { fontFamily: FONT.bold, fontSize: 20, lineHeight: 30 },
 });
 const LEVEL: Partial<Record<Variant, number>> = { title: 1, heading: 2 };
 
@@ -39,11 +47,13 @@ export function Text({
   );
 }
 
+/** Primary is a block of ink. Secondary is an underlined word. */
 export function Button({
   label,
   onPress,
   kind = "secondary",
   disabled = false,
+  end = false,
   accessibilityLabel,
 }: {
   label: string;
@@ -52,6 +62,8 @@ export function Button({
   onPress: () => void;
   kind?: "primary" | "secondary";
   disabled?: boolean;
+  /** Whether it sits at the end of a line, so its word lines up with the right edge. */
+  end?: boolean;
 }) {
   const theme = useTheme();
   const primary = kind === "primary";
@@ -64,25 +76,33 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { borderColor: theme.outline },
-        primary && { backgroundColor: theme.action, borderColor: theme.action },
+        primary && [styles.primary, { backgroundColor: theme.action }],
         (pressed || disabled) && styles.faded,
       ]}
     >
-      <Text variant="label" color={primary ? theme.onAction : theme.ink}>
-        {label}
-      </Text>
+      {primary ? (
+        <Text variant="label" color={theme.onAction}>
+          {label}
+        </Text>
+      ) : (
+        <View style={[styles.underline, end && styles.end, { borderColor: theme.outline }]}>
+          <Text>{label}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
+const TURN = { up: "-45deg", right: "45deg", down: "135deg", left: "-135deg" } as const;
+
+/** A fine chevron, drawn rather than typed so that its line is as light as the underlines. */
 export function IconButton({
-  icon,
+  points,
   label,
   onPress,
   disabled = false,
 }: {
-  icon: string;
+  points: keyof typeof TURN;
   label: string;
   onPress: () => void;
   disabled?: boolean;
@@ -97,12 +117,13 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.icon,
-        { borderColor: theme.outline },
         pressed && { backgroundColor: theme.soft },
-        disabled && styles.faded,
+        disabled && styles.off,
       ]}
     >
-      <Text variant="label">{icon}</Text>
+      <View
+        style={[styles.chevron, { borderColor: theme.ink, transform: [{ rotate: TURN[points] }] }]}
+      />
     </Pressable>
   );
 }
@@ -152,19 +173,34 @@ export function Checkbox({
 export function Notice({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View role="status" style={[styles.problem, styles.notice, { backgroundColor: theme.soft }]}>
+    <View role="status" style={[styles.notice, { backgroundColor: theme.soft }]}>
       {children}
     </View>
   );
 }
 
+/** A line of ink draws itself along the foot of the field while someone writes in it. */
 export function Field({
   label,
   hint,
   labelHidden = false,
+  ruled = false,
+  onFocus,
+  onBlur,
   ...input
-}: { label: string; hint?: string; labelHidden?: boolean } & TextInputProps) {
+}: {
+  label: string;
+  hint?: string;
+  labelHidden?: boolean;
+  /** A line to write on, as on ruled paper, instead of a tinted box. */
+  ruled?: boolean;
+} & TextInputProps) {
   const theme = useTheme();
+  const drawn = useSharedValue(0);
+  const ink = useAnimatedStyle(() => ({ transform: [{ scaleX: drawn.get() }] }));
+  const draw = (to: 0 | 1) => {
+    drawn.set(withTiming(to, { duration: 380, easing: Easing.out(Easing.cubic) }));
+  };
   return (
     <View style={styles.field}>
       {labelHidden ? null : <Text variant="label">{label}</Text>}
@@ -173,16 +209,30 @@ export function Field({
           {hint}
         </Text>
       ) : null}
-      <TextInput
-        aria-label={label}
-        placeholderTextColor={theme.muted}
-        {...input}
-        style={[
-          TEXT.body,
-          styles.input,
-          { color: theme.ink, borderColor: theme.outline, backgroundColor: theme.background },
-        ]}
-      />
+      <View>
+        <TextInput
+          aria-label={label}
+          placeholderTextColor={theme.muted}
+          selectionColor={theme.ink}
+          {...input}
+          onFocus={(event) => {
+            draw(1);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            draw(0);
+            onBlur?.(event);
+          }}
+          style={[
+            TEXT.body,
+            styles.input,
+            { color: theme.ink },
+            ruled ? styles.ruled : { backgroundColor: theme.soft },
+          ]}
+        />
+        {ruled ? <View style={[styles.rule, { backgroundColor: theme.outline }]} /> : null}
+        <Animated.View style={[styles.ink, { backgroundColor: theme.ink }, ink]} />
+      </View>
     </View>
   );
 }
@@ -192,8 +242,8 @@ export function Problem({ message }: { message: string | null }) {
   const theme = useTheme();
   if (!message) return null;
   return (
-    <View role="alert" style={[styles.problem, { backgroundColor: theme.breached.background }]}>
-      <Text color={theme.breached.ink}>{message}</Text>
+    <View role="alert">
+      <Text color={theme.problem}>{message}</Text>
     </View>
   );
 }
@@ -203,41 +253,34 @@ export const Stack = ({ gap = 16, children }: { gap?: number; children: ReactNod
 );
 
 const styles = StyleSheet.create({
-  button: {
-    minHeight: 48,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  faded: { opacity: 0.6 },
+  button: { minWidth: 44, minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  primary: { minHeight: 48, paddingHorizontal: 22, alignItems: "center" },
+  underline: { alignSelf: "flex-start", borderBottomWidth: 1 },
+  end: { alignSelf: "flex-end" },
+  faded: { opacity: 0.45 },
+  off: { opacity: 0.25 },
   field: { gap: 4 },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderRadius: 8,
+  input: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 12 },
+  ruled: { minHeight: 44, paddingHorizontal: 0, paddingTop: 11, paddingBottom: 8 },
+  rule: { position: "absolute", right: 0, bottom: 0, left: 0, height: 1 },
+  ink: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    left: 0,
+    height: 2,
+    transformOrigin: "left",
+    pointerEvents: "none",
   },
-  problem: { padding: 14, borderRadius: 8 },
-  notice: { gap: 12 },
-  icon: {
-    width: 44,
-    height: 44,
-    borderWidth: 1,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  notice: { padding: 16, gap: 12 },
+  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  chevron: { width: 11, height: 11, borderTopWidth: 1, borderRightWidth: 1 },
   checkbox: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
   checkboxLabel: { flex: 1 },
   box: {
-    width: 24,
-    height: 24,
-    borderWidth: 2,
-    borderRadius: 6,
+    width: 22,
+    height: 22,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },

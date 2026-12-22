@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { unlockAdmin } from "../data/admin";
 import { explain } from "../data/errors";
 import { Button, Field, Problem, Stack, Text, useTask } from "./controls";
-import { Loading, Screen } from "./screen";
+import { Loading, PageTitle, Screen } from "./screen";
 import { useTheme } from "./theme";
 
 type State<T> =
@@ -54,7 +54,7 @@ export function AdminPage<T>({
     return (
       <Screen underHeader>
         <Stack>
-          <Text variant="heading">{title}</Text>
+          <PageTitle>{title}</PageTitle>
           <Problem message={state.message} />
           <Button label="Try again" onPress={() => void reload()} />
         </Stack>
@@ -77,21 +77,25 @@ export function AdminHeading({
 }) {
   const { busy, run } = useTask(explain);
   return (
-    <View style={styles.top}>
-      <View style={styles.grow}>
-        <Text variant="heading">{title}</Text>
-        <Text variant="small" muted>
-          Never shows what people write. Updated at{" "}
-          {new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeStyle: "short" }).format(at)}
-        </Text>
-      </View>
-      <Button
-        label="Refresh"
-        disabled={busy}
-        onPress={() => {
-          run(reload);
-        }}
-      />
+    <View>
+      <PageTitle
+        actions={
+          <Button
+            end
+            label="Refresh"
+            disabled={busy}
+            onPress={() => {
+              run(reload);
+            }}
+          />
+        }
+      >
+        {title}
+      </PageTitle>
+      <Text variant="small" muted>
+        Never shows what people write. Updated at{" "}
+        {new Intl.DateTimeFormat("en-CA", { timeZone: zone, timeStyle: "short" }).format(at)}
+      </Text>
     </View>
   );
 }
@@ -109,7 +113,7 @@ function Unlock({ onUnlocked }: { onUnlocked: () => Promise<void> }) {
   return (
     <Screen underHeader>
       <Stack>
-        <Text variant="heading">Admin</Text>
+        <PageTitle>Admin</PageTitle>
         <Problem message={problem} />
         <Field
           label="Admin password"
@@ -223,7 +227,6 @@ export function Table({
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 16 },
   grow: { flex: 1 },
   row: { flexDirection: "row", gap: 12, paddingVertical: 8, borderBottomWidth: 1 },
   head: { alignItems: "flex-end" },

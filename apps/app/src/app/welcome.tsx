@@ -48,13 +48,15 @@ function Statuses({ onNext }: { onNext: () => void }) {
         <Text variant="title">How it works</Text>
         <Text>A precept is a training you take on. Each day, you judge how each one held:</Text>
       </Stack>
-      <Stack gap={12}>
+      <Stack gap={20}>
         {STATUSES.map(({ key, name, meaning }) => (
-          <View key={key} style={[styles.status, { backgroundColor: theme[key].background }]}>
-            <Text variant="label" color={theme[key].ink}>
-              {name}
-            </Text>
-            <Text color={theme[key].ink}>{meaning}</Text>
+          <View key={key} style={styles.status}>
+            <View style={[styles.name, { backgroundColor: theme[key].background }]}>
+              <Text variant="label" color={theme[key].ink}>
+                {name}
+              </Text>
+            </View>
+            <Text>{meaning}</Text>
           </View>
         ))}
       </Stack>
@@ -75,7 +77,6 @@ function Statuses({ onNext }: { onNext: () => void }) {
 }
 
 function FivePrecepts({ onBack }: { onBack: () => void }) {
-  const theme = useTheme();
   const account = useAccount();
   const router = useRouter();
   const [timeZone, setTimeZone] = useState(account.timeZone ?? deviceTimeZone);
@@ -99,19 +100,17 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
   return (
     <Stack gap={24}>
       <Stack gap={8}>
-        <Text variant="title">The five precepts</Text>
+        <Text variant="title">Your precepts</Text>
         <Text>
-          You start with these. You can reword them to match your own practice or tradition, and add
-          or remove precepts, at any time.
+          The five precepts are only a starting point. At any time, you can reword or remove them,
+          add as many of your own as you like, and write a boundary for each: where you draw the
+          line.
         </Text>
       </Stack>
-      <View role="list">
-        {FIVE_PRECEPTS.map(({ title, boundary }) => (
-          <View key={title} role="listitem" style={[styles.precept, { borderColor: theme.line }]}>
+      <View role="list" style={styles.list}>
+        {FIVE_PRECEPTS.map(({ title }) => (
+          <View key={title} role="listitem">
             <Text variant="label">{title}</Text>
-            <Text variant="small" muted>
-              {boundary}
-            </Text>
           </View>
         ))}
       </View>
@@ -138,6 +137,7 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  status: { padding: 14, borderRadius: 8 },
-  precept: { borderTopWidth: 1, paddingVertical: 12 },
+  status: { gap: 4 },
+  name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8 },
+  list: { gap: 8 },
 });

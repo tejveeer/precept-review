@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#472058" />
+    <meta name="theme-color" content="#08090b" />
     <link rel="icon" href="data:," />
     <title>%WEB_TITLE%</title>
     <style>
@@ -17,10 +17,27 @@
       body {
         margin: 0;
         overflow: hidden;
-        background: light-dark(#fff, #17121c);
+        background: light-dark(#fff, #08090b);
       }
       #root {
         display: flex;
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: light-dark(#c9cacd, #3a3d42) transparent;
+      }
+      /* Long observations grow instead of scrolling inside their box. */
+      textarea {
+        field-sizing: content;
+        resize: none;
+      }
+      :focus-visible {
+        outline: 2px solid light-dark(#0b0c0e, #f1f1ee) !important;
+        outline-offset: 2px;
+      }
+      /* Text fields draw a line of ink instead. Clear, so that high-contrast modes still show it. */
+      :is(textarea, input:not([type="date"])):focus-visible {
+        outline-color: transparent !important;
       }
     </style>
   </head>

@@ -38,7 +38,7 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "The five precepts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
   await page.getByRole("button", { name: "Change" }).click();
@@ -96,6 +96,7 @@ test("a failed load can be retried", async ({ page }) => {
 test("settings: change the time zone and sign out", async ({ page }) => {
   await signIn(page, await createSettledUser("Quiet hour"));
   await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Search time zones").fill("tokyo");
