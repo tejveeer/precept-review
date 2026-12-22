@@ -14,7 +14,7 @@ import {
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
@@ -372,10 +372,15 @@ function Square({
   onPress: () => void;
 }) {
   const press = usePress(0.94);
+  const shown = useSharedValue(strength);
+  useEffect(() => {
+    shown.set(withTiming(strength, { duration: 260 }));
+  }, [shown, strength]);
+  const colour = useAnimatedStyle(() => ({ opacity: shown.get() }));
   const status = isStatus(cell.state) ? cell.state : null;
   const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
   return (
-    <Animated.View style={[styles.fade, { opacity: strength }]}>
+    <Animated.View style={colour}>
       <Pressable
         role="button"
         aria-pressed={selected}
@@ -423,7 +428,6 @@ const styles = StyleSheet.create({
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   keyButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 12, height: 12 },
-  fade: { transitionProperty: "opacity", transitionDuration: 260 },
   dim: { opacity: 0.25 },
   bold: { fontFamily: FONT.bold },
   row: { flexDirection: "row", alignItems: "center", gap: 3, paddingVertical: 1.5 },
