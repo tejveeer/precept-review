@@ -4,6 +4,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../../data/account";
 import { ACCOUNT_LIMIT, loadAdminAccounts, setAdmin, type AdminAccount } from "../../../data/admin";
+import { useNews } from "../../../data/meta";
 import { explain } from "../../../data/errors";
 import { AdminHeading, AdminPage, Table } from "../../../ui/admin";
 import { Button, Problem, Stack, Text, useTask } from "../../../ui/controls";
@@ -12,7 +13,8 @@ import { shortDate } from "../../../ui/dates";
 /** Who uses the app and when, but never what they write. */
 export default function AdminAccounts() {
   const router = useRouter();
-  const { userId, timeZone } = useAccount();
+  const { timeZone } = useAccount();
+  const { superadmin } = useNews();
   const zone = timeZone ?? "UTC";
   const day = (value: string) => shortDate(todayIn(zone, new Date(value)), todayIn(zone));
   return (
@@ -27,10 +29,9 @@ export default function AdminAccounts() {
             rows={accounts.map((a) => ({
               key: a.id,
               cells: [a.email, day(a.last_active_at), a.days_reviewing],
-              note: `${a.admin ? "Admin. " : ""}Joined ${day(a.joined_at)}${a.set_up ? "" : ", not set up yet"}`,
-              // Nobody removes themselves, so an admin can't lock themselves out by accident.
+              note: `${a.superadmin ? "Superadmin. " : a.admin ? "Admin. " : ""}Joined ${day(a.joined_at)}${a.set_up ? "" : ", not set up yet"}`,
               action:
-                a.admin && a.id === userId ? null : <AdminSwitch account={a} onChanged={reload} />,
+                superadmin && !a.superadmin ? <AdminSwitch account={a} onChanged={reload} /> : null,
             }))}
           />
           <Text variant="small" muted>
@@ -78,7 +79,7 @@ function AdminSwitch({
       <Text variant="small">
         {account.admin
           ? "They will no longer see these pages."
-          : "They will see every account, manage requests and choose admins."}
+          : "They will see every account and manage requests."}
       </Text>
       <Problem message={problem} />
       <View style={styles.actions}>

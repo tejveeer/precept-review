@@ -16,13 +16,28 @@ export interface Session {
 }
 
 /** Makes a real local user. Passwords exist only in the local setup, for this purpose. */
-export async function createUser(): Promise<Session> {
-  const response = await fetch(`${url}/auth/v1/signup`, {
+export const createUser = () =>
+  authenticate("signup", { email: `${randomUUID()}@example.test`, password: randomUUID() });
+
+// The address is set by supabase/superadmin.sql before the tests run.
+const SUPERADMIN = { email: "superadmin@example.test", password: "browser-tests-only" };
+export const signInSuperadmin = () => authenticate("token?grant_type=password", SUPERADMIN);
+/** Everyone shares this account, so e2e/setup.ts makes it once. */
+export async function createSuperadmin() {
+  const existing = await signInSuperadmin().catch(() => null);
+  if (!existing) await settle(await authenticate("signup", SUPERADMIN), ["Quiet hour"]);
+}
+
+async function authenticate(
+  path: string,
+  credentials: { email: string; password: string },
+): Promise<Session> {
+  const response = await fetch(`${url}/auth/v1/${path}`, {
     method: "POST",
     headers: { apikey: key, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: `${randomUUID()}@example.test`, password: randomUUID() }),
+    body: JSON.stringify(credentials),
   });
-  if (!response.ok) throw new Error(`Sign-up failed: ${await response.text()}`);
+  if (!response.ok) throw new Error(`Signing in failed: ${await response.text()}`);
   return (await response.json()) as Session;
 }
 
@@ -47,16 +62,20 @@ export async function createSettledUser(
   from = "2026-01-01",
 ): Promise<Session> {
   const session = await createUser();
+  await settle(session, [titles].flat(), from);
+  return session;
+}
+
+async function settle(session: Session, titles: string[], from = "2026-01-01") {
   await api(session, "profiles", { timezone: TIME_ZONE });
   await api(session, "rpc/change_precepts", {
-    operations: [titles].flat().map((title) => ({
+    operations: titles.map((title) => ({
       type: "create",
       title,
       boundary: null,
       effective_from: from,
     })),
   });
-  return session;
 }
 
 export const TIME_ZONE = "America/Toronto";

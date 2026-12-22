@@ -2,13 +2,7 @@ import { todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useAccount } from "../../../data/account";
-import {
-  changeAdminPassword,
-  loadOverview,
-  lockAdmin,
-  setAdmin,
-  type Overview,
-} from "../../../data/admin";
+import { changeAdminPassword, loadOverview, lockAdmin, type Overview } from "../../../data/admin";
 import { explain } from "../../../data/errors";
 import { useNews } from "../../../data/meta";
 import { BUILD } from "../../../data/report";
@@ -40,8 +34,8 @@ function Contents({
   reload: () => Promise<void>;
 }) {
   const router = useRouter();
-  const { userId, timeZone } = useAccount();
-  const { admin, refresh } = useNews();
+  const { timeZone } = useAccount();
+  const { admin } = useNews();
   const { busy, problem, run } = useTask(explain);
   const zone = timeZone ?? "UTC";
   const today = todayIn(zone);
@@ -134,31 +128,16 @@ function Contents({
       <Section title="Access">
         <ChangePassword onChanged={reload} />
         {admin ? null : (
-          <>
-            <Button
-              label="Make this account an admin"
-              disabled={busy}
-              onPress={() => {
-                run(async () => {
-                  await setAdmin(userId, true);
-                  await refresh();
-                });
-              }}
-            />
-            <Text variant="small" muted>
-              Admins open this page from Meta, without the password.
-            </Text>
-            <Button
-              label="Lock this page"
-              disabled={busy}
-              onPress={() => {
-                run(async () => {
-                  await lockAdmin();
-                  await reload();
-                });
-              }}
-            />
-          </>
+          <Button
+            label="Lock this page"
+            disabled={busy}
+            onPress={() => {
+              run(async () => {
+                await lockAdmin();
+                await reload();
+              });
+            }}
+          />
         )}
       </Section>
     </Stack>

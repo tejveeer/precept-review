@@ -16,6 +16,7 @@ interface Item {
 }
 interface News {
   admin: boolean;
+  superadmin: boolean;
   count: number;
   notices: { id: string; kind: string; body: string; mine: boolean }[];
 }
@@ -60,12 +61,14 @@ let admin: string;
 beforeEach(async () => {
   await owner("delete from private.requests");
   await owner("delete from private.admins");
+  await owner("delete from private.superadmin");
   await owner("select private.set_review_key('an earlier key'), private.set_review_key($1)", [KEY]);
   [ana, ben, admin] = [await createUser(), await createUser(), await createAdmin()];
 });
 afterAll(async () => {
   await owner("delete from private.requests");
   await owner("delete from private.admins");
+  await owner("delete from private.superadmin");
   await pool.end();
 });
 
@@ -208,11 +211,12 @@ describe("a completed request", () => {
     const notice = { id, kind: "bug", body: "Week loses its place" };
     expect(await news(ana)).toEqual({
       admin: false,
+      superadmin: false,
       count: 0,
       notices: [{ ...notice, mine: true }],
     });
     expect((await news(ben)).notices).toEqual([{ ...notice, mine: false }]);
-    expect(await news(other)).toEqual({ admin: false, count: 1, notices: [] });
+    expect(await news(other)).toMatchObject({ admin: false, count: 1, notices: [] });
 
     await call(ben, "close_notices($1)", [[id]]);
     expect(await news(ben)).toMatchObject({ count: 0, notices: [] });
@@ -261,22 +265,52 @@ describe("admin accounts", () => {
     expect((await errorFrom(call(ana, "admin_overview()"))).message).toBe("admin_locked");
   });
 
-  it("can make others admins and remove them, but not themselves", async () => {
-    await setAdmin(admin, ana, true);
-    await setAdmin(admin, ana, true);
-    const listed = await call<{ id: string; admin: boolean }[]>(ana, "admin_accounts()");
-    expect(listed.find((a) => a.id === ana)?.admin).toBe(true);
-    expect(listed.find((a) => a.id === ben)?.admin).toBe(false);
+  it("are chosen only by the superadmin", async () => {
+    const boss = await createUser();
+    await owner(
+      "update auth.users set email = 'Boss@example.test', email_confirmed_at = now() where id = $1",
+      [boss],
+    );
+    await owner("select private.set_superadmin(' boss@Example.test ')");
+    expect(await news(boss)).toMatchObject({ admin: true, superadmin: true });
+    expect(await news(admin)).toMatchObject({ admin: true, superadmin: false });
 
-    expect((await errorFrom(setAdmin(ana, ana, false))).message).toBe("own_account");
-    await setAdmin(admin, ana, false);
+    await setAdmin(boss, ana, true);
+    await setAdmin(boss, ana, true);
+    const listed = await call<{ id: string; admin: boolean; superadmin: boolean }[]>(
+      ana,
+      "admin_accounts()",
+    );
+    const of = (id: string) => listed.find((a) => a.id === id);
+    expect(of(boss)).toMatchObject({ admin: true, superadmin: true });
+    expect(of(ana)).toMatchObject({ admin: true, superadmin: false });
+    expect(of(ben)).toMatchObject({ admin: false, superadmin: false });
+
+    for (const [who, account, value] of [
+      [ana, ben, true],
+      [ana, boss, false],
+      [ben, ben, true],
+    ] as const)
+      expect((await errorFrom(setAdmin(who, account, value))).message).toBe("not_superadmin");
+    await setAdmin(boss, ana, false);
     expect((await errorFrom(call(ana, "admin_accounts()"))).message).toBe("admin_locked");
+    // Nothing takes this from the superadmin, not even a slip of their own.
+    await setAdmin(boss, boss, false);
+    expect((await news(boss)).superadmin).toBe(true);
   });
 
-  it("are the only ones who can manage requests or admins", async () => {
+  it("have no superadmin until its address is set and confirmed", async () => {
+    await owner("update auth.users set email = 'boss@example.test' where id = $1", [ana]);
+    await owner("update auth.users set email_confirmed_at = null where id = $1", [ana]);
+    expect((await errorFrom(setAdmin(ana, ana, true))).message).toBe("not_superadmin");
+    await owner("select private.set_superadmin('boss@example.test')");
+    expect(await news(ana)).toMatchObject({ admin: false, superadmin: false });
+    expect((await errorFrom(setAdmin(ana, ana, true))).message).toBe("not_superadmin");
+  });
+
+  it("are the only ones who can manage requests", async () => {
     const id = await add(ana);
     for (const work of [
-      () => setAdmin(ana, ana, true),
       () => move(ana, id, "requested", "in_progress"),
       () => call(ana, "admin_remove_request($1)", [id]),
     ])
@@ -304,6 +338,7 @@ describe("the Meta tables", () => {
   it("cannot be reached directly, or by anyone signed out", async () => {
     for (const table of [
       "admins",
+      "superadmin",
       "requests",
       "request_votes",
       "request_notices",

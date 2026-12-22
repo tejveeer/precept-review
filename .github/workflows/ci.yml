@@ -106,6 +106,9 @@ jobs:
       - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/initial-admin-password.sql
         env:
           ADMIN_INITIAL_PASSWORD: browser-tests-only
+      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/superadmin.sql
+        env:
+          SUPERADMIN_EMAIL: superadmin@example.test
       - run: pnpm --filter @precept-review/app exec playwright install --with-deps chromium
       - run: pnpm test:e2e
 
@@ -159,6 +162,17 @@ jobs:
             echo "::warning::The ADMIN_INITIAL_PASSWORD secret is missing, so the admin page may not open."
           else
             psql "$DATABASE_URL" -f supabase/initial-admin-password.sql
+          fi
+      - name: Set the superadmin
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          SUPERADMIN_EMAIL: ${{ secrets.SUPERADMIN_EMAIL }}
+          PGSSLMODE: require
+        run: |
+          if [ -z "$SUPERADMIN_EMAIL" ]; then
+            echo "::warning::The SUPERADMIN_EMAIL secret is missing, so the superadmin was not set."
+          else
+            psql "$DATABASE_URL" -q -o /dev/null -f supabase/superadmin.sql
           fi
       # The app's server code checks requests made in Meta. Its key is new each time, known only to it
       # and the database. Until both have the same one, requests wait for an admin.

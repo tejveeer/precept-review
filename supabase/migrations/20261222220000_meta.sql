@@ -13,6 +13,13 @@ create table private.admins (
   added_at timestamptz not null default now()
 );
 
+-- The one account that chooses admins, by the address it signs in with. Each deployment sets it, so
+-- the address is in neither the app nor the code. It is always an admin itself.
+create table private.superadmin (
+  id boolean primary key default true check (id),
+  email text not null check (email ~ '\S')
+);
+
 create table private.requests (
   id uuid primary key default gen_random_uuid(),
   created_by uuid not null references auth.users (id) on delete cascade,
@@ -54,20 +61,37 @@ create table private.meta_opened (
 );
 
 alter table private.admins enable row level security;
+alter table private.superadmin enable row level security;
 alter table private.requests enable row level security;
 alter table private.request_votes enable row level security;
 alter table private.request_notices enable row level security;
 alter table private.meta_opened enable row level security;
 revoke all on
-  private.admins, private.requests, private.request_votes, private.request_notices,
+  private.admins, private.superadmin, private.requests, private.request_votes, private.request_notices,
   private.meta_opened
   from public, anon, authenticated;
 
 -- Helpers -----------------------------------------------------------------------------------------
 
+create function private.set_superadmin(address text) returns void
+language sql set search_path = '' as $$
+  insert into private.superadmin (email) values (lower(btrim(address)))
+    on conflict (id) do update set email = excluded.email
+$$;
+
+-- Only a confirmed address counts, so nobody can claim it by just typing it.
+create function private.is_superadmin(account uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (
+    select from auth.users u join private.superadmin s on s.email = lower(u.email)
+    where u.id = account and u.email_confirmed_at is not null
+  )
+$$;
+
 create function private.is_admin(account uuid) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select from private.admins a where a.user_id = account)
+    or private.is_superadmin(account)
 $$;
 
 -- An admin account, or any account that has entered the password on this sign-in.
@@ -137,6 +161,7 @@ declare
 begin
   return jsonb_build_object(
     'admin', private.is_admin(me),
+    'superadmin', private.is_superadmin(me),
     'count', (
       select count(*) from private.requests r
       where (r.status = 'review' and private.is_admin(me))
@@ -339,22 +364,22 @@ begin
   delete from private.requests r where r.id = request;
 end $$;
 
--- Nobody can remove themselves, so an admin cannot lock themselves out by accident.
+-- Only the superadmin chooses admins. The password is not enough.
 create function public.admin_set_admin(account uuid, admin boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.require_admin();
+  if not private.is_superadmin(auth.uid()) then
+    raise exception 'not_superadmin';
+  end if;
   if admin then
     insert into private.admins (user_id) values (account) on conflict do nothing;
-  elsif account = auth.uid() then
-    raise exception 'own_account';
   else
     delete from private.admins a where a.user_id = account;
     delete from private.admin_sessions s where s.user_id = account;
   end if;
 end $$;
 
--- As before, with each account's id and whether it is an admin.
+-- As before, with each account's id and whether it is an admin or the superadmin.
 create or replace function public.admin_accounts() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -372,6 +397,7 @@ begin
         u.id,
         u.email::text as email,
         private.is_admin(u.id) as admin,
+        private.is_superadmin(u.id) as superadmin,
         u.created_at as joined_at,
         -- Greatest ignores nulls, such as someone who has not reviewed yet.
         greatest(u.created_at, u.last_sign_in_at, a.last_saved_at) as last_active_at,
@@ -393,6 +419,8 @@ begin
 end $$;
 
 revoke all on function
+  private.set_superadmin(text),
+  private.is_superadmin(uuid),
   private.is_admin(uuid),
   private.require_user(),
   private.meta_opened_at(uuid),

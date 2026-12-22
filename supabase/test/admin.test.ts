@@ -219,6 +219,7 @@ describe("the account list", () => {
       "joined_at",
       "last_active_at",
       "set_up",
+      "superadmin",
     ]);
     expect(JSON.stringify(all)).not.toMatch(/secret|breached/i);
     await owner("delete from auth.users where id = any($1)", [[writer, quiet]]);

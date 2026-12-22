@@ -1,6 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { api, createSettledUser, expectAccessible, signIn, type Session } from "./helpers";
+import {
+  api,
+  createSettledUser,
+  expectAccessible,
+  signIn,
+  signInSuperadmin,
+  type Session,
+} from "./helpers";
 
 // Requests are shared by everyone, and tests run at the same time, so each uses its own words.
 const words = (about: string) => `${about} ${randomUUID().slice(0, 8)}`;
@@ -10,9 +17,10 @@ const part = (page: Page, name: string) => page.getByRole("group", { name, exact
 
 async function createAdmin(): Promise<Session> {
   const session = await createSettledUser("Quiet hour");
-  // Set by supabase/initial-admin-password.sql before the tests run.
-  await api(session, "rpc/admin_unlock", { password: "browser-tests-only" });
-  await api(session, "rpc/admin_set_admin", { account: session.user.id, admin: true });
+  await api(await signInSuperadmin(), "rpc/admin_set_admin", {
+    account: session.user.id,
+    admin: true,
+  });
   return session;
 }
 
@@ -171,9 +179,11 @@ test("completing a request tells its maker personally, and everyone else with a 
   await theirs.context().close();
 });
 
-test("an admin can make another account an admin, who then needs no password", async ({ page }) => {
+test("the superadmin can make another account an admin, who needs no password", async ({
+  page,
+}) => {
   const other = await createSettledUser("Quiet hour");
-  await signIn(page, await createAdmin());
+  await signIn(page, await signInSuperadmin());
   await page.getByRole("link", { name: /^Meta/ }).click();
   await page.getByRole("button", { name: "Observability" }).click();
   await expect(page.getByRole("link", { name: /^Meta/ })).toHaveAttribute("aria-current", "page");
@@ -196,6 +206,10 @@ test("an admin can make another account an admin, who then needs no password", a
   await page.getByRole("link", { name: /^Meta/ }).click();
   await page.getByRole("button", { name: "Observability" }).click();
   await expect(page.getByText("Finished setting up")).toBeVisible();
+  // An admin sees accounts, but can't choose admins.
+  await page.getByRole("button", { name: "View accounts" }).click();
+  await expect(row).toContainText("Admin. Joined");
+  await expect(page.getByRole("button", { name: /admin/i })).toHaveCount(0);
 });
 
 test("someone who isn't an admin sees no switch and no controls", async ({ page }) => {

@@ -79,13 +79,15 @@ export const voteRequest = (request: string, wanted: boolean) =>
 interface News {
   /** Whether this account is an admin. */
   admin: boolean;
+  /** Whether this account chooses the admins. */
+  superadmin: boolean;
   /** Completed since Meta was last opened, apart from those in `notices`. */
   count: number;
   /** Completed requests that this person made or upvoted, until they close the notice. */
   notices: RequestNotice[];
 }
 
-const NONE: News = { admin: false, count: 0, notices: [] };
+const NONE: News = { admin: false, superadmin: false, count: 0, notices: [] };
 
 interface NewsContextValue extends News {
   refresh: () => Promise<void>;

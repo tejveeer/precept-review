@@ -18,6 +18,8 @@ export interface Overview {
 export interface AdminAccount {
   id: string;
   admin: boolean;
+  /** The one account that chooses admins. */
+  superadmin: boolean;
   email: string;
   joined_at: string;
   last_active_at: string;
@@ -45,7 +47,7 @@ export const publishRequest = (request: string, body: string) =>
 
 export const removeRequest = (request: string) => change("admin_remove_request", { request });
 
-/** Admins open the admin pages without the password. */
+/** Admins open the admin pages without the password. Only the superadmin can choose them. */
 export const setAdmin = (account: string, admin: boolean) =>
   change("admin_set_admin", { account, admin });
 

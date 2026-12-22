@@ -35,7 +35,7 @@ What you enter stays on this computer and is kept between runs. Press Ctrl+C to 
 
 ### Browser tests
 
-With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, then:
+With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, set the admin password to `browser-tests-only` and the superadmin to `superadmin@example.test` ([below](#admin-page)), then:
 
     pnpm test:e2e
 
@@ -53,7 +53,11 @@ New requests in Meta are checked and reworded by Claude, in `apps/app/worker`. T
 
 ### Admin page
 
-`/admin` shows usage totals and errors. Sign in, then enter the admin password. Choose **Make this account an admin** there to open it from Meta without the password from then on, and to manage the requests there; admins can make other accounts admins under **View accounts**.
+`/admin` shows usage totals and errors. Admins open it from Meta, as Observability, and manage the requests there. Anyone else signed in can open it with the admin password.
+
+One account, the superadmin, chooses the admins, under **View accounts**. It is the account that signs in with the address in the repository secret `SUPERADMIN_EMAIL`; each deployment applies it. To set it locally:
+
+    SUPERADMIN_EMAIL=... psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/superadmin.sql
 
 The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
 
