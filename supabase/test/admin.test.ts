@@ -121,12 +121,19 @@ describe("the admin password", () => {
     expect(await unlock(user, session, PASSWORD)).toBe("wrong");
   });
 
-  it("must be long enough, and short enough to be checked in full", async () => {
+  it("can be any length, and all of it counts, but it cannot be empty", async () => {
     await unlock(user, session);
-    for (const bad of ["too short", "é".repeat(37)]) {
-      expect((await errorFrom(change(PASSWORD, bad))).message).toBe("invalid_password");
-      expect((await errorFrom(setInitial(bad))).message).toBe("invalid_password");
-    }
+    const long = "é".repeat(200);
+    expect(await change(PASSWORD, long)).toBe("ok");
+    expect(await unlock(user, session, long.slice(0, -1))).toBe("wrong");
+    expect(await change(long, "x")).toBe("ok");
+    expect(await unlock(user, session, "x")).toBe("ok");
+    expect((await errorFrom(change("x", ""))).message).toBe("invalid_password");
+
+    await owner("delete from private.admin_password");
+    expect((await errorFrom(setInitial(""))).message).toBe("invalid_password");
+    await setInitial("y");
+    expect(await unlock(user, session, "y")).toBe("ok");
   });
 
   it("is stored only as a hash", async () => {
