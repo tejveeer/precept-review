@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { IconButton, Text } from "./controls";
+import { Text } from "./controls";
 import { useTheme } from "./theme";
 
 const ROW = 64;
@@ -15,7 +15,10 @@ export interface ReorderItem {
   title: string;
 }
 
-/** Rows can be dragged by their handle, or moved one step with buttons. */
+/**
+ * Rows are dragged by their handle. The handle is also a slider, so that arrow keys and screen
+ * readers can move a row one step at a time.
+ */
 export function ReorderList({
   items,
   onChange,
@@ -46,6 +49,17 @@ export function ReorderList({
     </View>
   );
 }
+
+/** Arrow keys on the web, which React Native's own types don't cover. */
+const onArrow = (step: (by: 1 | -1) => void): object => ({
+  onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+    const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+    if (!by) return;
+    // Otherwise the page scrolls as well.
+    event.preventDefault();
+    step(by > 0 ? 1 : -1);
+  },
+});
 
 function Row({
   title,
@@ -87,6 +101,10 @@ function Row({
       setDragging(false);
     },
   });
+  const step = (by: 1 | -1) => {
+    const to = index + by;
+    if (!disabled && to >= 0 && to < count) onMove(to);
+  };
   const position = useAnimatedStyle(() => ({ transform: [{ translateY: top.get() }] }));
 
   return (
@@ -103,31 +121,31 @@ function Row({
       ]}
     >
       <GestureDetector gesture={drag} touchAction="none">
-        <View testID={`drag-${title}`} aria-hidden style={styles.handle}>
-          <Text muted style={styles.grip}>
-            ⠿
-          </Text>
+        <View
+          testID={`drag-${title}`}
+          role="slider"
+          aria-label={`Move ${title}`}
+          aria-valuemin={1}
+          aria-valuemax={count}
+          aria-valuenow={index + 1}
+          aria-valuetext={`${index + 1} of ${count}`}
+          aria-disabled={disabled}
+          tabIndex={0}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            step(nativeEvent.actionName === "increment" ? 1 : -1);
+          }}
+          {...onArrow(step)}
+          style={styles.handle}
+        >
+          {[0, 1, 2, 3, 4, 5].map((dot) => (
+            <View key={dot} style={[styles.dot, { backgroundColor: theme.muted }]} />
+          ))}
         </View>
       </GestureDetector>
       <Text variant="item" numberOfLines={2} style={styles.title}>
         {title}
       </Text>
-      <IconButton
-        points="up"
-        label={`Move ${title} up`}
-        disabled={disabled || index === 0}
-        onPress={() => {
-          onMove(index - 1);
-        }}
-      />
-      <IconButton
-        points="down"
-        label={`Move ${title} down`}
-        disabled={disabled || index === count - 1}
-        onPress={() => {
-          onMove(index + 1);
-        }}
-      />
     </Animated.View>
   );
 }
@@ -140,10 +158,18 @@ const styles = StyleSheet.create({
     height: ROW,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
   },
   lifted: { zIndex: 1 },
-  handle: { width: 32, height: ROW, justifyContent: "center" },
-  grip: { fontSize: 22, userSelect: "none" },
+  handle: {
+    width: 44,
+    height: ROW,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignContent: "center",
+    gap: 5,
+    // Leaves room for two dots on a line, at the left edge.
+    paddingRight: 30,
+  },
+  dot: { width: 4, height: 4 },
   title: { flex: 1 },
 });

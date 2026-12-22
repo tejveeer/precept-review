@@ -1,4 +1,4 @@
-# Precept Review
+# Precepts
 
 A free daily review of the Buddhist precepts. Web first, then Android.
 

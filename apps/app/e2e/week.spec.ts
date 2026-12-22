@@ -81,9 +81,9 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   expect(await dot.boundingBox()).toEqual(before);
   await expect(page.getByRole("status")).toContainText("One, breached");
   await expect(page.getByRole("status")).toContainText("Slipped");
-  const colour = await square(page, "One", "Breached").evaluate(
-    (element) => getComputedStyle(element).backgroundColor,
-  );
+  const colour = await square(page, "One", "Breached")
+    .getByTestId("square")
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
   await page.getByRole("button", { name: "Open this day" }).click();
   const breached = page
     .getByRole("group", { name: "One status" })
@@ -92,6 +92,27 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   // A status is the same colour in both views.
   await expect(breached.locator("> div").first()).toHaveCSS("background-color", colour);
   await expect(page.getByLabel("One observation")).toHaveValue("Slipped");
+});
+
+test("a square gives under a press, and its dot stays where it is", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const session = await createSettledUser(["One"], addDays(monday(), -14));
+  const v = await ids(session);
+  await api(session, "rpc/save_day", {
+    day: monday(),
+    entries: [{ version_id: v["One"], status: "breached", observation: "Slipped" }],
+  });
+  await openWeek(page, session);
+  const one = square(page, "One", "Breached");
+  const width = async () => (await one.getByTestId("square").boundingBox())?.width ?? 0;
+  const dot = one.getByTestId("observation-dot");
+  const [rest, before] = [await width(), await dot.boundingBox()];
+  await one.hover();
+  await page.mouse.down();
+  await expect.poll(width).toBeLessThan(rest * 0.9);
+  expect(await dot.boundingBox()).toEqual(before);
+  await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(rest, 0);
 });
 
 test("the key highlights one status", async ({ page }) => {

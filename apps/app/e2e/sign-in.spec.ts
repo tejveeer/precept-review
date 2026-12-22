@@ -51,7 +51,7 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expect(page.getByRole("heading", { name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await page.getByRole("link", { name: "Precepts" }).click();
-  await expect(page.getByRole("heading", { name: "Precepts in effect" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "In effect now" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group")).toHaveCount(5);
   const shown = await page

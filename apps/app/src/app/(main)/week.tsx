@@ -14,12 +14,14 @@ import {
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { dayColumn, dayHeading, shortDate, weekRange } from "../../ui/dates";
+import { usePress } from "../../ui/press";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
 import { FONT, useTheme, type Theme } from "../../ui/theme";
@@ -307,48 +309,20 @@ function Row({
         <Text variant={compact ? "small" : "body"}>{compact ? version.title : label}</Text>
       </View>
       {row.cells.map((cell) => {
-        const status = isStatus(cell.state) ? cell.state : null;
-        const isSelected = selected?.versionId === version.id && selected.date === cell.date;
-        const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
         return (
           <View key={cell.date} role="cell" style={styles.dayCell}>
-            <Pressable
-              role="button"
-              aria-pressed={isSelected}
-              aria-label={`${version.title}, ${dayHeading(cell.date, today)}: ${STATE_NAMES[cell.state]}${
+            <Square
+              cell={cell}
+              label={`${version.title}, ${dayHeading(cell.date, today)}: ${STATE_NAMES[cell.state]}${
                 cell.observation ? `, ${cell.observation}` : ""
               }`}
+              theme={theme}
+              selected={selected?.versionId === version.id && selected.date === cell.date}
+              dim={highlight !== null && cell.state !== highlight}
               onPress={() => {
                 onSelect(cell);
               }}
-              style={[
-                styles.square,
-                status
-                  ? { backgroundColor: theme[status].background }
-                  : quiet
-                    ? null
-                    : { backgroundColor: theme.soft },
-                isSelected && [styles.selected, { outlineColor: theme.ink }],
-                highlight && status !== highlight && styles.dim,
-              ]}
-            >
-              {/* On top of the square rather than a border of it, which would push the dot inwards. */}
-              {isSelected ? (
-                <View style={[styles.ring, { borderColor: theme.background }]} />
-              ) : null}
-              <Text variant="label" aria-hidden color={status ? theme[status].ink : theme.muted}>
-                {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
-              </Text>
-              {cell.observation ? (
-                <View
-                  testID="observation-dot"
-                  style={[
-                    styles.dot,
-                    { backgroundColor: status ? theme[status].ink : theme.muted },
-                  ]}
-                />
-              ) : null}
-            </Pressable>
+            />
           </View>
         );
       })}
@@ -360,6 +334,63 @@ function Row({
         </View>
       )}
     </View>
+  );
+}
+
+/** One day of one precept. The square gives under a press; the dot of an observation stays still. */
+function Square({
+  cell,
+  label,
+  theme,
+  selected,
+  dim,
+  onPress,
+}: {
+  cell: WeekCell;
+  label: string;
+  theme: Theme;
+  selected: boolean;
+  dim: boolean;
+  onPress: () => void;
+}) {
+  const press = usePress(0.86);
+  const status = isStatus(cell.state) ? cell.state : null;
+  const quiet = cell.state === "not_in_effect" || cell.state === "not_yet_due";
+  return (
+    <Pressable
+      role="button"
+      aria-pressed={selected}
+      aria-label={label}
+      onPress={onPress}
+      {...press.handlers}
+      style={[selected && styles.above, dim && styles.dim]}
+    >
+      <Animated.View
+        testID="square"
+        style={[
+          styles.square,
+          status
+            ? { backgroundColor: theme[status].background }
+            : quiet
+              ? null
+              : { backgroundColor: theme.soft },
+          selected && [styles.selected, { outlineColor: theme.ink }],
+          press.style,
+        ]}
+      >
+        {/* On top of the square rather than a border of it, which would push the letter inwards. */}
+        {selected ? <View style={[styles.ring, { borderColor: theme.background }]} /> : null}
+        <Text variant="label" aria-hidden color={status ? theme[status].ink : theme.muted}>
+          {status ? LETTER[status] : cell.state === "not_assessed" ? "–" : ""}
+        </Text>
+      </Animated.View>
+      {cell.observation ? (
+        <View
+          testID="observation-dot"
+          style={[styles.dot, { backgroundColor: status ? theme[status].ink : theme.muted }]}
+        />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -381,7 +412,8 @@ const styles = StyleSheet.create({
   right: { textAlign: "right" },
   square: { height: 46, alignItems: "center", justifyContent: "center" },
   ring: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderWidth: 2 },
-  selected: { outlineWidth: 2, outlineStyle: "solid", zIndex: 1 },
+  selected: { outlineWidth: 2, outlineStyle: "solid" },
+  above: { zIndex: 1 },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
   details: { minHeight: 96 },
 });

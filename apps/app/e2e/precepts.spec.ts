@@ -198,11 +198,14 @@ test("never saves with a date other than the one shown", async ({ page }) => {
   await expect(status(page)).toContainText("Saved.");
 });
 
-test("reorder with buttons and by dragging", async ({ page }) => {
+test("reorder with the keyboard and by dragging", async ({ page }) => {
   await openPrecepts(page, await createSettledUser(["One", "Two", "Three"]));
   await page.getByRole("button", { name: "Reorder" }).click();
-  await expect(page.getByRole("button", { name: "Move One up" })).toBeDisabled();
-  await page.getByRole("button", { name: "Move One down" }).click();
+  const one = page.getByRole("slider", { name: "Move One" });
+  await one.press("ArrowUp");
+  await expect(one).toHaveAttribute("aria-valuetext", "1 of 3");
+  await one.press("ArrowDown");
+  await expect(one).toHaveAttribute("aria-valuetext", "2 of 3");
   await page.waitForTimeout(300);
   await expectAccessible(page);
 
@@ -215,7 +218,7 @@ test("reorder with buttons and by dragging", async ({ page }) => {
   await page.mouse.move(to.x + 20, to.y + 20, { steps: 10 });
   await page.mouse.up();
   await page.getByRole("button", { name: "Save order" }).click();
-  await expect(page.getByRole("heading", { name: "Precepts in effect" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "In effect now" })).toBeVisible();
   expect(await titles(page)).toEqual(["Three", "Two", "One"]);
   await page.reload();
   await expect(item(page, "Two")).toBeVisible();

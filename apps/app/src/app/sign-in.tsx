@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { StyleSheet } from "react-native";
 import { explain } from "../data/errors";
 import { signInLocally, signInWithGoogle } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
@@ -17,17 +17,11 @@ export default function SignIn() {
   return (
     <Screen>
       <Stack gap={24}>
-        <Stack gap={20}>
-          <View>
-            <Text variant="title">Precept review</Text>
-            <Text variant="heading" role="none" aria-level={undefined}>
-              A daily review of the precepts you keep
-            </Text>
-          </View>
-          <Text>
-            Review each day, then see your whole week at a glance. Start with the five Buddhist
-            precepts, and change them or add your own. Free, with no ads, streaks or scores.
+        <Stack gap={8}>
+          <Text variant="name" style={styles.name}>
+            Precepts
           </Text>
+          <Text>Review each day. See your week at a glance.</Text>
         </Stack>
         <Problem message={problem ?? (reason ? (REASONS[reason] ?? null) : null)} />
         <Button
@@ -47,10 +41,11 @@ export default function SignIn() {
             }}
           />
         ) : null}
-        <Text variant="small" muted>
-          Your email address is kept to identify your account. Your name and photo are not.
-        </Text>
       </Stack>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  name: { fontSize: 52, lineHeight: 60, letterSpacing: -1.4 },
+});
