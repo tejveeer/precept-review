@@ -8,6 +8,14 @@
     <meta name="theme-color" content="#08090b" />
     <link rel="icon" href="data:," />
     <title>%WEB_TITLE%</title>
+    <script>
+      // The appearance chosen in Settings, before anything is drawn. See src/ui/appearance.ts.
+      try {
+        const chosen = localStorage.getItem("appearance");
+        if (chosen === "light" || chosen === "dark")
+          document.documentElement.style.colorScheme = chosen;
+      } catch {}
+    </script>
     <style>
       html,
       body,
