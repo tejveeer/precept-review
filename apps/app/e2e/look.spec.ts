@@ -14,6 +14,8 @@ test("each view has its own picture, and moving pictures cause no errors", async
   await expect(page.getByTestId("picture-roses")).toBeVisible();
   await page.getByRole("link", { name: "Precepts" }).click();
   await expect(page.getByTestId("picture-tree")).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByTestId("picture-meadow")).toBeVisible();
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
