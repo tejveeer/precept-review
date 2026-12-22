@@ -102,15 +102,15 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
       <Stack gap={8}>
         <Text variant="title">Your precepts</Text>
         <Text>
-          The five precepts are only a starting point. Reword or remove any of them, and add as many
-          of your own as you like, at any time.
+          The five precepts are only a starting point. At any time, you can reword or remove them,
+          add as many of your own as you like, and write a boundary for each: where you draw the
+          line.
         </Text>
       </Stack>
       <View role="list" style={styles.list}>
-        {FIVE_PRECEPTS.map(({ title, boundary }) => (
+        {FIVE_PRECEPTS.map(({ title }) => (
           <View key={title} role="listitem">
             <Text variant="label">{title}</Text>
-            <Text muted>{boundary}</Text>
           </View>
         ))}
       </View>
@@ -139,5 +139,5 @@ function FivePrecepts({ onBack }: { onBack: () => void }) {
 const styles = StyleSheet.create({
   status: { gap: 4 },
   name: { alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 8 },
-  list: { gap: 16 },
+  list: { gap: 8 },
 });

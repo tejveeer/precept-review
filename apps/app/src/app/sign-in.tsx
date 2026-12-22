@@ -25,8 +25,8 @@ export default function SignIn() {
             </Text>
           </View>
           <Text>
-            Start with the five Buddhist precepts, then change them or add your own. Free, with no
-            ads, streaks or scores.
+            Review each day, then see your whole week at a glance. Start with the five Buddhist
+            precepts, and change them or add your own. Free, with no ads, streaks or scores.
           </Text>
         </Stack>
         <Problem message={problem ?? (reason ? (REASONS[reason] ?? null) : null)} />
