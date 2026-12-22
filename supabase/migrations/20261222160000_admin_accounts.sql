@@ -1,14 +1,6 @@
--- The list of accounts on the admin page: who is using the app and when, never what they write.
+-- The accounts page for the admin: each email address and when it was active, never what they write.
 
--- Enough of an address to tell accounts apart: "ana…@example.org".
-create function private.mask_email(email text) returns text
-language sql immutable set search_path = '' as $$
-  select left(email, case when position('@' in email) > 4 then 3 else 1 end)
-    || '…' || substring(email from '@.*$')
-$$;
-revoke all on function private.mask_email(text) from public, anon, authenticated;
-
--- The 100 most recently active accounts. Days are in the time zone of whoever is looking.
+-- The 500 most recently active accounts. Days are in the time zone of whoever is looking.
 create function public.admin_accounts() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -23,7 +15,7 @@ begin
     select coalesce(jsonb_agg(to_jsonb(l) order by l.last_active_at desc nulls last), '[]')
     from (
       select
-        private.mask_email(u.email::text) as email,
+        u.email::text as email,
         u.created_at as joined_at,
         -- Greatest ignores nulls, such as someone who has not reviewed yet.
         greatest(u.created_at, u.last_sign_in_at, a.last_saved_at) as last_active_at,
@@ -39,7 +31,7 @@ begin
         from public.assessments where user_id = u.id
       ) a
       order by last_active_at desc nulls last
-      limit 100
+      limit 500
     ) l
   );
 end $$;

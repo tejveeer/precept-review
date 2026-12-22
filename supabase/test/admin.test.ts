@@ -206,8 +206,8 @@ describe("the account list", () => {
     const mine = all.filter((a) => a.email.endsWith(domain));
     // Most recently active first.
     expect(mine.map((a) => [a.email, a.set_up, a.days_reviewing])).toEqual([
-      [`wri…@${domain}`, true, 1],
-      [`a…@${domain}`, false, 0],
+      [`writer.name@${domain}`, true, 1],
+      [`abc@${domain}`, false, 0],
     ]);
     expect(Date.now() - Date.parse(mine[0]?.last_active_at ?? "")).toBeLessThan(60_000);
     expect(Date.parse(mine[1]?.last_active_at ?? "")).toBe(Date.parse("2026-01-05T12:00:00Z"));
@@ -218,7 +218,7 @@ describe("the account list", () => {
       "last_active_at",
       "set_up",
     ]);
-    expect(JSON.stringify(all)).not.toMatch(/secret|breached|writer/i);
+    expect(JSON.stringify(all)).not.toMatch(/secret|breached/i);
     await owner("delete from auth.users where id = any($1)", [[writer, quiet]]);
   });
 });

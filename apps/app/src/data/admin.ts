@@ -14,9 +14,7 @@ export interface Overview {
   errors: { code: string; place: string; build: string; count: number; last_at: string }[];
 }
 
-/** The most recently active first, at most 100. */
 export interface AdminAccount {
-  /** Shortened, such as "ana…@example.org". */
   email: string;
   joined_at: string;
   last_active_at: string;
@@ -25,19 +23,20 @@ export interface AdminAccount {
   days_reviewing: number;
 }
 
+/** The most accounts the database returns. */
+export const ACCOUNT_LIMIT = 500;
+
 /** Null when the admin password has to be entered first. */
-export async function loadAdmin(): Promise<{
-  overview: Overview;
-  accounts: AdminAccount[];
-} | null> {
-  const [overview, accounts] = await Promise.all([
-    supabase.rpc("admin_overview"),
-    supabase.rpc("admin_accounts"),
-  ]);
-  const error = overview.error ?? accounts.error;
-  if (error?.message === "admin_locked") return null;
-  if (error) throw error;
-  return { overview: overview.data as Overview, accounts: accounts.data as AdminAccount[] };
+export const loadOverview = () => load<Overview>("admin_overview");
+
+/** The most recently active first. Null when the admin password has to be entered first. */
+export const loadAdminAccounts = () => load<AdminAccount[]>("admin_accounts");
+
+async function load<T>(name: string): Promise<T | null> {
+  const loaded = await supabase.rpc(name);
+  if (loaded.error?.message === "admin_locked") return null;
+  if (loaded.error) throw loaded.error;
+  return loaded.data as T;
 }
 
 export async function unlockAdmin(password: string): Promise<void> {
