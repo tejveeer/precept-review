@@ -15,10 +15,10 @@ const rising = findAll("[data-rise]");
 /* A little weight in the scroll: a wheel moves the goal, and the page follows it. */
 
 /** Seconds the page trails the wheel, and the demo trails the page. More is heavier. */
-const WEIGHT = 0.115;
-const TRAIL = 0.067;
+const WEIGHT = 0.132;
+const TRAIL = 0.077;
 /** How much of the wheel's distance the page covers. */
-const REACH = 0.91;
+const REACH = 0.9;
 let goal = scrollY;
 let here = scrollY;
 let gliding = false;
