@@ -236,6 +236,20 @@ describe("a completed request", () => {
     expect((await news(ben)).count).toBe(2);
   });
 
+  it("counts as an admin's when a migration added it", async () => {
+    const [row] = await owner<{ id: string }>(
+      "insert into private.requests (kind, body, status) values ('feature', 'MCP', 'in_progress') returning id",
+    );
+    const id = row?.id ?? "";
+    await vote(ana, id);
+    expect(await open(ana)).toMatchObject([{ id, mine: false, voted: true, votes: 1 }]);
+    await move(admin, id, "in_progress", "completed");
+    expect(await news(ana)).toMatchObject({ count: 1, notices: [] });
+    expect((await errorFrom(move(admin, id, "in_progress", "completed"))).message).toBe(
+      "request_changed",
+    );
+  });
+
   it("clears the number when Meta is opened, marked as new that once", async () => {
     await complete(await add(admin));
     expect((await open(ben))[0]?.new).toBe(true);

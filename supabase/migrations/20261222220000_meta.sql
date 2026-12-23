@@ -22,7 +22,8 @@ create table private.superadmin (
 
 create table private.requests (
   id uuid primary key default gen_random_uuid(),
-  created_by uuid not null references auth.users (id) on delete cascade,
+  -- Null when a migration added it, which counts as made by an admin.
+  created_by uuid references auth.users (id) on delete cascade,
   kind public.request_kind not null,
   body text not null check (body ~ '\S' and char_length(body) <= 300),
   status public.request_status not null default 'review',
@@ -135,7 +136,7 @@ language sql stable set search_path = '' as $$
   from (
     select
       r.id, r.kind, r.body, r.status, r.created_at, r.completed_at,
-      r.created_by = account as mine,
+      coalesce(r.created_by = account, false) as mine,
       (select count(*) from private.request_votes v where v.request_id = r.id) as votes,
       exists (
         select from private.request_votes v where v.request_id = r.id and v.user_id = account
@@ -175,7 +176,7 @@ begin
       select coalesce(
         jsonb_agg(
           jsonb_build_object(
-            'id', r.id, 'kind', r.kind, 'body', r.body, 'mine', r.created_by = me
+            'id', r.id, 'kind', r.kind, 'body', r.body, 'mine', coalesce(r.created_by = me, false)
           ) order by r.completed_at desc
         ),
         '[]'
@@ -330,10 +331,10 @@ begin
     set status = next, completed_at = case when next = 'completed' then now() end
     where r.id = request and r.status = seen and seen <> next
     returning r.created_by into creator;
-  if creator is null then
+  if not found then
     raise exception 'request_changed';
   end if;
-  if next = 'completed' and not private.is_admin(creator) then
+  if next = 'completed' and creator is not null and not private.is_admin(creator) then
     insert into private.request_notices (request_id, user_id)
       select request, creator
       union
