@@ -8,7 +8,7 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web && pnpm --filter @precept-review/site build && pnpm --filter @precept-review/site add-to-app",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run worker",
+    "test": "vitest run worker src",
     "test:e2e": "playwright test"
   },
   "dependencies": {

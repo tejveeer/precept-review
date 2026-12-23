@@ -11,10 +11,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NewsProvider, useNews } from "../../data/meta";
 import { PreceptDraftProvider } from "../../data/precept-draft";
 import { ReviewDraftProvider } from "../../data/review-draft";
+import { TourProvider } from "../../data/tour";
 import { Text } from "../../ui/controls";
 import { COLUMN, useLayout } from "../../ui/layout";
 import { PersonalNews } from "../../ui/news";
 import { FONT, useTheme } from "../../ui/theme";
+import { Tour } from "../../ui/tour";
 
 const TABS = [
   { href: "/day", label: "Day" },
@@ -33,13 +35,16 @@ export default function MainLayout() {
     <PreceptDraftProvider>
       <ReviewDraftProvider>
         <NewsProvider>
-          <View style={styles.fill}>
+          <TourProvider>
             <View style={styles.fill}>
-              <Slot />
+              <View style={styles.fill}>
+                <Slot />
+                <Tour />
+              </View>
+              <PersonalNews />
+              <Tabs />
             </View>
-            <PersonalNews />
-            <Tabs />
-          </View>
+          </TourProvider>
         </NewsProvider>
       </ReviewDraftProvider>
     </PreceptDraftProvider>

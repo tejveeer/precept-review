@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { useFirstRun } from "../../data/first-run";
+import { planTour } from "../../data/tour";
 import { Button, Problem, Row, Text, useTask } from "../../ui/controls";
 import { explainChange } from "../../ui/precept-fields";
 import { useStep, WelcomePage } from "../../ui/welcome-page";
@@ -21,6 +22,8 @@ export default function Confirm() {
     const planned = plan();
     if (!planned.ok) throw explainChange(planned.problem);
     if (timeZone !== account.timeZone) await account.setTimeZone(timeZone);
+    // First, because the app opens as soon as there are precepts.
+    await planTour(account.userId);
     await account.changePrecepts(planned.operations);
     router.replace("/");
   };
