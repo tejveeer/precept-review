@@ -11,7 +11,7 @@ import Animated from "react-native-reanimated";
 import { Text } from "./controls";
 import { dayColumn, dayHeading, monthName } from "./dates";
 import { SQUARE_GIVE, usePress } from "./press";
-import { isQuiet, isStatus, LETTER, STATE_NAMES, useStrength } from "./review-squares";
+import { isQuiet, isStatus, STATE_NAMES, useStrength } from "./review-squares";
 import { FONT, useTheme } from "./theme";
 
 /** A calendar with one status for each day. Selecting a day opens it. */
@@ -63,7 +63,7 @@ export function MonthGrid({
   );
 }
 
-/** One day. Days with nothing to see yet show only their number and can't be pressed. */
+/** One day: its date on the colour of its status. Days with nothing to see yet can't be pressed. */
 function Day({
   day,
   today,
@@ -108,26 +108,11 @@ function Day({
           ]}
         >
           <Text
-            variant="small"
             aria-hidden
             color={status ? theme[status].ink : day.date === today ? theme.ink : theme.muted}
             style={day.date === today && styles.bold}
           >
             {dayColumn(day.date).day}
-          </Text>
-          <Text
-            variant="label"
-            aria-hidden
-            color={status ? theme[status].ink : theme.muted}
-            style={styles.letter}
-          >
-            {status
-              ? LETTER[status]
-              : partly
-                ? `${String(day.assessed)}/${String(day.total)}`
-                : quiet
-                  ? ""
-                  : "–"}
           </Text>
         </Animated.View>
       </Pressable>
@@ -137,9 +122,9 @@ function Day({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 3, paddingVertical: 1.5 },
-  cell: { flex: 1 },
+  // Squares keep to one size, and shrink only where a phone has no room for seven.
+  cell: { flex: 1, maxWidth: 44 },
   weekday: { textAlign: "center" },
-  square: { height: 56, paddingHorizontal: 6, paddingVertical: 3, justifyContent: "space-between" },
-  letter: { textAlign: "right" },
+  square: { aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   bold: { fontFamily: FONT.bold },
 });

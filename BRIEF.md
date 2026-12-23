@@ -105,9 +105,9 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 
 **Monthly**
 
-- A calendar from Monday to Sunday, with one status for each day, coloured and lettered like the squares in Weekly.
+- A compact calendar from Monday to Sunday. Each day is a small square with only its date, on the colour of its status. The key and screen readers name the status.
 - A day is Breached if any precept was. Otherwise it is Fragile if any precept was. It is Stable only if every precept on the list that day was assessed as Stable.
-- A day with some precepts not assessed, and none Fragile or Breached, has no status. It shows how many were assessed, such as 3/5.
+- A day with some precepts not assessed, and none Fragile or Breached, has no status. Its square is grey, like a day not assessed at all, and a screen reader hears how many were.
 - Previous and next month, and a This month button. Future months are unavailable.
 - The key counts days, and highlights them when pressed.
 - Selecting a day opens its week in Weekly. Days still to come, or with nothing on the list, can't be selected.
@@ -135,7 +135,7 @@ Quiet words beside one living picture. This replaces the look of the reference p
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
-Minimum touch target 44 px. Status is never shown by colour alone. Full keyboard and screen-reader support.
+Minimum touch target 44 px. Status is never shown by colour alone, except in the monthly calendar, where highlighting one in the key picks out its days. Full keyboard and screen-reader support.
 
 ### Motion
 
