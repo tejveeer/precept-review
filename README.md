@@ -1,6 +1,6 @@
 # Precepts
 
-A free daily review of the Buddhist precepts. Web first, then Android.
+A free daily review of the Buddhist precepts, at https://precepts.me. Web first.
 
 In early development. See [BRIEF.md](BRIEF.md) for the plan.
 
@@ -21,6 +21,8 @@ Needs Node 22 or later and pnpm.
 They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty local database.
 
 `apps/app` is the app for web and Android.
+
+`apps/site` is the landing page, made with Astro. It uses the app's photographs and picture effect from `apps/app`, and copies the look of its screens by hand, so change both together. `pnpm --filter @precept-review/site start` opens it.
 
 ### Run it on your computer
 
@@ -43,7 +45,9 @@ GitHub does not run these. Run them yourself after changing a screen. With the l
 
 Every merge to `main` that passes its checks updates the staging database, then the staging app on Cloudflare. It needs three repository secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STAGING_DATABASE_URL`.
 
-The app is at https://precepts.me. `www.precepts.me` redirects there (`apps/app/www`), and the first address, https://precept-review-staging.precepts.workers.dev, still works. The Cloudflare token needs **Workers Routes: Edit** on the `precepts.me` zone to connect the domain.
+The landing page is https://precepts.me, and the app has every other address there, such as `/day`. `build:web` builds both into one folder, and `apps/app/public/_redirects` puts the landing page first. Someone already signed in is taken from it to their day.
+
+`www.precepts.me` redirects to it (`apps/app/www`), and the first address, https://precept-review-staging.precepts.workers.dev, still works. The Cloudflare token needs **Workers Routes: Edit** on the `precepts.me` zone to connect the domain.
 
 Sign-in returns only to addresses listed in Supabase under **Authentication → URL Configuration**. A new address needs its `/auth/callback` added there. Google needs no change, because it returns to Supabase.
 

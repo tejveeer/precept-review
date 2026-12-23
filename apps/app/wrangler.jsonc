@@ -6,8 +6,8 @@
   // The first address, precept-review-staging.precepts.workers.dev, still opens the app.
   "workers_dev": true,
   "preview_urls": false,
-  // Files, apart from /api/, which checks requests made in Meta. Unknown paths open the app, which
-  // has its own routes.
+  // Files, apart from /api/, which checks requests made in Meta. The bare address shows the landing
+  // page (public/_redirects). Unknown paths open the app, which has its own routes.
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",

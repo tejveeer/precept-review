@@ -1,0 +1,263 @@
+---
+import { FIVE_PRECEPTS, STATUSES } from "@precept-review/core";
+import font from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
+import tree from "../../../app/assets/pictures/tree.jpg?url";
+import meadow from "../../../app/assets/pictures/meadow.jpg?url";
+import { DAYS, OWN, STATUS_LOOK, SUNDAY, VISITOR, WEEK } from "../example";
+import "../styles/landing.css";
+
+const title = "Precepts: a daily review of the Buddhist precepts";
+const description =
+  "Record how each precept held, day by day, and review your week at a glance. Start with the five precepts and add your own. Free.";
+const address = new URL("/", Astro.site).href;
+const START = "/sign-in";
+
+const QUESTIONS = [
+  ["Is it free?", "Yes, all of it."],
+  [
+    "Can I change the precepts?",
+    "Yes. The five are only a start, and every one can be changed.",
+  ],
+  ["Who can read my journal?", "It’s private to you. Your entries will never be inspected or sold."],
+  ["Can I export or delete everything?", "Yes, any time, in Settings."],
+  [
+    "Is there a phone app?",
+    "Android and iOS are coming soon if there’s demand. Precepts already works in any browser.",
+  ],
+] as const;
+---
+
+<!doctype html>
+<html lang="en" class="still">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={address} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Precepts" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={address} />
+    <meta property="og:image" content={new URL("/landing-card.jpg", Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#08090b" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
+    <link rel="preload" as="image" href={tree} />
+    <script is:inline>
+      try {
+        // Someone already signed in came for the app. Supabase keeps the session under this name.
+        if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
+          location.replace("/day");
+        // The appearance chosen in the app's Settings.
+        const chosen = localStorage.getItem("appearance");
+        if (chosen === "light" || chosen === "dark")
+          document.documentElement.style.colorScheme = "only " + chosen;
+      } catch {}
+      // Without scripts, or with reduced motion, the page stays still and shows everything finished.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+        document.documentElement.classList.remove("still");
+    </script>
+  </head>
+  <body style={`--tree: url(${tree}); --meadow: url(${meadow})`}>
+    <canvas id="photo" aria-hidden="true"></canvas>
+    <header class="open">
+      <a class="in" href={START}>Sign in</a>
+      <h1>Precepts</h1>
+      <div class="foot">
+        <p class="say">Record, review.</p>
+        <div class="act">
+          <p class="small">Free. Android and iOS coming soon.</p>
+          <a class="go" href={START}>Start reviewing</a>
+        </div>
+      </div>
+      <a class="more" href="#how" aria-label="How it works">
+        <svg
+          width="30"
+          height="16"
+          viewBox="0 0 22 12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"><path d="M2 2l9 8 9-8"></path></svg
+        >
+      </a>
+    </header>
+
+    <main>
+      <section class="how" id="how" aria-labelledby="how-title">
+        <h2 class="vh" id="how-title">How it works</h2>
+        <div class="stage">
+          <article class="scene on" data-scene="choose">
+            <div class="words">
+              <h3>Choose your precepts.</h3>
+              <p>Start with five. Add your own.</p>
+            </div>
+            <div class="sheet">
+              <h4>Precepts</h4>
+              <div class="view">
+                <ul class="list">{FIVE_PRECEPTS.map(({ title }) => <li>{title}</li>)}</ul>
+                <div class="own">
+                  <b><em class="ghost">Add a precept</em><span data-typed="title">{OWN.title}</span></b>
+                  <i class="rule"></i>
+                  <p>
+                    <em class="ghost">What does it permit and not permit?</em>
+                    <span data-typed="boundary">{OWN.boundary}</span>
+                  </p>
+                  <i class="rule"></i>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="scene on" data-scene="review">
+            <div class="words">
+              <h3 class="turns">
+                <span class="on">Review each day.</span>
+                <span aria-hidden="true">Your turn.</span>
+                <span aria-hidden="true">Add an observation.</span>
+              </h3>
+              <p class="turns">
+                <span class="on">Stable, fragile or breached.</span>
+                <span aria-hidden="true">Choose one for the last precept.</span>
+                <span aria-hidden="true">A few words, if you like.</span>
+              </p>
+            </div>
+            <div class="sheet">
+              <h4 id="date">Sunday</h4>
+              <div class="view">
+                <div id="day">
+                  {
+                    WEEK.map(({ title, days, observations }, row) => (
+                      <div
+                        class:list={["item", { turn: row === VISITOR }]}
+                        role="group"
+                        aria-label={title}
+                      >
+                        <b>{title}</b>
+                        <div class="pick">
+                          {STATUSES.map((status) => (
+                            <button
+                              type="button"
+                              class={status}
+                              data-row={row}
+                              data-status={status}
+                              aria-pressed={String(days[SUNDAY] === status)}
+                            >
+                              <span>{STATUS_LOOK[status].name}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <p class:list={["note", { has: observations[SUNDAY] }]}>
+                          {row === VISITOR
+                            ? "Your turn. Choose one."
+                            : (observations[SUNDAY] ?? "Write an observation")}
+                        </p>
+                        {row === VISITOR && (
+                          <input
+                            id="own-observation"
+                            type="text"
+                            maxlength="140"
+                            autocomplete="off"
+                            enterkeyhint="done"
+                            aria-label={`${title} observation`}
+                            placeholder="What happened?"
+                          />
+                        )}
+                        <i class="rule" />
+                      </div>
+                    ))
+                  }
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="scene on" data-scene="week">
+            <div class="words">
+              <h3>See your week.</h3>
+              <p class="turns">
+                <span class="on">Every day, side by side.</span>
+                <span>Open a day to read what you wrote.</span>
+                <span>Pick a status to see where it falls.</span>
+              </p>
+            </div>
+            <div class="sheet">
+              <h4 id="dates">This week</h4>
+              <div class="view">
+                <div class="key">
+                  {
+                    STATUSES.map((status) => (
+                      <button
+                        type="button"
+                        class={status}
+                        data-status={status}
+                        aria-pressed="false"
+                      >
+                        {STATUS_LOOK[status].name}
+                      </button>
+                    ))
+                  }
+                </div>
+                <div class="week">
+                  <span class="d first">Precept</span>
+                  {DAYS.map((day) => <span class="d weekday">{day.slice(0, 2)}</span>)}
+                  {
+                    WEEK.map(({ title, days }, row) => (
+                      <>
+                        <span class="n">{title}</span>
+                        {days.map((_, day) => (
+                          <button
+                            type="button"
+                            class:list={["sq", { today: day === SUNDAY }]}
+                            data-row={row}
+                            data-day={day}
+                            aria-pressed="false"
+                          >
+                            <i>–</i>
+                          </button>
+                        ))}
+                      </>
+                    ))
+                  }
+                </div>
+                <p class="seen q" role="status"></p>
+              </div>
+            </div>
+          </article>
+          <p class="hint">Just an example. Nothing is saved.</p>
+        </div>
+      </section>
+
+      <section class="plain">
+        <div class="ask">
+          <h2 data-rise>Questions</h2>
+          <dl>
+            {
+              QUESTIONS.map(([question, answer]) => (
+                <div data-rise>
+                  <dt>{question}</dt>
+                  <dd>{answer}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <section class="close">
+      <h2 data-rise>Start with today.</h2>
+      <div class="act"><a class="go" href={START}>Start reviewing</a></div>
+      <footer>By Tejveer Rehsi</footer>
+    </section>
+    <script>
+      import "../scripts/landing";
+    </script>
+  </body>
+</html>
