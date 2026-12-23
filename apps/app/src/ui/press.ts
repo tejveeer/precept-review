@@ -6,6 +6,9 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
+/** How far a square in Week gives. The buttons in Meta give as much. */
+export const SQUARE_GIVE = 0.94;
+
 /**
  * A block that gives softly under a press and eases back, barely passing its size. Spread `handlers` on
  * the Pressable and put `style` on an Animated.View inside it, so the area to press stays put.

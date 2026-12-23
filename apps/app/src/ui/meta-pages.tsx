@@ -2,6 +2,7 @@ import { usePathname, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useNews } from "../data/meta";
 import { Choice, choiceRow } from "./choice";
+import { SQUARE_GIVE } from "./press";
 import { useTheme } from "./theme";
 
 const PAGES = [
@@ -24,6 +25,7 @@ export function MetaPages() {
           label={label}
           colour={{ background: theme.action, ink: theme.onAction }}
           on={path === href}
+          give={SQUARE_GIVE}
           onPress={() => {
             if (path !== href) router.replace(href);
           }}

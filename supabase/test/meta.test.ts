@@ -143,6 +143,9 @@ describe("a new request", () => {
     expect(await open(admin)).toMatchObject([
       { id, status: "review", body: "Bigger squares", original: null, reason: null },
     ]);
+    // Admins saw it above. Only what comes in after that counts.
+    expect((await news(admin)).count).toBe(0);
+    await submit(ana, "Smaller squares");
     expect((await news(admin)).count).toBe(1);
     expect((await news(ben)).count).toBe(0);
   });

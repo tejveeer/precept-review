@@ -51,7 +51,7 @@ export function Text({
 
 /**
  * Primary is a block of ink, which gives under a press and springs back a little past its size.
- * Secondary is an underlined word, and stays still.
+ * Secondary is an underlined word, and stays still unless `give` is set.
  */
 export function Button({
   label,
@@ -59,6 +59,7 @@ export function Button({
   kind = "secondary",
   disabled = false,
   end = false,
+  give,
   accessibilityLabel,
 }: {
   label: string;
@@ -69,10 +70,13 @@ export function Button({
   disabled?: boolean;
   /** Whether it sits at the end of a line, so its word lines up with the right edge. */
   end?: boolean;
+  /** The size it presses in to. */
+  give?: number;
 }) {
   const theme = useTheme();
   const primary = kind === "primary";
-  const press = usePress(0.97);
+  const press = usePress(give ?? 0.97);
+  const moves = primary || give !== undefined;
   return (
     <Pressable
       role="button"
@@ -80,8 +84,8 @@ export function Button({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      {...(primary ? press.handlers : {})}
-      style={({ pressed }) => [styles.button, (disabled || (pressed && !primary)) && styles.faded]}
+      {...(moves ? press.handlers : {})}
+      style={({ pressed }) => [styles.button, (disabled || (pressed && !moves)) && styles.faded]}
     >
       {primary ? (
         <Animated.View style={[styles.primary, { backgroundColor: theme.action }, press.style]}>
@@ -90,9 +94,11 @@ export function Button({
           </Text>
         </Animated.View>
       ) : (
-        <View style={[styles.underline, end && styles.end, { borderColor: theme.outline }]}>
+        <Animated.View
+          style={[styles.underline, end && styles.end, { borderColor: theme.outline }, press.style]}
+        >
           <Text>{label}</Text>
-        </View>
+        </Animated.View>
       )}
     </Pressable>
   );

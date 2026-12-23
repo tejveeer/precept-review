@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import type { Request, RequestStatus } from "../data/meta";
 import { Text } from "./controls";
+import { SQUARE_GIVE, usePress } from "./press";
 import { useReveal } from "./screen";
 import { FONT, useTheme } from "./theme";
 
@@ -71,28 +73,26 @@ function Fold({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const press = usePress(SQUARE_GIVE);
   return (
-    <View role="heading" aria-level={3}>
-      <Pressable
-        role="button"
-        aria-expanded={open}
-        onPress={onPress}
-        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
-      >
-        <Text variant="item">
-          {title}{" "}
-          <Text variant="item" muted style={styles.count}>
-            {count}
+    <View role="heading" aria-level={3} style={styles.fold}>
+      <Pressable role="button" aria-expanded={open} onPress={onPress} {...press.handlers}>
+        <Animated.View style={[styles.heading, press.style]}>
+          <Text variant="item">
+            {title}{" "}
+            <Text variant="item" muted style={styles.count}>
+              {count}
+            </Text>
           </Text>
-        </Text>
-        <View
-          style={[
-            styles.chevron,
-            { borderColor: theme.ink },
-            open ? styles.chevronOpen : styles.chevronClosed,
-          ]}
-        />
-        {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
+          <View
+            style={[
+              styles.chevron,
+              { borderColor: theme.ink },
+              open ? styles.chevronOpen : styles.chevronClosed,
+            ]}
+          />
+          {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
+        </Animated.View>
       </Pressable>
     </View>
   );
@@ -150,28 +150,31 @@ export function Upvote({ request, onPress }: { request: Request; onPress: () => 
   const theme = useTheme();
   const { voted, votes } = request;
   const ink = voted ? theme.onAction : theme.ink;
+  const press = usePress(SQUARE_GIVE);
   return (
     <Pressable
       role="button"
       aria-label={`Upvote, ${String(votes)} so far`}
       aria-pressed={voted}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.vote,
-        { backgroundColor: voted ? theme.action : theme.soft },
-        pressed && styles.pressed,
-      ]}
+      {...press.handlers}
     >
-      <View style={[styles.chevron, styles.up, { borderColor: ink }]} />
-      <Text variant="label" color={ink} style={styles.number}>
-        {votes}
-      </Text>
+      <Animated.View
+        style={[styles.vote, { backgroundColor: voted ? theme.action : theme.soft }, press.style]}
+      >
+        <View style={[styles.chevron, styles.up, { borderColor: ink }]} />
+        <Text variant="label" color={ink} style={styles.number}>
+          {votes}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   parts: { gap: 32 },
+  // Only as wide as its words, so that it presses in around them.
+  fold: { alignItems: "flex-start" },
   heading: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 14 },
   count: { fontFamily: FONT.light },
   items: { gap: 20, paddingTop: 8 },
@@ -184,5 +187,4 @@ const styles = StyleSheet.create({
   chevronOpen: { transform: [{ rotate: "135deg" }], marginTop: -4 },
   chevronClosed: { transform: [{ rotate: "45deg" }] },
   up: { transform: [{ rotate: "-45deg" }], marginTop: 6 },
-  pressed: { opacity: 0.6 },
 });

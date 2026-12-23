@@ -19,6 +19,7 @@ import { Choice, choiceRow } from "../../ui/choice";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { useLayout } from "../../ui/layout";
 import { MetaPages } from "../../ui/meta-pages";
+import { SQUARE_GIVE } from "../../ui/press";
 import { RequestList, RequestRow, Upvote, type OpenParts } from "../../ui/requests";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
@@ -214,6 +215,7 @@ function Review({ request, busy, change }: Managed) {
         change={change}
         first={
           <Button
+            give={SQUARE_GIVE}
             label="Publish"
             disabled={busy || !body.trim()}
             onPress={() => {
@@ -238,6 +240,7 @@ function AdminActions({
       {removing ? (
         <>
           <Button
+            give={SQUARE_GIVE}
             label="Remove for everyone"
             disabled={busy}
             onPress={() => {
@@ -245,6 +248,7 @@ function AdminActions({
             }}
           />
           <Button
+            give={SQUARE_GIVE}
             label="Keep"
             disabled={busy}
             onPress={() => {
@@ -257,6 +261,7 @@ function AdminActions({
           {first}
           {(status === "review" ? [] : MOVES[status]).map(({ label, next }) => (
             <Button
+              give={SQUARE_GIVE}
               key={label}
               label={label}
               disabled={busy}
@@ -266,6 +271,7 @@ function AdminActions({
             />
           ))}
           <Button
+            give={SQUARE_GIVE}
             label="Remove"
             disabled={busy}
             onPress={() => {
@@ -307,6 +313,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
           </Notice>
         ) : null}
         <Button
+          give={SQUARE_GIVE}
           kind="primary"
           label="Make a request"
           onPress={() => {
@@ -327,6 +334,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
         <View role="group" aria-label="Kind" style={choiceRow}>
           {KINDS.map((k) => (
             <Choice
+              give={SQUARE_GIVE}
               key={k}
               label={KIND[k]}
               colour={{ background: theme.action, ink: theme.onAction }}
@@ -356,6 +364,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
         <Problem message={problem} />
         <View style={choiceRow}>
           <Button
+            give={SQUARE_GIVE}
             kind="primary"
             label={busy ? "Sending…" : "Send"}
             disabled={busy || !body.trim()}
@@ -368,7 +377,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
               });
             }}
           />
-          <Button label="Cancel" disabled={busy} onPress={close} />
+          <Button give={SQUARE_GIVE} label="Cancel" disabled={busy} onPress={close} />
         </View>
       </Stack>
     </View>

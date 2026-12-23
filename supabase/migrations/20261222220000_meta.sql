@@ -153,7 +153,7 @@ $$;
 -- These run with the owner's rights, so each one checks the caller itself.
 
 -- What the app shows outside the tab: the number beside Meta and any personal notices. For admins
--- the number includes requests waiting for review.
+-- the number includes requests that came in for review since they last looked.
 create function public.meta_news() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -164,8 +164,10 @@ begin
     'superadmin', private.is_superadmin(me),
     'count', (
       select count(*) from private.requests r
-      where (r.status = 'review' and private.is_admin(me))
-        or (r.completed_at > private.meta_opened_at(me) and not exists (
+      where (
+          r.status = 'review' and private.is_admin(me)
+          and r.created_at > private.meta_opened_at(me)
+        ) or (r.completed_at > private.meta_opened_at(me) and not exists (
           select from private.request_notices n where n.request_id = r.id and n.user_id = me
         ))
     ),

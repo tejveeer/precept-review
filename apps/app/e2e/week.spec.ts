@@ -104,7 +104,7 @@ test("selecting a square shows details and can open that day", async ({ page }) 
     .getByRole("button", { name: "Breached" });
   await expect(breached).toHaveAttribute("aria-pressed", "true");
   // A status is the same colour in both views.
-  await expect(breached.locator("> div").first()).toHaveCSS("background-color", colour);
+  await expect(breached.getByTestId("fill")).toHaveCSS("background-color", colour);
   await expect(page.getByLabel("One observation")).toHaveValue("Slipped");
 });
 

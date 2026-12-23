@@ -117,11 +117,20 @@ function Tabs() {
               >
                 {label}
               </Link>
-              {/* Hangs in the margin like an exponent, so nothing moves when it comes or goes. */}
+              {/* Sits on the corner of the word, so nothing moves when it comes or goes. */}
               {news ? (
-                <Text aria-hidden style={styles.news}>
-                  {news > 9 ? "9+" : news}
-                </Text>
+                <View
+                  aria-hidden
+                  testID="news"
+                  style={[
+                    styles.news,
+                    { backgroundColor: theme.news, borderColor: theme.background },
+                  ]}
+                >
+                  <Text color="#ffffff" style={styles.number}>
+                    {news > 9 ? "9+" : news}
+                  </Text>
+                </View>
               ) : null}
             </View>
           );
@@ -160,13 +169,18 @@ const styles = StyleSheet.create({
   news: {
     position: "absolute",
     left: "100%",
-    top: 2,
-    marginLeft: 2,
-    fontFamily: FONT.bold,
-    fontSize: 14,
-    lineHeight: 18,
+    top: -2,
+    marginLeft: -6,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 4,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
     pointerEvents: "none",
   },
+  number: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 18, fontVariant: ["tabular-nums"] },
   dot: {
     position: "absolute",
     top: 40,

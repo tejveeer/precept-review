@@ -7,6 +7,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "./controls";
+import { usePress } from "./press";
 
 /**
  * One word of a few to choose from. The chosen one is set in bold on a block of colour, which fills
@@ -17,14 +18,18 @@ export function Choice({
   colour,
   on,
   disabled = false,
+  give,
   onPress,
 }: {
   label: string;
   colour: { background: string; ink: string };
   on: boolean;
   disabled?: boolean;
+  /** The size it presses in to. Without it, the button stays still. */
+  give?: number;
   onPress: () => void;
 }) {
+  const press = usePress(give ?? 1);
   // Reanimated goes straight to the end when the device asks for reduced motion.
   const fill = useSharedValue(on ? 1 : 0);
   useEffect(() => {
@@ -41,18 +46,24 @@ export function Choice({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      {...(give === undefined ? {} : press.handlers)}
+      style={({ pressed }) => pressed && give === undefined && styles.pressed}
     >
-      <Animated.View style={[styles.block, { backgroundColor: colour.background }, block]} />
-      <Animated.View style={word}>
-        <Animated.View style={[styles.plain, plain]}>
-          <Text muted>{label}</Text>
-        </Animated.View>
-        {/* Always here, so the word takes the same room whether or not it is chosen. */}
-        <Animated.View aria-hidden style={chosen}>
-          <Text variant="label" color={colour.ink}>
-            {label}
-          </Text>
+      <Animated.View style={[styles.button, press.style]}>
+        <Animated.View
+          testID="fill"
+          style={[styles.block, { backgroundColor: colour.background }, block]}
+        />
+        <Animated.View style={word}>
+          <Animated.View style={[styles.plain, plain]}>
+            <Text muted>{label}</Text>
+          </Animated.View>
+          {/* Always here, so the word takes the same room whether or not it is chosen. */}
+          <Animated.View aria-hidden style={chosen}>
+            <Text variant="label" color={colour.ink}>
+              {label}
+            </Text>
+          </Animated.View>
         </Animated.View>
       </Animated.View>
     </Pressable>

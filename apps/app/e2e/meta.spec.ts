@@ -109,6 +109,7 @@ test("a request that isn't let through waits for an admin, who can correct and p
   browser,
 }) => {
   const body = words("Held back");
+  const admin = await createAdmin();
   await openMeta(page, await createSettledUser("Quiet hour"));
   await send(page, "Feature", body);
   await expect(page.getByText("An admin will read it")).toBeVisible();
@@ -117,10 +118,12 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await expectAccessible(page);
 
   const admins = await (await browser.newContext()).newPage();
-  await signIn(admins, await createAdmin());
+  await signIn(admins, admin);
   await admins.getByRole("link", { name: /^Meta, \d+ new$/ }).click();
   const waiting = request(part(admins, "To review"), body);
   await expect(waiting).toContainText("Not checked by AI.");
+  // Opening Meta clears the number, even with requests still to review.
+  await expect(admins.getByRole("link", { name: "Meta", exact: true })).toBeVisible();
   await unfold(admins);
   await expectAccessible(admins);
   const corrected = words("Corrected");
@@ -156,6 +159,26 @@ test("every part folds away, and phones start with them folded", async ({ page }
   const before = await fold("Completed").getAttribute("aria-expanded");
   await fold("Completed").click();
   await expect(fold("Completed")).toHaveAttribute("aria-expanded", String(before !== "true"));
+});
+
+test("the buttons press in and spring back, as the squares in Week do", async ({ page }) => {
+  await openMeta(page, await createSettledUser("Quiet hour"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  for (const button of [
+    page.getByRole("button", { name: "Make a request" }),
+    part(page, "Requests").getByRole("button", { name: /^Requests/ }),
+  ]) {
+    const width = async () => (await button.locator("> div").boundingBox())?.width ?? 0;
+    await button.hover();
+    const rest = await width();
+    await page.mouse.down();
+    await expect.poll(width).toBeLessThan(rest * 0.95);
+    // Let go elsewhere, so nothing is pressed.
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await expect.poll(width).toBeCloseTo(rest, 0);
+  }
 });
 
 test("a notice leads to its completed request, with only that part open", async ({ page }) => {

@@ -24,6 +24,8 @@ const light = {
   action: "#0b0c0e",
   onAction: "#ffffff",
   problem: "#a30d0d",
+  /** The number on a tab. The coral of the branch on Meta. */
+  news: "#c4452c",
   ...STATUS_COLOURS,
 };
 
@@ -38,6 +40,7 @@ const dark: typeof light = {
   action: "#f1f1ee",
   onAction: "#0b0c0e",
   problem: "#ff8d84",
+  news: "#c4452c",
   ...STATUS_COLOURS,
 };
 
