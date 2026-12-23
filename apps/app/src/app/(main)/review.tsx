@@ -2,6 +2,7 @@ import {
   addDays,
   buildMonth,
   buildWeek,
+  exampleMonth,
   exampleWeek,
   isFutureDay,
   monthDates,
@@ -83,8 +84,12 @@ export default function ReviewTab() {
   const { versions, timeZone } = useAccount();
   const review = useReviewDraft();
   const defaultView = useDefaultView();
-  // The tour shows a week, whichever view someone prefers.
-  const view = touring ? "weekly" : (review.view ?? defaultView);
+  // The tour shows both views in turn, whichever someone prefers.
+  const view = touring
+    ? touring === "month"
+      ? "monthly"
+      : "weekly"
+    : (review.view ?? defaultView);
   const { unit, start: startOf, dates, title, middle } = VIEWS[view];
   const today = todayIn(timeZone ?? "UTC");
   const now = startOf(today);
@@ -94,7 +99,14 @@ export default function ReviewTab() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [highlight, setHighlight] = useState<Status | null>(null);
-  const [picked, setSelected] = useState<Selected | null>(null);
+  /** Undefined until something is selected or deselected, which leaves it to the tour. */
+  const [picked, setSelected] = useState<Selected | null>();
+  const [toured, setToured] = useState(touring);
+  if (touring !== toured) {
+    setToured(touring);
+    setSelected(undefined);
+    setHighlight(null);
+  }
 
   useEffect(() => {
     let current = true;
@@ -215,61 +227,63 @@ export default function ReviewTab() {
   function weekly(assessments: Assessment[]) {
     const example = touring ? exampleWeek(versions, start) : null;
     const week = example?.week ?? buildWeek(versions, assessments, start, today);
-    // The tour opens a square by itself.
-    const selected = picked ?? (touring === "observation" ? (example?.pick ?? null) : null);
+    // The tour selects something by itself.
+    const suggested =
+      touring === "square" ? example?.square : touring === "precept" ? example?.precept : null;
+    const selected = (picked === undefined ? suggested : picked) ?? null;
     return (
-      <TourTarget name="week">
-        <TourTarget name="observation" style={styles.sheet}>
-          <StatusKey
-            counts={week.counts}
+      <TourTarget name="week" style={styles.sheet}>
+        <StatusKey
+          counts={week.counts}
+          highlight={highlight}
+          onHighlight={(status) => {
+            // The key takes over from what is selected, so nothing stays selected behind it.
+            setSelected(null);
+            setHighlight(status);
+          }}
+        />
+        {week.rows.length === 0 ? (
+          <Text muted>No precepts on your list this week.</Text>
+        ) : (
+          <WeekGrid
+            week={week}
+            monday={start}
+            today={today}
             highlight={highlight}
-            onHighlight={(status) => {
-              // The key takes over from what is selected, so nothing stays selected behind it.
-              setSelected(null);
-              setHighlight(status);
-            }}
+            selected={selected}
+            onSelect={setSelected}
           />
-          {week.rows.length === 0 ? (
-            <Text muted>No precepts on your list this week.</Text>
-          ) : (
-            <WeekGrid
+        )}
+        <View role="status" style={styles.details}>
+          {selected ? (
+            <WeekDetails
               week={week}
-              monday={start}
-              today={today}
-              highlight={highlight}
               selected={selected}
-              onSelect={setSelected}
+              today={today}
+              compact={compact}
+              onOpenDay={(date) => {
+                review.setDay(date === today ? null : date);
+                router.replace("/record");
+              }}
+              onClear={() => {
+                setSelected(null);
+              }}
             />
-          )}
-          <View role="status" style={styles.details}>
-            {selected ? (
-              <WeekDetails
-                week={week}
-                selected={selected}
-                today={today}
-                compact={compact}
-                onOpenDay={(date) => {
-                  review.setDay(date === today ? null : date);
-                  router.replace("/record");
-                }}
-                onClear={() => {
-                  setSelected(null);
-                }}
-              />
-            ) : null}
-            {!selected && week.rows.some((row) => row.assessed > 0) ? (
-              <Text variant="small" muted>
-                Select a square, precept or day to read more. A dot marks an observation.
-              </Text>
-            ) : null}
-          </View>
-        </TourTarget>
+          ) : null}
+          {!selected && week.rows.some((row) => row.assessed > 0) ? (
+            <Text variant="small" muted>
+              Select a square, precept or day to read more. A dot marks an observation.
+            </Text>
+          ) : null}
+        </View>
       </TourTarget>
     );
   }
 
   function monthly(assessments: Assessment[]) {
-    const month = buildMonth(versions, assessments, start, today);
+    const month = touring
+      ? exampleMonth(versions, start)
+      : buildMonth(versions, assessments, start, today);
     const days = month.weeks.flat();
     const key = (
       <StatusKey
@@ -286,6 +300,8 @@ export default function ReviewTab() {
         today={today}
         highlight={highlight}
         onOpen={(date) => {
+          // An example day has no week of its own to open.
+          if (touring) return;
           review.setAround(date);
           review.setView("weekly");
           setHighlight(null);
@@ -293,7 +309,7 @@ export default function ReviewTab() {
         }}
       />
     );
-    const hint = (
+    const hint = touring ? null : (
       <Text variant="small" muted>
         {days.some((day) => day && !isQuiet(day.state))
           ? "Select a day to see its precepts."
@@ -301,20 +317,24 @@ export default function ReviewTab() {
       </Text>
     );
     // With room to spare, the key stands beside the calendar, so together they reach both edges.
-    return compact ? (
-      <View style={styles.sheet}>
-        {key}
-        {grid}
-        {hint}
-      </View>
-    ) : (
-      <View style={styles.spread}>
-        <View style={styles.month}>{grid}</View>
-        <View style={styles.side}>
-          {key}
-          {hint}
-        </View>
-      </View>
+    return (
+      <TourTarget name="month" style={compact ? styles.sheet : styles.spread}>
+        {compact ? (
+          <>
+            {key}
+            {grid}
+            {hint}
+          </>
+        ) : (
+          <>
+            <View style={styles.month}>{grid}</View>
+            <View style={styles.side}>
+              {key}
+              {hint}
+            </View>
+          </>
+        )}
+      </TourTarget>
     );
   }
 }

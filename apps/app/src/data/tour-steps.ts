@@ -11,15 +11,15 @@ export interface TourStep {
   about: string;
   /** What each status means, said once. */
   meanings?: Readonly<Record<Status, string>>;
-  /** Shows a made-up week of the person's own precepts, since a new one is empty. */
-  example?: "week" | "observation";
+  /** Shows made-up reviews of the person's own precepts, since a new Review is empty. */
+  example?: "week" | "square" | "precept" | "month";
 }
 
 export const TOUR = [
   {
     tab: "/record",
     target: "review",
-    title: "Review each precept, each day.",
+    title: "Record each precept, each day.",
     about: "Add a few words if you like, then save.",
     meanings: {
       stable: "Kept without difficulty.",
@@ -30,16 +30,30 @@ export const TOUR = [
   {
     tab: "/review",
     target: "week",
-    title: "See your week side by side.",
-    about: "This one is only an example. Yours fills in as you review.",
+    title: "Review your week side by side.",
+    about: "This one is only an example. Yours fills in as you record.",
     example: "week",
   },
   {
     tab: "/review",
-    target: "observation",
+    target: "week",
     title: "Select a square to read what you wrote.",
     about: "A dot marks a day with an observation.",
-    example: "observation",
+    example: "square",
+  },
+  {
+    tab: "/review",
+    target: "week",
+    title: "Select a precept to read its whole week.",
+    about: "Select a weekday to read that whole day.",
+    example: "precept",
+  },
+  {
+    tab: "/review",
+    target: "month",
+    title: "Or see your whole month.",
+    about: "An example again: one status for each day. Pick a status to see where it falls.",
+    example: "month",
   },
   {
     tab: "/precepts",

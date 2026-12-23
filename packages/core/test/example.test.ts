@@ -1,26 +1,39 @@
-import { expect, it } from "vitest";
-import { exampleWeek } from "../src";
+import { describe, expect, it } from "vitest";
+import { exampleMonth, exampleWeek } from "../src";
 import { version } from "./helpers";
 
-const TODAY = "2026-12-23";
 const MONDAY = "2026-12-21";
-
-it("shows every current precept for a whole week, with one observation to open", () => {
-  const { week, pick } = exampleWeek(
-    [
-      version("a", { effectiveFrom: TODAY }),
-      version("b", { effectiveFrom: TODAY, position: 2 }),
-      version("gone", { retiredOn: TODAY, position: 3 }),
-    ],
-    MONDAY,
+const list = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    version(String(i), { position: i + 1, effectiveFrom: "2026-12-23" }),
   );
-  expect(week.rows).toHaveLength(2);
-  const cells = week.rows.flatMap((row) => row.cells);
-  expect(cells).toHaveLength(14);
-  expect(cells.every((cell) => !cell.canOpen)).toBe(true);
-  expect(pick).toEqual({ versionId: "b", date: "2026-12-22" });
-});
 
-it("has nothing to open without precepts", () => {
-  expect(exampleWeek([], MONDAY).pick).toBeNull();
+describe("example for the tour", () => {
+  it.each([1, 5, 8])("fills a week and a month of %i precepts", (count) => {
+    const { week, square, precept } = exampleWeek(list(count), MONDAY);
+    expect(week.rows.map((r) => r.version.title)).toEqual(list(count).map((v) => v.title));
+    expect(week.rows.every((r) => r.assessed === 6)).toBe(true);
+    const row = week.rows.find((r) => r.version.id === precept?.versionId);
+    expect(row?.cells.find((c) => c.date === square?.date)?.observation).toBeTruthy();
+    // A whole precept has more to read than one square.
+    expect(row?.cells.filter((c) => c.observation).length).toBeGreaterThan(1);
+
+    const { counts } = exampleMonth(list(count), MONDAY);
+    expect(Object.values(counts).every((n) => n > 0)).toBe(true);
+  });
+
+  it("offers no day to open, because none of it is saved", () => {
+    const { week } = exampleWeek(list(5), MONDAY);
+    expect(week.rows.some((r) => r.cells.some((c) => c.canOpen))).toBe(false);
+  });
+
+  it("leaves out precepts that were removed", () => {
+    const { week } = exampleWeek([...list(2), version("gone", { retiredOn: MONDAY })], MONDAY);
+    expect(week.rows).toHaveLength(2);
+  });
+
+  it("is empty without precepts", () => {
+    expect(exampleWeek([], MONDAY)).toMatchObject({ square: null, precept: null });
+    expect(exampleMonth([], MONDAY).counts).toEqual({ stable: 0, fragile: 0, breached: 0 });
+  });
 });

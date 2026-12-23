@@ -183,7 +183,7 @@ button {
 
 .how {
   position: relative;
-  height: 843vh;
+  height: 971vh;
 }
 .stage {
   position: sticky;
@@ -492,7 +492,7 @@ button {
 .week .first {
   text-align: left !important;
 }
-.week .d {
+.d {
   font-size: 14px;
   color: var(--muted);
   text-align: center;
@@ -502,14 +502,19 @@ button {
   color: var(--ink);
   font-weight: 600;
 }
+.week .weekday {
+  min-height: 32px;
+}
 .week .n {
+  align-self: stretch;
+  text-align: left;
   font-size: 15px;
   line-height: 19px;
   padding-right: 8px;
   transition: opacity 0.3s;
 }
 .sq {
-  height: clamp(38px, 7vh, 54px);
+  height: clamp(36px, 6vh, 50px);
   width: 100%;
   position: relative;
   font-weight: 600;
@@ -548,11 +553,11 @@ button {
 .sq.gone::after {
   opacity: 0;
 }
-.sq[aria-pressed="true"]:not(.stable, .fragile, .breached) i {
+.picked .sq.match:not(.stable, .fragile, .breached) i {
   background: var(--chosen);
   color: var(--ink);
 }
-.picked .sq:not([aria-pressed="true"]) {
+.picked .sq:not(.match) {
   opacity: 0.5;
 }
 .week.picked .n:not(.hot),
@@ -606,6 +611,64 @@ button {
 }
 .seen.q {
   color: var(--muted);
+}
+.seen > b {
+  display: block;
+}
+.seen .none {
+  color: var(--muted);
+}
+/* The words start where the squares do. */
+.line {
+  display: grid;
+  grid-template-columns: 22px calc(31% - 27px) minmax(0, 1fr);
+  gap: 0 8px;
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.line i {
+  height: 22px;
+  background: var(--c);
+  color: var(--i);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 13px;
+}
+.line b {
+  font-weight: 600;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.month .d {
+  line-height: 32px;
+}
+.month i {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 16px;
+  background: var(--c, var(--soft));
+  color: var(--i, var(--muted));
+  transition: opacity 0.35s;
+}
+.month .later {
+  background: none;
+}
+.month.empty i {
+  opacity: 0;
+}
+.month:not(.empty, .touched) i {
+  transition-delay: var(--late, 0s);
+}
+.month.lit i:not(.match) {
+  opacity: 0.25;
 }
 .turns {
   display: grid;
@@ -748,6 +811,21 @@ footer a:hover {
     line-height: 17px;
     padding-right: 4px;
   }
+  .sq {
+    height: clamp(36px, 5.2vh, 44px);
+  }
+  /* No room beside, so the words go below, as in the app. */
+  .line {
+    font-size: 14px;
+    line-height: 20px;
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .line p {
+    grid-column: 1 / -1;
+  }
+  .line i {
+    height: 20px;
+  }
   .pick {
     gap: 8px;
   }
@@ -802,7 +880,7 @@ footer a:hover {
     font-size: 15px;
   }
 }
-/* With reduced motion the three scenes stand still, one after another, already finished. */
+/* With reduced motion the scenes stand still, one after another, already finished. */
 .still .how {
   height: auto;
 }

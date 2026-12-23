@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   bold: { fontFamily: FONT.bold },
   row: { flexDirection: "row", alignItems: "center", gap: 3, paddingVertical: 1.5 },
   nameCell: { flexBasis: "28%", flexGrow: 0, flexShrink: 0, paddingRight: 8 },
-  nameCellCompact: { flexBasis: "27%" },
+  nameCellCompact: { flexBasis: "29%", paddingRight: 0 },
   name: { minHeight: 44, justifyContent: "center" },
   day: { minHeight: 44, justifyContent: "center" },
   pressed: { opacity: 0.6 },

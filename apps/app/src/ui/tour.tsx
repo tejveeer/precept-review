@@ -25,6 +25,9 @@ import { useTheme } from "./theme";
 
 type ViewRef = ComponentRef<typeof View>;
 
+/** Whether it is about what was written, which is at the end of what is shown. */
+const atEnd = ({ example }: TourStep) => example === "square" || example === "precept";
+
 /** Something the tour points at. Otherwise an ordinary View. */
 export function TourTarget({
   name,
@@ -39,8 +42,7 @@ export function TourTarget({
   const reveal = useReveal();
   const view = useRef<ViewRef>(null);
   const on = step?.target === name;
-  // What was written is at the end of its page.
-  const toEnd = step?.example === "observation";
+  const toEnd = step !== null && atEnd(step);
   useEffect(() => {
     if (!on) return;
     if (view.current) reveal(view.current, toEnd);
@@ -57,7 +59,8 @@ export function TourTarget({
     return () => {
       clearInterval(follow);
     };
-  }, [on, toEnd, name, report, reveal]);
+    // Each step looks again, since the one before may have shown the same thing with less in it.
+  }, [on, step, toEnd, name, report, reveal]);
   return (
     <View ref={view} style={style}>
       {children}
@@ -131,7 +134,7 @@ export function Tour() {
             }}
             style={[
               styles.card,
-              { top: beside(top, bottom, height, card), left: gutter, right: gutter },
+              { top: beside(top, bottom, height, card, atEnd(step)), left: gutter, right: gutter },
               // Placed by its own height, so it waits until that is known.
               card ? fade : styles.unseen,
             ]}
@@ -156,11 +159,17 @@ export function Tour() {
   );
 }
 
-/** Below what is shown if there is room, or else above it, or else over the emptier end of it. */
-function beside(top: number, bottom: number, height: number, card: number): number {
+/** Below what is shown if there is room, or else above it, or else over the end of it that matters less. */
+function beside(
+  top: number,
+  bottom: number,
+  height: number,
+  card: number,
+  keepEnd: boolean,
+): number {
   if (height - bottom >= card + AIR) return bottom;
   if (top >= card + AIR) return top - card;
-  return top > height - bottom ? AIR : height - card - AIR;
+  return keepEnd || top > height - bottom ? AIR : height - card - AIR;
 }
 
 type Fade = ReturnType<typeof useAnimatedStyle>;
