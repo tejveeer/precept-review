@@ -82,7 +82,7 @@ test("first run: eight precepts, changed and moved in place", async ({ page }) =
   await page.getByLabel("Title").fill("Careful speech");
   await page.getByLabel("Boundary (optional)").fill("Silence is fine");
   await page.getByRole("button", { name: "Done with Careful speech" }).click();
-  await page.getByRole("button", { name: "Remove No luxurious beds" }).click();
+  await page.getByRole("button", { name: "Remove No luxury beds" }).click();
   await page.getByRole("slider", { name: "Move No killing" }).press("ArrowDown");
   // Going back, in the app or the browser, keeps what was changed.
   await page.getByRole("button", { name: "Back" }).click();
