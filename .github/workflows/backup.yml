@@ -1,0 +1,47 @@
+name: Backup
+
+# Every night, a copy of the live database, encrypted before it is stored. Each is kept for 30 days,
+# which the privacy page promises. See "Backups" in README.md for how to restore one.
+
+on:
+  schedule:
+    # 3:17 or 4:17 in the morning in Toronto. GitHub is busiest on the hour.
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+  # So that a change to the backup is tried as soon as it is merged.
+  push:
+    branches: [main]
+    paths: [.github/workflows/backup.yml, scripts/backup.sh]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DO_NOT_TRACK: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/backup.sh backup.sql.gpg
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      # The commit in the name says which migrations the copy belongs to.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backup-${{ github.sha }}
+          path: backup.sql.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error

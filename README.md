@@ -57,6 +57,19 @@ At precepts.me, Google returns to the app itself, so that Google shows `precepts
 
 New requests in Meta are checked and reworded by Claude, in `apps/app/worker`. This needs an [Anthropic API key](https://platform.claude.com/settings/keys) as the repository secret `ANTHROPIC_API_KEY`; the next deployment picks it up. Without it, and when running locally, every request waits for an admin.
 
+### Backups
+
+Every night, the Backup action stores a copy of the live database under its run in the repository's **Actions** tab, for 30 days. It is encrypted with the repository secret `BACKUP_PASSWORD`, which can't be read back from GitHub: without another record of it, no copy can be opened. GitHub emails when a backup fails.
+
+A copy holds the data, not the tables, which the migrations make. To restore one, into a new Supabase project:
+
+1. Download the copy from its run and unzip it. Check out the commit in its name.
+2. Set `DATABASE_URL` to the new project's Session pooler address and `BACKUP_PASSWORD` to the password.
+3. `pnpm exec supabase db push --remote="$DATABASE_URL"`
+4. `scripts/restore.sh backup.sql.gpg`
+
+It refuses a database that already has accounts, and changes nothing if it fails. Everyone then signs in again. The new project also needs its Google sign-in set up, and its address in `.github/workflows/ci.yml`.
+
 ### Admin page
 
 `/admin` shows usage totals and errors. Admins open it from Meta, as Observability, and manage the requests there. Anyone else signed in can open it with the admin password.
