@@ -35,7 +35,7 @@ What you enter stays on this computer and is kept between runs. Press Ctrl+C to 
 
 ### Browser tests
 
-With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, set the admin password to `browser-tests-only` and the superadmin to `superadmin@example.test` ([below](#admin-page)), then:
+GitHub does not run these. Run them yourself after changing a screen. With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, set the admin password to `browser-tests-only` and the superadmin to `superadmin@example.test` ([below](#admin-page)), then:
 
     pnpm test:e2e
 

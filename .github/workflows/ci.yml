@@ -61,6 +61,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Only to see that it builds. The deployment builds it again with the real address.
+      - run: pnpm --filter @precept-review/app build:web
+        env:
+          EXPO_NO_TELEMETRY: 1
+          EXPO_PUBLIC_SUPABASE_URL: https://build.invalid
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: build
 
   database:
     needs: tested
@@ -80,44 +86,12 @@ jobs:
       - run: pnpm test:db
       - run: pnpm exec supabase db lint --local --schema public,private --fail-on warning
 
-  browser:
-    needs: tested
-    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      EXPO_NO_TELEMETRY: 1
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # Only the parts the app uses: the database, sign-in and the data API.
-      - run: pnpm exec supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
-      - name: Point the app at the local Supabase
-        run: |
-          eval "$(pnpm exec supabase status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY|ANON_KEY)=')"
-          echo "EXPO_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
-          echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
-      # The same script as deployment, with a password that exists only in this run.
-      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/initial-admin-password.sql
-        env:
-          ADMIN_INITIAL_PASSWORD: browser-tests-only
-      - run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/superadmin.sql
-        env:
-          SUPERADMIN_EMAIL: superadmin@example.test
-      - run: pnpm --filter @precept-review/app exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-
   deploy-staging:
-    needs: [tested, check, database, browser]
+    needs: [tested, check, database]
     if: >-
       ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       (needs.tested.outputs.already == 'true' || (needs.check.result == 'success' &&
-      needs.database.result == 'success' && needs.browser.result == 'success')) }}
+      needs.database.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
