@@ -20,19 +20,15 @@ import {
 } from "../../data/precept-draft";
 import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
 import { explainChange, PreceptFields } from "../../ui/precept-fields";
-import { ReorderList } from "../../ui/reorder-list";
 import { PageTitle, Screen } from "../../ui/screen";
+import { Sortable } from "../../ui/sortable";
 
 export default function Precepts() {
-  const { draft } = usePreceptDraft();
-  return draft.order ? <Reorder order={draft.order} /> : <Edit />;
-}
-
-function Edit() {
-  const { versions, timeZone, changePrecepts } = useAccount();
+  const { versions, timeZone, changePrecepts, reorderPrecepts } = useAccount();
   const { draft, update } = usePreceptDraft();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [saved, setSaved] = useState<string | null>(null);
+  const [orderProblem, setOrderProblem] = useState<string | null>(null);
   const nextKey = useRef(draft.added.length);
 
   const today = todayIn(timeZone ?? "UTC");
@@ -40,11 +36,46 @@ function Edit() {
   const drafts = shown.filter((v) => draft.versions[v.id]);
   const unsaved = drafts.length + draft.added.length;
   const dirty = unsaved > 0;
-  const canReorder = currentPreceptIds(versions).length > 1;
+
+  const ids = currentPreceptIds(versions);
+  // Precepts added or removed on another device make a moved list out of date.
+  const order = draft.order && isOrderCurrent(draft.order, ids) ? draft.order : ids;
+  const listed = order.flatMap((id) => {
+    const version = shown.find((v) => v.preceptId === id);
+    return version ? [{ id, title: version.title, version }] : [];
+  });
+  // The order they had when the page opened, with newer ones after.
+  const [first] = useState(ids);
+  const place = (id: string) => (first.includes(id) ? first.indexOf(id) : first.length);
+  const drawn = [...listed].sort((a, b) => place(a.id) - place(b.id) || (a.id < b.id ? -1 : 1));
+
+  /** The newest order, and whether one is being saved. An order that is overtaken is not sent. */
+  const moved = useRef<{ order: readonly string[] | null; saving: boolean }>({
+    order: null,
+    saving: false,
+  });
+  const saveOrder = async () => {
+    const latest = moved.current;
+    if (latest.saving) return;
+    latest.saving = true;
+    try {
+      while (latest.order) {
+        const next = latest.order;
+        latest.order = null;
+        await reorderPrecepts(next);
+      }
+    } catch (error) {
+      latest.order = null;
+      setOrderProblem(explain(error));
+    }
+    latest.saving = false;
+    update({ order: null });
+  };
 
   const clear = () => {
     setSaved(null);
     setProblem(null);
+    setOrderProblem(null);
   };
   const setVersion = (id: string, next: VersionDraft | null) => {
     clear();
@@ -118,16 +149,6 @@ function Edit() {
         <PageTitle
           actions={
             <View style={styles.top}>
-              {" "}
-              {canReorder && !dirty ? (
-                <Button
-                  label="Reorder"
-                  onPress={() => {
-                    clear();
-                    update({ order: currentPreceptIds(versions) });
-                  }}
-                />
-              ) : null}
               <Button
                 label="Add"
                 end
@@ -170,17 +191,32 @@ function Edit() {
               />
             </Item>
           ))}
-          {shown.map((v) => (
-            <VersionItem
-              key={v.id}
-              version={v}
-              draft={draft.versions[v.id]}
-              disabled={busy}
-              onChange={(next) => {
-                setVersion(v.id, next);
-              }}
-            />
-          ))}
+          <Problem message={orderProblem} />
+          <Sortable
+            items={listed}
+            drawn={drawn}
+            minHeight={44}
+            disabled={busy}
+            onChange={(next) => {
+              clear();
+              moved.current.order = next;
+              update({ order: next });
+            }}
+            onDrop={() => {
+              void saveOrder();
+            }}
+          >
+            {({ version }) => (
+              <VersionItem
+                version={version}
+                draft={draft.versions[version.id]}
+                disabled={busy}
+                onChange={(next) => {
+                  setVersion(version.id, next);
+                }}
+              />
+            )}
+          </Sortable>
           {shown.length === 0 && draft.added.length === 0 ? (
             <Text muted>You have no precepts. Add one to start reviewing.</Text>
           ) : null}
@@ -204,9 +240,9 @@ function VersionItem({
   const removing = draft?.type === "remove";
   const text = { title: v.title, boundary: v.boundary ?? "" };
   return (
-    <Item label={v.title}>
+    <Item label={v.title} row>
       <View style={styles.top}>
-        <View style={styles.grow}>
+        <View style={styles.words}>
           <Text variant="item" style={removing && styles.struck}>
             {v.title}
           </Text>
@@ -259,65 +295,18 @@ function VersionItem({
   );
 }
 
-function Reorder({ order }: { order: readonly string[] }) {
-  const { versions, reorderPrecepts } = useAccount();
-  const { update } = usePreceptDraft();
-  const { busy, problem, run } = useTask(explain);
-  const ids = currentPreceptIds(versions);
-  // Precepts added or removed on another device make this list out of date.
-  const list = isOrderCurrent(order, ids) ? order : ids;
-  const shown = currentVersions(versions);
+function Item({
+  label,
+  row = false,
+  children,
+}: {
+  label: string;
+  /** Whether it is a row to drag, which has to hold the space under it. */
+  row?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <Screen
-      underHeader
-      footer={
-        <>
-          <Problem message={problem} />
-          <View style={styles.bar}>
-            <View style={styles.grow}>
-              <Button
-                label="Cancel"
-                disabled={busy}
-                onPress={() => {
-                  update({ order: null });
-                }}
-              />
-            </View>
-            <Button
-              kind="primary"
-              label={busy ? "Saving…" : "Save order"}
-              disabled={busy}
-              onPress={() => {
-                run(async () => {
-                  await reorderPrecepts(list);
-                  update({ order: null });
-                });
-              }}
-            />
-          </View>
-        </>
-      }
-    >
-      <Stack>
-        <PageTitle>Reorder precepts</PageTitle>
-        <ReorderList
-          disabled={busy}
-          items={list.map((id) => ({
-            id,
-            title: shown.find((v) => v.preceptId === id)?.title ?? "",
-          }))}
-          onChange={(next) => {
-            update({ order: next });
-          }}
-        />
-      </Stack>
-    </Screen>
-  );
-}
-
-function Item({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View role="group" aria-label={label} style={styles.item}>
+    <View role="group" aria-label={label} style={[styles.item, row && styles.row]}>
       {children}
     </View>
   );
@@ -327,6 +316,9 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
   bar: { flexDirection: "row", alignItems: "center", gap: 12 },
   grow: { flex: 1 },
+  // Lines the title up with the handle and the buttons.
+  words: { flex: 1, paddingTop: 8 },
+  row: { paddingBottom: 24 },
   list: { gap: 36, marginTop: 8 },
   item: { gap: 12 },
   struck: { textDecorationLine: "line-through" },
