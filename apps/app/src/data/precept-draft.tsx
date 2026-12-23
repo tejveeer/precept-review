@@ -11,7 +11,7 @@ export type VersionDraft = { type: "remove" } | ({ type: "edit" } & PreceptText)
 export interface PreceptDraft {
   versions: Readonly<Record<string, VersionDraft>>;
   added: readonly ({ key: number } & PreceptText)[];
-  /** Precept IDs while reordering, otherwise null. */
+  /** Precept IDs as someone just moved them, until that is saved. Null when nothing was moved. */
   order: readonly string[] | null;
 }
 

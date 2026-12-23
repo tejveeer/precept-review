@@ -24,6 +24,7 @@ export function Sortable<Item extends SortableItem>({
   disabled = false,
   onChange,
   onDrag,
+  onDrop,
   children,
 }: {
   items: readonly Item[];
@@ -38,6 +39,8 @@ export function Sortable<Item extends SortableItem>({
   onChange: (ids: string[]) => void;
   /** When a row starts to move. */
   onDrag?: () => void;
+  /** When a row has been put somewhere, after the last `onChange`. */
+  onDrop?: () => void;
   children: (item: Item) => ReactNode;
 }) {
   const [heights, setHeights] = useState<Readonly<Record<string, number>>>({});
@@ -60,6 +63,7 @@ export function Sortable<Item extends SortableItem>({
             minHeight={minHeight}
             disabled={disabled}
             onDrag={onDrag}
+            onDrop={onDrop}
             onHeight={(next) => {
               setHeights((now) => (now[item.id] === next ? now : { ...now, [item.id]: next }));
             }}
@@ -100,6 +104,7 @@ function Row({
   minHeight,
   disabled,
   onDrag,
+  onDrop,
   onHeight,
   onDropAt,
   onMove,
@@ -114,6 +119,7 @@ function Row({
   minHeight: number;
   disabled: boolean;
   onDrag: (() => void) | undefined;
+  onDrop: (() => void) | undefined;
   onHeight: (height: number) => void;
   /** Which place a row at this height belongs in. */
   onDropAt: (y: number) => number;
@@ -155,11 +161,14 @@ function Row({
     },
     onFinalize: () => {
       setDragging(false);
+      onDrop?.();
     },
   });
   const step = (by: 1 | -1) => {
     const to = index + by;
-    if (!disabled && to >= 0 && to < count) onMove(to);
+    if (disabled || to < 0 || to >= count) return;
+    onMove(to);
+    onDrop?.();
   };
   const position = useAnimatedStyle(() => ({ transform: [{ translateY: at.get() }] }));
 

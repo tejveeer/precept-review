@@ -100,8 +100,8 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ### Precepts
 
-- List in the user's order, each with its boundary. Reorder by dragging a handle, which also answers to arrow keys and screen readers.
-- Add, edit and remove, all saved together. There are no dates to choose.
+- List in the user's order, each with its boundary. Reorder by dragging a handle that is always there, which also answers to arrow keys and screen readers. A new order is saved as soon as a precept is dropped.
+- Add, edit and remove, all saved together with Save changes. There are no dates to choose.
 - **Boundary:** what the precept permits and does not permit, in the person's own words. The form asks exactly that, in one line, and the Day tab shows the answer under the precept.
 - **Add:** starts today. Adding back a title removed earlier in the same week restores that precept and its reviews, so a week never lists it twice.
 - **Edit:** replaces the wording everywhere, including past days. It never asks questions or affects reviews.
