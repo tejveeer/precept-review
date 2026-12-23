@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { explain } from "../../data/errors";
 import { START_NAMES, STARTS, useFirstRun, type StartName } from "../../data/first-run";
@@ -44,10 +52,12 @@ export default function Choose() {
       <View role="main">
         <Text variant="title">Choose where to start.</Text>
         <View style={styles.choices}>
-          {START_NAMES.map((name) => (
+          {START_NAMES.map((name, index) => (
             <BigChoice
               key={name}
               label={STARTS[name].name}
+              index={index}
+              near={near === name}
               pale={near !== null && near !== name}
               onNear={(is) => {
                 setNear(is ? name : null);
@@ -65,13 +75,19 @@ export default function Choose() {
   );
 }
 
+/** A name and an arrow, which says that it leads somewhere. */
 function BigChoice({
   label,
+  index,
+  near,
   pale,
   onNear,
   onPress,
 }: {
   label: string;
+  index: number;
+  /** Whether a pointer is over it. */
+  near: boolean;
   pale: boolean;
   onNear: (near: boolean) => void;
   onPress: () => void;
@@ -82,6 +98,30 @@ function BigChoice({
   const fade = useAnimatedStyle(() => ({
     opacity: withTiming(pale ? 0.55 : 1, { duration: 240 }),
   }));
+  // Every few seconds the arrows lean forward, one after another. Reanimated leaves them still when
+  // the device asks for reduced motion.
+  const lean = useSharedValue(0);
+  useEffect(() => {
+    const ease = Easing.inOut(Easing.quad);
+    const wait = index * 150;
+    lean.set(
+      withRepeat(
+        withSequence(
+          withDelay(1100 + wait, withTiming(1, { duration: 420, easing: ease })),
+          withTiming(0, { duration: 680, easing: ease }),
+          withDelay(1700 - wait, withTiming(0, { duration: 1 })),
+        ),
+        -1,
+      ),
+    );
+  }, [index, lean]);
+  const arrow = useAnimatedStyle(() => ({
+    transform: [{ translateX: lean.get() * size * 0.13 }],
+  }));
+  const reach = useAnimatedStyle(() => ({
+    transform: [{ translateX: withTiming(near ? size * 0.2 : 0, { duration: 260 }) }],
+  }));
+  const head = Math.round(size * 0.27);
   return (
     <Pressable
       role="button"
@@ -107,6 +147,23 @@ function BigChoice({
           >
             {label}
           </Text>
+          <Animated.View style={reach}>
+            <Animated.View style={arrow}>
+              <View
+                style={[
+                  styles.arrow,
+                  {
+                    width: head,
+                    height: head,
+                    borderTopWidth: Math.max(3, size * 0.065),
+                    borderRightWidth: Math.max(3, size * 0.065),
+                    marginLeft: size * 0.24,
+                    marginTop: size * 0.08,
+                  },
+                ]}
+              />
+            </Animated.View>
+          </Animated.View>
         </Animated.View>
       </Animated.View>
     </Pressable>
@@ -119,5 +176,6 @@ const styles = StyleSheet.create({
   out: { alignItems: "flex-end" },
   choices: { marginTop: 12, marginBottom: 20 },
   choice: { alignSelf: "flex-start", minHeight: 44, paddingVertical: 4 },
-  grow: { transformOrigin: "left" },
+  grow: { flexDirection: "row", alignItems: "center", transformOrigin: "left" },
+  arrow: { borderColor: "#ffffff", transform: [{ rotate: "45deg" }] },
 });

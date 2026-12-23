@@ -142,7 +142,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - On the web, Google returns to `precepts.me` itself, so that is the name people see. The app checks the state and a one-time nonce, and passes Google's signed answer to Supabase. Elsewhere, use the PKCE flow. Keep an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
 - **First run:** one step at a time, over one photograph that fills the screen, with the landing page's texture and movement. Nothing is saved until the end, and Back works at every step.
-  1. Choose where to start: five precepts, eight precepts or custom. Only the choice, with none of the precepts shown yet.
+  1. Choose where to start: five precepts, eight precepts or custom. Only the choice, with none of the precepts shown yet. An arrow after each one shows that it leads somewhere.
   2. The precepts of that choice, changed in place: reword, write a boundary, remove, add, and drag into order by a handle that is always there. Custom starts empty. The wording is in `starting-precepts.ts` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards.
   3. Time zone, found from their location if they allow it. The place is looked up on the device, never sent or kept. Otherwise it starts as the device's, and they can choose another.
   4. Everything once more, with links to the terms and privacy policy, then the app opens.
