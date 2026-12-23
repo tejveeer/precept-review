@@ -1,0 +1,97 @@
+---
+// Must match what the app does. Change it together with anything that stores, sends or shows data.
+import Document from "../layouts/Document.astro";
+import { EMAIL } from "../links";
+---
+
+<Document
+  name="Privacy"
+  description="What Precepts stores, who can see it, and how to take it with you or delete it."
+  changed="December 23, 2026"
+>
+  <p>
+    Precepts is free and run by one person, Tejveer Rehsi. What you write here is yours. I don’t read
+    it, sell it, or use it for advertising.
+  </p>
+
+  <h2>What is stored</h2>
+  <ul>
+    <li>Your email address, from Google. Your name and photo are discarded.</li>
+    <li>Your time zone.</li>
+    <li>Your precepts, statuses and observations.</li>
+    <li>Requests and upvotes you make in Meta.</li>
+    <li>
+      Sign-in records, such as the time, IP address and browser, which keep accounts secure.
+    </li>
+    <li>Counts of app errors, with no link to you, for about 30 days.</li>
+  </ul>
+  <p>
+    What you write can reveal your religion and other personal matters. By writing it here, you agree
+    to it being stored so that the app can show it back to you. You can erase it at any time.
+  </p>
+
+  <h2>Who can see it</h2>
+  <ul>
+    <li>
+      <b>Your precepts, statuses and observations:</b> only your account, in the app. They are encrypted
+      when sent and when stored, but not end to end. That means I could technically reach them as the
+      person who runs the database. I won’t look, unless you ask me to or the law requires it.
+    </li>
+    <li>
+      <b>Your account:</b> the people who run Precepts can see your email address, when you joined, when
+      you were last active and how many days you reviewed.
+    </li>
+    <li>
+      <b>Requests in Meta:</b> everyone signed in can read them, without your name or email address.
+    </li>
+  </ul>
+
+  <h2>Companies that help run it</h2>
+  <ul>
+    <li><b>Supabase</b> stores the data, in Canada, and handles sign-in.</li>
+    <li><b>Google</b> confirms who you are when you sign in.</li>
+    <li>
+      <b>Cloudflare</b> delivers the site. It also counts visits and loading times, without cookies
+      and without keeping your IP address for that.
+    </li>
+    <li>
+      <b>Anthropic</b> checks and rewords requests made in Meta with its AI, Claude. It gets only the
+      request, not who wrote it, and normally deletes it within 30 days. Your precepts and reviews are
+      never sent.
+    </li>
+  </ul>
+  <p>
+    These companies may handle data in other countries, including the United States, where local laws
+    apply.
+  </p>
+
+  <h2>On your device</h2>
+  <p>
+    Your browser remembers that you are signed in, and whether you chose light or dark. There are no
+    advertising or tracking cookies.
+  </p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><b>Take a copy:</b> Settings, then Export.</li>
+    <li>
+      <b>Erase what you wrote:</b> Settings, then Start over. It deletes your precepts, reviews and
+      time zone at once, for good. Your account and your requests in Meta stay.
+    </li>
+    <li>
+      <b>Delete your account, or see or correct what is stored about you:</b> write to{" "}
+      <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the address you sign in with. I’ll do it within 30 days.
+      Deleting your account deletes everything above that belongs to it.
+    </li>
+  </ul>
+  <p>Data is kept until you delete it. If you are unhappy with how it is handled, you can also complain to your privacy regulator. In Canada, that is the Office of the Privacy Commissioner.</p>
+
+  <h2>Children</h2>
+  <p>Precepts is for people aged 16 and over.</p>
+
+  <h2>Changes</h2>
+  <p>
+    If this page changes, so does the date at the top. If a change affects what you have already
+    written, you’ll be told in the app or by email first.
+  </p>
+</Document>

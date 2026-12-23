@@ -1,0 +1,42 @@
+@import "@fontsource-variable/hanken-grotesk/wght.css";
+/* Shared by every page. The colours are the app's: see apps/app/src/ui/theme.ts. */
+:root {
+  color-scheme: only light;
+  --paper: light-dark(#fff, #08090b);
+  --ink: light-dark(#0b0c0e, #f1f1ee);
+  --muted: light-dark(#62666d, #a0a3a9);
+  --line: light-dark(#e4e4e7, #26282c);
+  --soft: light-dark(#f3f3f1, #17191c);
+  --chosen: light-dark(#dcdcd8, #34373c);
+  --stable: #647a50;
+  --fragile: #d9b650;
+  --breached: #ae4a41;
+  --face: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --gutter: clamp(20px, 7.8vw, 112px);
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+/* As in the app: "only" keeps browsers from recolouring the page. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: only dark;
+  }
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 18px/1.5 var(--face);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

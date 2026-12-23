@@ -1,16 +1,15 @@
 ---
 import { FIVE_PRECEPTS, STATUSES } from "@precept-review/core";
-import font from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
 import tree from "../../../app/assets/pictures/tree.jpg?url";
 import meadow from "../../../app/assets/pictures/meadow.jpg?url";
+import Head from "../components/Head.astro";
 import { DAYS, OWN, STATUS_LOOK, SUNDAY, VISITOR, WEEK } from "../example";
+import { PAGES, START } from "../links";
 import "../styles/landing.css";
 
 const title = "Precepts: a daily review of the Buddhist precepts";
 const description =
   "Record how each precept held, day by day, and review your week at a glance. Start with the five precepts and add your own. Free.";
-const address = new URL("/", Astro.site).href;
-const START = "/sign-in";
 
 const QUESTIONS = [
   ["Is it free?", "Yes, all of it."],
@@ -30,35 +29,13 @@ const QUESTIONS = [
 <!doctype html>
 <html lang="en" class="still">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={address} />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Precepts" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={address} />
-    <meta property="og:image" content={new URL("/landing-card.jpg", Astro.site).href} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#08090b" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
+    <Head title={title} description={description} />
     <link rel="preload" as="image" href={tree} />
     <script is:inline>
       try {
         // Someone already signed in came for the app. Supabase keeps the session under this name.
         if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
           location.replace("/day");
-        // The appearance chosen in the app's Settings.
-        const chosen = localStorage.getItem("appearance");
-        if (chosen === "light" || chosen === "dark")
-          document.documentElement.style.colorScheme = "only " + chosen;
       } catch {}
       // Without scripts, or with reduced motion, the page stays still and shows everything finished.
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -231,7 +208,6 @@ const QUESTIONS = [
               </div>
             </div>
           </article>
-          <p class="hint">Just an example. Nothing is saved.</p>
         </div>
       </section>
 
@@ -255,7 +231,10 @@ const QUESTIONS = [
     <section class="close">
       <h2 data-rise>Start with today.</h2>
       <div class="act"><a class="go" href={START}>Start reviewing</a></div>
-      <footer>By Tejveer Rehsi</footer>
+      <footer>
+        {PAGES.map(({ name, href }) => <a href={href}>{name}</a>)}
+        <span class="by">By Tejveer Rehsi</span>
+      </footer>
     </section>
     <script>
       import "../scripts/landing";
