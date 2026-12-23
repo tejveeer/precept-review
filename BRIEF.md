@@ -1,8 +1,8 @@
 # Precept Review: build brief
 
-The app is called **Precepts**. The repository keeps its first name, `precept-review`. The domain is `precepts.me`. The public site and the app share it: the site has `/` and its own pages, and the app has the rest (`/day`, `/week`, …). `example.org` below stands for `precepts.me`.
+The app is called **Precepts**. The repository keeps its first name, `precept-review`. The domain is `precepts.me`. The public site and the app share it: the site has `/` and its own pages, and the app has the rest (`/record`, `/review`, …). `example.org` below stands for `precepts.me`.
 
-A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five or the eight precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
+A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five or the eight precepts, can change them to fit their own practice, assesses each one daily, and looks back by week or month. Web first, then Android. iOS only if there is concrete demand.
 
 The original page (`reference/index.html`, exported from Claude) is the behavioural reference. If this brief and the page disagree on day, week or precept behaviour, ask. Replace its Notion layer completely; do not port it.
 
@@ -19,7 +19,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 One pnpm monorepo:
 
     apps/site      Astro, static output   -> example.org
-    apps/app       Expo + Expo Router     -> example.org/day and so on, Android (iOS later)
+    apps/app       Expo + Expo Router     -> example.org/record and so on, Android (iOS later)
     packages/core  Pure TypeScript: dates, precept rules, types, tests
     supabase/      Migrations, SQL functions, database tests
 
@@ -76,7 +76,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 
 ## 4. Features carried over
 
-### Day
+### Record
 
 - Previous and next day, and a Today button. Future days are unavailable.
 - Lists every precept that applies that day, plus any already assessed that day, with its boundary.
@@ -87,7 +87,11 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - A missing assessment is **not** Stable. Never infer a status.
 - If a record changed elsewhere since it was loaded, save nothing and show the newer value. Fields the user did not edit take the newer value; their own edits are kept. They can then save again. `save_day` receives the values the user saw and compares them with what is stored.
 
-### Week
+### Review
+
+Two views, Weekly and Monthly, with a switch between them. Review opens on the default one, which is Weekly until someone changes it in Settings; "Change default" leads there. Changing view keeps the same time.
+
+**Weekly**
 
 - Monday to Sunday grid, precepts by day, coloured **and** lettered S, F or B.
 - Previous and next week, and a This week button. Future weeks are unavailable.
@@ -96,20 +100,30 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 - The last column is Stable days out of assessed days.
 - Distinguish: not assessed, not yet due, not on the list.
 - Each precept has one row. One removed during the week stays in it, showing the days already reviewed.
+- A day opened from Monthly stands out as a whole column, with its date and "Open this day" below the grid. Selecting a square takes over from it.
 - On phones the grid leaves out the Stable column and day numbers, so the squares have room.
+
+**Monthly**
+
+- A calendar from Monday to Sunday, with one status for each day, coloured and lettered like the squares in Weekly.
+- A day is Breached if any precept was. Otherwise it is Fragile if any precept was. It is Stable only if every precept on the list that day was assessed as Stable.
+- A day with some precepts not assessed, and none Fragile or Breached, has no status. It shows how many were assessed, such as 3/5.
+- Previous and next month, and a This month button. Future months are unavailable.
+- The key counts days, and highlights them when pressed.
+- Selecting a day opens its week in Weekly. Days still to come, or with nothing on the list, can't be selected.
 
 ### Precepts
 
 - List in the user's order, each with its boundary. Reorder by dragging a handle that is always there, which also answers to arrow keys and screen readers. A new order is saved as soon as a precept is dropped.
 - Add, edit and remove, all saved together with Save changes. There are no dates to choose.
-- **Boundary:** what the precept permits and does not permit, in the person's own words. The form asks exactly that, in one line, and the Day tab shows the answer under the precept.
+- **Boundary:** what the precept permits and does not permit, in the person's own words. The form asks exactly that, in one line, and the Record tab shows the answer under the precept.
 - **Add:** starts today. Adding back a title removed earlier in the same week restores that precept and its reviews, so a week never lists it twice.
 - **Edit:** replaces the wording everywhere, including past days. It never asks questions or affects reviews.
 - **Remove:** takes it off the list at once. Its last day is yesterday, or today if today is already reviewed. Never delete a precept or its reviews.
 
 ### Settings
 
-- Three groups: Preferences (time zone, appearance), Your data (save a copy, start over) and Account (who is signed in, sign out).
+- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, start over) and Account (who is signed in, sign out).
 - Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
@@ -117,7 +131,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
 - White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line and fold to two lines until selected, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
-- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a meadow for Settings, a blossoming branch for Meta and the first run, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Record, roses for Review, a meadow for Settings, a blossoming branch for Meta and the first run, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
@@ -129,7 +143,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - Reanimated and Gesture Handler for all app motion. Skia only on mobile, and only if a design needs it. Plain CSS on the public site.
 - Swipe between days and weeks, always with buttons as an alternative.
-- Solid buttons, such as Save review, and the squares in Week give a little under a press and ease back softly. The selected square keeps its full colour while the others and the names of the other precepts go pale, and its weekday turns bold; it has no border.
+- Solid buttons, such as Save review, and the squares in Review give a little under a press and ease back softly. The selected square keeps its full colour while the others and the names of the other precepts go pale, and its weekday turns bold; it has no border.
 - Status buttons fill with colour from the left on press, with a light haptic tap on mobile.
 - A selected week square expands into its day.
 - Respect the system reduced-motion setting everywhere. The photograph is then still.
@@ -146,7 +160,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   2. The precepts of that choice, changed in place: reword, write a boundary, remove, add, and drag into order by a handle that is always there. Custom starts empty. The wording is in `starting-precepts.ts` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards.
   3. Time zone, found from their location if they allow it. The place is looked up on the device, never sent or kept. Otherwise it starts as the device's, and they can choose another.
   4. Everything once more, with links to the terms and privacy policy, then the app opens.
-- **Tour:** starts by itself after sign-up, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. Week shows a made-up week, marked as an example, which is never saved. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
+- **Tour:** starts by itself after sign-up, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. Review shows a made-up week, marked as an example, which is never saved. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
 - **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away. They start closed on phones and open on wide screens.
   - The list shows only a headline of a few words for each request, such as "MCP design". Selecting it opens the request's own page within Meta, with the description and comments.
   - Anyone signed in can ask for a bug fix, a feature or something else, in up to 300 characters and ten times a day. They cannot take it back. Anyone can upvote, and undo it, until it is completed.
@@ -207,8 +221,8 @@ Finish and test each step before the next. One pull request per step.
 2. Database schema, access rules, SQL functions, and two-user tests
 3. Google sign-in and first run
 4. Precepts tab
-5. Day tab
-6. Week tab
+5. Record tab
+6. Review tab, by week
 7. Export and account deletion
 8. Public site and `/try`
 9. Production launch on web; owner's Notion import

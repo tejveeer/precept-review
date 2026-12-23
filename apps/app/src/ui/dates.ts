@@ -46,6 +46,14 @@ export function weekRange(monday: PlainDate, today: PlainDate): string {
   return `${monthDay(monday, today)} to ${end}`;
 }
 
+/** "December", with the year when it is not this year. */
+export const monthName = (date: PlainDate, today: PlainDate): string =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "UTC",
+    month: "long",
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+  }).format(new Date(`${date}T12:00:00Z`));
+
 /** "Mo" and "21", short enough for a narrow phone. */
 export function dayColumn(date: PlainDate): { weekday: string; day: string } {
   const at = new Date(`${date}T12:00:00Z`);

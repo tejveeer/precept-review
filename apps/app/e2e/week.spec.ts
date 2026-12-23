@@ -19,7 +19,7 @@ const square = (page: Page, title: string, state: RegExp | string) =>
 
 async function openWeek(page: Page, session: Session) {
   await signIn(page, session);
-  await page.getByRole("link", { name: "Week" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
   await expect(page.getByRole("table")).toBeVisible();
 }
 
@@ -201,7 +201,7 @@ test("a precept removed this week keeps its reviewed days, on one row", async ({
   await page.getByRole("button", { name: "Remove Old" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toContainText("Saved.");
-  await page.getByRole("link", { name: "Week" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
   await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
   await expect(square(page, "Old", "Fragile, Close")).toHaveCount(1);
   if (today() !== addDays(monday(), 6)) {
@@ -216,7 +216,7 @@ test("a precept removed this week keeps its reviewed days, on one row", async ({
   await page.getByLabel("Title").fill("Old");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toContainText("Saved.");
-  await page.getByRole("link", { name: "Week" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
   await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
   await expect(square(page, "Old", "Fragile, Close")).toHaveCount(1);
 
@@ -224,4 +224,50 @@ test("a precept removed this week keeps its reviewed days, on one row", async ({
   await expect(page.getByRole("rowheader")).toHaveText(["Old", "Kept"]);
   await page.getByRole("button", { name: "This week" }).click();
   await expect(page.getByRole("button", { name: "This week" })).toHaveCount(0);
+});
+
+test("a month gives each day one status, and a day opens in its week", async ({ page }) => {
+  const last = addDays(`${today().slice(0, 7)}-01`, -1);
+  const session = await createSettledUser(["One", "Two"], addDays(last, -14));
+  const v = await ids(session);
+  const save = (day: string, one: string, two?: string) =>
+    api(session, "rpc/save_day", {
+      day,
+      entries: [
+        { version_id: v["One"], status: one },
+        ...(two ? [{ version_id: v["Two"], status: two }] : []),
+      ],
+    });
+  await save(last, "stable", "breached");
+  await save(addDays(last, -1), "stable", "stable");
+  await save(addDays(last, -2), "stable");
+  await openWeek(page, session);
+  await page.getByRole("button", { name: "Monthly" }).click();
+  await expect(page.getByRole("button", { name: "Next month" })).toBeDisabled();
+  await page.getByRole("button", { name: "Previous month" }).click();
+  await expect(page.getByRole("button", { name: "Stable 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Breached 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /: 1 of 2 assessed$/ })).toHaveCount(1);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: /: Breached$/ }).click();
+  await expect(page.getByRole("button", { name: "Weekly" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(square(page, "Two", "Breached").locator("..")).toHaveCSS("opacity", "1");
+  await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
+  await expect(page.getByRole("button", { name: "Open this day" })).toBeVisible();
+});
+
+test("the default view is chosen in Settings", async ({ page }) => {
+  const session = await createSettledUser(["One"], addDays(monday(), -14));
+  await openWeek(page, session);
+  await page.getByRole("button", { name: "Change default" }).click();
+  await page.getByRole("button", { name: "Use monthly" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
+  await expect(page.getByRole("button", { name: "Monthly" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

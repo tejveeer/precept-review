@@ -69,7 +69,7 @@ export function TourTarget({
 const AIR = 12;
 const EASE = Easing.out(Easing.cubic);
 
-/** Pales the page around one thing, as Week does around a square, and says a few words beside it. */
+/** Pales the page around one thing, as Review does around a square, and says a few words beside it. */
 export function Tour() {
   const { step, index, place, next, end } = useTour();
   const router = useRouter();
@@ -144,7 +144,7 @@ export function Tour() {
                 if (!last) next();
                 else {
                   end();
-                  router.replace("/day");
+                  router.replace("/record");
                 }
               }}
               onEnd={end}

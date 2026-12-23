@@ -119,7 +119,7 @@ test("moving between days and tabs keeps unsaved work", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^Yesterday, / })).toBeVisible();
   await press(page, "One", "Stable");
   await page.getByRole("link", { name: "Precepts" }).click();
-  await page.getByRole("link", { name: "Day" }).click();
+  await page.getByRole("link", { name: "Record" }).click();
   await pressed(page, "One", "Stable");
   await page.getByRole("button", { name: "Previous day" }).click();
   await page.getByRole("button", { name: "Today" }).click();

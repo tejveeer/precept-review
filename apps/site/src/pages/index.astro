@@ -39,7 +39,7 @@ const QUESTIONS = [
         if (sent === "?sign-in-failed") document.documentElement.classList.add("failed");
         // Someone already signed in came for the app. Supabase keeps the session under this name.
         else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
-          location.replace("/day");
+          location.replace("/record");
       } catch {}
       // Without scripts, or with reduced motion, the page stays still and shows everything finished.
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)

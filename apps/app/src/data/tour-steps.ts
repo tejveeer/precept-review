@@ -5,7 +5,7 @@ import type { Status } from "@precept-review/core";
  * going. Change it together with what it shows. `target` names a <TourTarget> on that tab.
  */
 export interface TourStep {
-  tab: "/day" | "/week" | "/precepts" | "/settings" | "/meta";
+  tab: "/record" | "/review" | "/precepts" | "/settings" | "/meta";
   target: string;
   title: string;
   about: string;
@@ -17,7 +17,7 @@ export interface TourStep {
 
 export const TOUR = [
   {
-    tab: "/day",
+    tab: "/record",
     target: "review",
     title: "Review each precept, each day.",
     about: "Add a few words if you like, then save.",
@@ -28,14 +28,14 @@ export const TOUR = [
     },
   },
   {
-    tab: "/week",
+    tab: "/review",
     target: "week",
     title: "See your week side by side.",
     about: "This one is only an example. Yours fills in as you review.",
     example: "week",
   },
   {
-    tab: "/week",
+    tab: "/review",
     target: "observation",
     title: "Select a square to read what you wrote.",
     about: "A dot marks a day with an observation.",

@@ -19,8 +19,8 @@ import { FONT, useTheme } from "../../ui/theme";
 import { Tour } from "../../ui/tour";
 
 const TABS = [
-  { href: "/day", label: "Day" },
-  { href: "/week", label: "Week" },
+  { href: "/record", label: "Record" },
+  { href: "/review", label: "Review" },
   { href: "/precepts", label: "Precepts" },
   { href: "/settings", label: "Settings" },
   // About the app itself, so it stands apart at the right.

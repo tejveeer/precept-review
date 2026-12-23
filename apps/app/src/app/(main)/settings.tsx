@@ -5,6 +5,8 @@ import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
+import { useReviewDraft } from "../../data/review-draft";
+import { chooseDefaultView, useDefaultView } from "../../data/review-view";
 import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
 import { useTour } from "../../data/tour";
@@ -36,6 +38,7 @@ export default function Settings() {
           />
           <Problem message={timeZoneTask.problem} />
           <Appearance />
+          <DefaultView />
           <Row name="Tour" detail="A short look at each tab.">
             <Button label="Show" end accessibilityLabel="Show the tour" onPress={start} />
           </Row>
@@ -86,6 +89,26 @@ function Appearance() {
         end
         onPress={() => {
           chooseAppearance(other);
+        }}
+      />
+    </Row>
+  );
+}
+
+function DefaultView() {
+  const chosen = useDefaultView();
+  const { setView } = useReviewDraft();
+  const other = chosen === "monthly" ? "weekly" : "monthly";
+  return (
+    <Row name="Review" detail={`Opens on the ${chosen} view, on this device.`}>
+      <Button
+        label={`Use ${other}`}
+        accessibilityLabel={`Use ${other} view by default`}
+        end
+        onPress={() => {
+          chooseDefaultView(other);
+          // Review shows it from now on, whichever view was open there.
+          setView(null);
         }}
       />
     </Row>

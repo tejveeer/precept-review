@@ -49,7 +49,7 @@ const same = (a: Place, b: Place) =>
 /** Leads someone through the tabs, one thing at a time. Moving to another tab moves the tour too. */
 export function TourProvider({ children }: { children: ReactNode }) {
   const { userId } = useAccount();
-  const { setDay, setWeek } = useReviewDraft();
+  const { setDay, setAround } = useReviewDraft();
   const router = useRouter();
   const path = usePathname();
   const [index, setIndex] = useState<number | null>(null);
@@ -69,9 +69,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
   );
   const start = useCallback(() => {
     setDay(null);
-    setWeek(null);
+    setAround(null);
     show(0);
-  }, [setDay, setWeek, show]);
+  }, [setDay, setAround, show]);
 
   useEffect(() => {
     let current = true;

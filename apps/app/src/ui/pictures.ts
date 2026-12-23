@@ -50,10 +50,10 @@ export const PICTURES: Record<PictureName, Picture> = {
   },
 };
 
-/** Daisies for a day, roses for a week, a meadow for settings, a blossoming branch for Meta, and the tree for what lasts. */
+/** Daisies for recording, roses for reviewing, a meadow for settings, a blossoming branch for Meta, and the tree for what lasts. */
 export function pictureFor(path: string): PictureName {
-  if (path === "/day") return "daisies";
-  if (path === "/week") return "roses";
+  if (path === "/record") return "daisies";
+  if (path === "/review") return "roses";
   if (path === "/settings") return "meadow";
   if (path.startsWith("/meta") || path.startsWith("/admin")) return "blossom";
   return "tree";

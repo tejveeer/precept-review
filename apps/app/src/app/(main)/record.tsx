@@ -31,7 +31,7 @@ import { blow } from "../../ui/wind";
 
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
-export default function Day() {
+export default function RecordTab() {
   const { versions, timeZone, reload } = useAccount();
   const review = useReviewDraft();
   const today = todayIn(timeZone ?? "UTC");
