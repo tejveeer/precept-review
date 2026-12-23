@@ -1,0 +1,38 @@
+---
+import font from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url";
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+// Pages are files such as privacy.html, but open without the ending.
+const address = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ""), Astro.site).href;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={address} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Precepts" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={address} />
+<meta property="og:image" content={new URL("/landing-card.jpg", Astro.site).href} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#08090b" />
+<link rel="icon" href="data:," />
+<link rel="preload" as="font" type="font/woff2" href={font} crossorigin />
+<script is:inline>
+  // The appearance chosen in the app's Settings.
+  try {
+    const chosen = localStorage.getItem("appearance");
+    if (chosen === "light" || chosen === "dark")
+      document.documentElement.style.colorScheme = "only " + chosen;
+  } catch {}
+</script>
