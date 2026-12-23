@@ -15,7 +15,7 @@ import {
 import { FONT, useTheme, type Theme } from "./theme";
 
 /** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
-const COMPACT_BELOW = 600;
+export const COMPACT_BELOW = 600;
 
 /** Precepts by day, Monday to Sunday. */
 export function WeekGrid({

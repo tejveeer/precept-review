@@ -105,7 +105,7 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 
 **Monthly**
 
-- A compact calendar from Monday to Sunday. Each day is a small square with only its date, on the colour of its status. The key and screen readers name the status.
+- A compact calendar from Monday to Sunday. Each day is a small square with only its date, on the colour of its status. The key and screen readers name the status. On wide screens the key stands beside the calendar, so that together they are as wide as Weekly.
 - A day is Breached if any precept was. Otherwise it is Fragile if any precept was. It is Stable only if every precept on the list that day was assessed as Stable.
 - A day with some precepts not assessed, and none Fragile or Breached, has no status. Its square is grey, like a day not assessed at all, and a screen reader hears how many were.
 - Previous and next month, and a This month button. Future months are unavailable.

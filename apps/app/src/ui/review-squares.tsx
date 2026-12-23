@@ -36,15 +36,18 @@ export function useStrength(strength: number) {
 export function StatusKey({
   counts,
   highlight,
+  stacked = false,
   onHighlight,
 }: {
   counts: Record<Status, number>;
   highlight: Status | null;
+  /** One above another, with the counts along the right edge. */
+  stacked?: boolean;
   onHighlight: (status: Status | null) => void;
 }) {
   const theme = useTheme();
   return (
-    <View role="group" aria-label="Highlight a status" style={styles.key}>
+    <View role="group" aria-label="Highlight a status" style={stacked ? null : styles.key}>
       {STATUSES.map((status) => {
         const on = highlight === status;
         return (
@@ -58,9 +61,11 @@ export function StatusKey({
             style={[styles.keyButton, highlight && !on && styles.dim]}
           >
             <View style={[styles.swatch, { backgroundColor: theme[status].background }]} />
-            <Text style={on && styles.bold}>
-              {STATUS_NAMES[status]} {counts[status]}
+            <Text style={[on && styles.bold, stacked && styles.grow]}>
+              {STATUS_NAMES[status]}
+              {stacked ? "" : ` ${String(counts[status])}`}
             </Text>
+            {stacked ? <Text style={on && styles.bold}>{counts[status]}</Text> : null}
           </Pressable>
         );
       })}
@@ -72,6 +77,7 @@ const styles = StyleSheet.create({
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   keyButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 12, height: 12 },
+  grow: { flex: 1 },
   dim: { opacity: 0.25 },
   bold: { fontFamily: FONT.bold },
 });

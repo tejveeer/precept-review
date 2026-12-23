@@ -14,6 +14,11 @@ import { SQUARE_GIVE, usePress } from "./press";
 import { isQuiet, isStatus, STATE_NAMES, useStrength } from "./review-squares";
 import { FONT, useTheme } from "./theme";
 
+const SQUARE = 44;
+const GAP = 3;
+/** Seven squares and the gaps between them. */
+export const MONTH_WIDTH = SQUARE * 7 + GAP * 6;
+
 /** A calendar with one status for each day. Selecting a day opens it. */
 export function MonthGrid({
   month,
@@ -121,9 +126,9 @@ function Day({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 3, paddingVertical: 1.5 },
+  row: { flexDirection: "row", gap: GAP, paddingVertical: 1.5 },
   // Squares keep to one size, and shrink only where a phone has no room for seven.
-  cell: { flex: 1, maxWidth: 44 },
+  cell: { flex: 1, maxWidth: SQUARE },
   weekday: { textAlign: "center" },
   square: { aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   bold: { fontFamily: FONT.bold },

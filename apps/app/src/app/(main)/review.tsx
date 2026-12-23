@@ -14,7 +14,7 @@ import {
 } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
@@ -24,13 +24,13 @@ import { useTour } from "../../data/tour";
 import { Choice, choiceRow } from "../../ui/choice";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { dayHeading, monthName, weekRange } from "../../ui/dates";
-import { MonthGrid } from "../../ui/month-grid";
+import { MONTH_WIDTH, MonthGrid } from "../../ui/month-grid";
 import { SQUARE_GIVE } from "../../ui/press";
 import { isQuiet, STATE_NAMES, StatusKey, type Selected } from "../../ui/review-squares";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 import { TourTarget } from "../../ui/tour";
-import { WeekGrid } from "../../ui/week-grid";
+import { COMPACT_BELOW, WeekGrid } from "../../ui/week-grid";
 import { blow } from "../../ui/wind";
 
 interface Span {
@@ -77,6 +77,7 @@ const VIEWS: Record<
 export default function ReviewTab() {
   const theme = useTheme();
   const router = useRouter();
+  const compact = useWindowDimensions().width < COMPACT_BELOW;
   const touring = useTour().step?.example;
   const { versions, timeZone } = useAccount();
   const review = useReviewDraft();
@@ -298,26 +299,49 @@ export default function ReviewTab() {
   function monthly(assessments: Assessment[]) {
     const month = buildMonth(versions, assessments, start, today);
     const days = month.weeks.flat();
-    return (
+    const key = (
+      <StatusKey
+        counts={month.counts}
+        highlight={highlight}
+        stacked={!compact}
+        onHighlight={setHighlight}
+      />
+    );
+    const grid = (
+      <MonthGrid
+        month={month}
+        date={start}
+        today={today}
+        highlight={highlight}
+        onOpen={(date) => {
+          review.setAround(date);
+          review.setView("weekly");
+          setHighlight(null);
+          setSelected({ versionId: null, date });
+        }}
+      />
+    );
+    const hint = (
+      <Text variant="small" muted>
+        {days.some((day) => day && !isQuiet(day.state))
+          ? "Select a day to see its precepts."
+          : "No precepts on your list this month."}
+      </Text>
+    );
+    // With room to spare, the key stands beside the calendar, so together they reach both edges.
+    return compact ? (
       <View style={styles.sheet}>
-        <StatusKey counts={month.counts} highlight={highlight} onHighlight={setHighlight} />
-        <MonthGrid
-          month={month}
-          date={start}
-          today={today}
-          highlight={highlight}
-          onOpen={(date) => {
-            review.setAround(date);
-            review.setView("weekly");
-            setHighlight(null);
-            setSelected({ versionId: null, date });
-          }}
-        />
-        <Text variant="small" muted style={styles.hint}>
-          {days.some((day) => day && !isQuiet(day.state))
-            ? "Select a day to see its precepts."
-            : "No precepts on your list this month."}
-        </Text>
+        {key}
+        {grid}
+        {hint}
+      </View>
+    ) : (
+      <View style={styles.spread}>
+        <View style={styles.month}>{grid}</View>
+        <View style={styles.side}>
+          {key}
+          {hint}
+        </View>
       </View>
     );
   }
@@ -339,5 +363,7 @@ const styles = StyleSheet.create({
   sheet: { gap: 16 },
   detailsTop: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 20 },
   details: { minHeight: 96 },
-  hint: { minHeight: 44 },
+  spread: { flexDirection: "row", gap: 48, marginTop: 16 },
+  month: { width: MONTH_WIDTH },
+  side: { flex: 1, paddingTop: 22, gap: 16 },
 });
