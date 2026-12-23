@@ -3,8 +3,10 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
+import { deleteMyAccount } from "./api";
 import { AppError } from "./errors";
 import { canAskGoogleDirectly, finishWithGoogle, googleAddress } from "./google";
+import { rememberDeleted } from "./landing";
 import { supabase } from "./supabase";
 
 /** Undefined while the saved session is being read, null when signed out. */
@@ -92,4 +94,11 @@ async function exchange(code: string): Promise<void> {
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) throw error;
+}
+
+/** Deletes the account, then forgets it on this device. Trying again after a failure is safe. */
+export async function deleteAccount(): Promise<void> {
+  await deleteMyAccount();
+  rememberDeleted();
+  await signOut();
 }

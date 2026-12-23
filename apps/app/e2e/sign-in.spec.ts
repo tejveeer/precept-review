@@ -190,3 +190,19 @@ test("erase all data and start again, after confirming", async ({ page }) => {
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await expect(page.getByText("Old precept")).toHaveCount(0);
 });
+
+test("delete the account, after confirming", async ({ page }) => {
+  const session = await createSettledUser("Old precept");
+  await review(session, [today()]);
+  await signIn(page, session);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: "Keep my account" }).click();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page).toHaveURL("/delete-account");
+  await expect(page.getByRole("status")).toContainText("have been deleted");
+  expect(await get(session, "precept_versions?select=id")).toEqual([]);
+  await page.goto("/settings");
+  await expect(landing(page)).toBeVisible();
+});

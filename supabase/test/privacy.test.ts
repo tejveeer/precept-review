@@ -119,6 +119,7 @@ describe("someone signed out", () => {
       "public.reorder_precepts('{}')",
       "public.time_zones()",
       "public.erase_my_data()",
+      "public.delete_my_account()",
       "public.admin_unlock('x')",
       "public.admin_lock()",
       "public.admin_change_password('x', 'x')",
@@ -172,6 +173,7 @@ describe("everything in the API", () => {
       "admin_set_admin",
       "admin_unlock",
       "close_notices",
+      "delete_my_account",
       "erase_my_data",
       "finish_check",
       "meta_image",
@@ -191,10 +193,27 @@ describe("deleting an account", () => {
     const gone = await createUser();
     const v = await addPrecept(gone, "Temporary");
     await callSave(gone, today(), [entry(v.id)]);
-    await owner("delete from auth.users where id = $1", [gone]);
+    await as(gone, (q) => q("select public.delete_my_account()"));
+    expect(await owner("select 1 from auth.users where id = $1", [gone])).toEqual([]);
+    // Pressing the button again after a lost connection is harmless.
+    await as(gone, (q) => q("select public.delete_my_account()"));
     for (const table of TABLES)
       expect(await owner(`select 1 from public.${table} where user_id = $1`, [gone])).toEqual([]);
     expect(await everything()).toEqual(before);
+  });
+
+  it("takes every row that is someone's, apart from what they shared", async () => {
+    const kept = await owner(`
+      select conrelid::regclass::text as name from pg_constraint
+      where confrelid = 'auth.users'::regclass and confdeltype <> 'c'
+        and connamespace in ('public'::regnamespace, 'private'::regnamespace)
+      order by name`);
+    // What was shared in Meta stays, without its writer.
+    expect(kept.map((k) => k["name"])).toEqual([
+      "private.request_comments",
+      "private.request_images",
+      "private.requests",
+    ]);
   });
 });
 

@@ -1,0 +1,47 @@
+---
+// Must match what the app does, like the privacy page.
+import Document from "../layouts/Document.astro";
+import { EMAIL } from "../links";
+---
+
+<Document
+  name="Delete account"
+  description="How to delete a Precepts account and its journal."
+>
+  {/* The app comes here once an account is gone, and says so. */}
+  <p id="done" role="status" hidden><b>Your account and journal have been deleted.</b></p>
+  <div id="how" class="start">
+    <p>An account can be deleted at any time, in the app:</p>
+    <ol>
+      <li><a href="/settings">Sign in</a> and open Settings.</li>
+      <li>To keep a copy of the journal, choose Export.</li>
+      <li>Under Account, choose Delete, then confirm.</li>
+    </ol>
+    <p>
+      Without access to the app, an email to <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the account’s
+      address works too. We complete these requests within 30 days.
+    </p>
+  </div>
+
+  <h2>What is deleted</h2>
+  <p>
+    The email address, time zone, precepts, statuses and observations. This happens right away and
+    can’t be undone.
+  </p>
+  <p>
+    Requests and comments shared in Meta stay there, with their images and upvotes, but are no longer
+    linked to anyone. An email before deleting the account is enough to have them removed too.
+  </p>
+  <p>
+    Encrypted backups, kept only to recover from a failure, can hold deleted data for up to 30 days
+    more.
+  </p>
+</Document>
+
+<script is:inline>
+  if (location.search === "?done") {
+    history.replaceState(null, "", location.pathname);
+    document.getElementById("done").hidden = false;
+    document.getElementById("how").hidden = true;
+  }
+</script>

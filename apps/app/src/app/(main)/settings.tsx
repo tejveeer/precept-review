@@ -8,7 +8,7 @@ import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { chooseDefaultView, useDefaultView } from "../../data/review-view";
 import { saveFile } from "../../data/save-file";
-import { signOut, useSession } from "../../data/session";
+import { deleteAccount, signOut, useSession } from "../../data/session";
 import { useTour } from "../../data/tour";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
@@ -63,6 +63,7 @@ export default function Settings() {
             />
           </Row>
           <Problem message={signOutTask.problem} />
+          <DeleteAccount timeZone={zone} />
         </Group>
       </Stack>
     </Screen>
@@ -116,6 +117,10 @@ function DefaultView() {
   );
 }
 
+const exportAll = async (timeZone: string) => {
+  await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
+};
+
 function ExportData({ timeZone }: { timeZone: string }) {
   const { busy, problem, run } = useTask(explain);
   return (
@@ -127,9 +132,7 @@ function ExportData({ timeZone }: { timeZone: string }) {
           accessibilityLabel={busy ? "Exporting…" : "Export your data"}
           disabled={busy}
           onPress={() => {
-            run(async () => {
-              await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
-            });
+            run(() => exportAll(timeZone));
           }}
         />
       </Row>
@@ -184,6 +187,63 @@ function StartOver() {
             }}
           />
           <Problem message={problem} />
+        </Notice>
+      ) : null}
+    </>
+  );
+}
+
+function DeleteAccount({ timeZone }: { timeZone: string }) {
+  const deleting = useTask(explain);
+  const exporting = useTask(explain);
+  const [confirming, setConfirming] = useState(false);
+  const busy = deleting.busy || exporting.busy;
+  return (
+    <>
+      <Row name="Delete account" detail="Removes your account and your journal.">
+        {confirming ? null : (
+          <Button
+            kind="quiet"
+            label="Delete"
+            end
+            accessibilityLabel="Delete account"
+            onPress={() => {
+              setConfirming(true);
+            }}
+          />
+        )}
+      </Row>
+      {confirming ? (
+        <Notice>
+          <Text>
+            This permanently deletes your account, precepts and reviews. It can’t be undone. You may
+            want to export a copy first. What you shared in Meta stays, no longer linked to you.
+          </Text>
+          <Button
+            label={exporting.busy ? "Exporting…" : "Export a copy"}
+            disabled={busy}
+            onPress={() => {
+              exporting.run(() => exportAll(timeZone));
+            }}
+          />
+          <Problem message={exporting.problem} />
+          <Button
+            kind="primary"
+            label={deleting.busy ? "Deleting…" : "Delete my account"}
+            disabled={busy}
+            onPress={() => {
+              deleting.run(deleteAccount);
+            }}
+          />
+          <Button
+            kind="quiet"
+            label="Keep my account"
+            disabled={busy}
+            onPress={() => {
+              setConfirming(false);
+            }}
+          />
+          <Problem message={deleting.problem} />
         </Notice>
       ) : null}
     </>
