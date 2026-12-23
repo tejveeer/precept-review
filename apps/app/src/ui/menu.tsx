@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Text } from "./controls";
 import { SQUARE_GIVE, usePress } from "./press";
@@ -30,11 +30,19 @@ export function Menu({
     setOpen(false);
     setAsking(undefined);
   };
-  const keys = {
-    onKeyDown: (event: { key: string }) => {
-      if (event.key === "Escape") close();
-    },
-  };
+  useEffect(() => {
+    if (!open || Platform.OS !== "web") return;
+    // On the whole page, because what was pressed last may be gone from the menu.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      setAsking(undefined);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   const shown: readonly MenuItem[] = asking
     ? [
         { label: asking.confirm ?? asking.label, onPress: asking.onPress },
@@ -42,7 +50,7 @@ export function Menu({
       ]
     : items;
   return (
-    <View style={open && styles.above} {...keys}>
+    <View style={open && styles.above}>
       {open ? <Pressable aria-hidden tabIndex={-1} onPress={close} style={styles.outside} /> : null}
       <Pressable
         role="button"
