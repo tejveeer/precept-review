@@ -10,7 +10,8 @@ import {
   type RequestStatus,
 } from "../../../data/meta";
 import { Choice, choiceRow } from "../../../ui/choice";
-import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
+import { Button, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
+import { WritingBox } from "../../../ui/images";
 import { useLayout } from "../../../ui/layout";
 import { MetaPages } from "../../../ui/meta-pages";
 import { SQUARE_GIVE } from "../../../ui/press";
@@ -120,6 +121,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<RequestKind>("feature");
   const [body, setBody] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [waiting, setWaiting] = useState(false);
   if (!open)
     return (
@@ -143,6 +145,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
   const close = () => {
     setOpen(false);
     setBody("");
+    setImages([]);
     setProblem(null);
   };
   return (
@@ -163,10 +166,9 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
             />
           ))}
         </View>
-        <Field
+        <WritingBox
           label="Your request"
           labelHidden
-          ruled
           autoFocus
           multiline
           placeholder={kind === "bug" ? "What goes wrong?" : "What would you like?"}
@@ -174,9 +176,11 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
           maxLength={REQUEST_LIMIT}
           editable={!busy}
           onChangeText={setBody}
+          images={images}
+          onImages={setImages}
         />
         <Text variant="small" muted>
-          AI checks it and tidies the wording. Everyone can read it, but only admins see who wrote
+          AI checks it and tidies the wording. Everyone can see it, but only admins see who wrote
           it.
         </Text>
         <Problem message={problem} />
@@ -188,7 +192,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
             disabled={busy || !body.trim()}
             onPress={() => {
               run(async () => {
-                const published = await addRequest(kind, body);
+                const published = await addRequest(kind, body, images);
                 setWaiting(!published);
                 close();
                 await onSent(published);

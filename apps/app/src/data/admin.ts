@@ -47,6 +47,8 @@ export const publishRequest = (request: string, headline: string, body: string) 
 
 export const removeRequest = (request: string) => change("admin_remove_request", { request });
 
+export const removeImage = (image: string) => change("admin_remove_image", { image });
+
 export const removeComment = (comment: string) => change("admin_remove_comment", { comment });
 
 /** Admins open the admin pages without the password. Only the superadmin can choose them. */

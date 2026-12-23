@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { moveRequest, publishRequest, removeRequest } from "../data/admin";
 import { HEADLINE_LIMIT, REQUEST_LIMIT, type Request, type RequestStatus } from "../data/meta";
@@ -23,7 +23,17 @@ export interface Managed {
 }
 
 /** A request that isn't public yet: all there is to know about it, and its wording to correct. */
-export function Review({ request, busy, change, onRemoved }: Managed & { onRemoved: () => void }) {
+export function Review({
+  request,
+  busy,
+  change,
+  onRemoved,
+  children,
+}: Managed & {
+  onRemoved: () => void;
+  /** Its images. */
+  children: ReactNode;
+}) {
   const [headline, setHeadline] = useState(request.headline);
   const [body, setBody] = useState(request.body);
   const [removing, setRemoving] = useState(false);
@@ -32,6 +42,7 @@ export function Review({ request, busy, change, onRemoved }: Managed & { onRemov
       <View>
         <Text variant="label">What they wrote</Text>
         <Text>{request.original ?? request.body}</Text>
+        {children}
       </View>
       <View>
         <Text variant="label">Why it’s here</Text>
