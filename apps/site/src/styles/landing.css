@@ -172,6 +172,14 @@ button {
   font-size: 16px;
   line-height: 1.45;
 }
+/* Back from a sign-in that failed. */
+.failure,
+.failed .free {
+  display: none;
+}
+.failed .failure {
+  display: block;
+}
 
 .how {
   position: relative;

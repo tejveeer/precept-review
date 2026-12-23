@@ -1,2 +1,4 @@
 # The landing page, from apps/site. Everything else is a file or opens the app.
 / /landing 200
+# The sign-in page is gone. The landing page signs people in.
+/sign-in / 302

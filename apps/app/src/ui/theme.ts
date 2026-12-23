@@ -1,3 +1,4 @@
+import { createContext, use } from "react";
 import { useAppearance } from "./appearance";
 
 /**
@@ -44,9 +45,29 @@ const dark: typeof light = {
   ...STATUS_COLOURS,
 };
 
+/** Words straight on a photograph, which is dark in both appearances. */
+const onPicture: typeof light = {
+  ...dark,
+  background: "transparent",
+  ink: "#ffffff",
+  muted: "#d9dbdf",
+  line: "#ffffff40",
+  outline: "#ffffffa6",
+  soft: "#08090b80",
+  chosen: "#ffffff4d",
+  action: "#ffffff",
+  problem: "#ffc4be",
+};
+
 export type Theme = typeof light;
 
-export const useTheme = (): Theme => (useAppearance() === "dark" ? dark : light);
+/** Whether the words lie on a photograph. */
+export const OnPicture = createContext(false);
+
+export function useTheme(): Theme {
+  const paper = useAppearance() === "dark" ? dark : light;
+  return use(OnPicture) ? onPicture : paper;
+}
 
 /** One face for everything. Each weight is a separate file, so weight is a family name. */
 export const FONT = {

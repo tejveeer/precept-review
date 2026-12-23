@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   createSettledUser,
   createUser,
@@ -9,49 +9,60 @@ import {
   today,
 } from "./helpers";
 
-test("signed-out visitors see only the sign-in screen", async ({ page }) => {
-  for (const path of ["/", "/precepts", "/settings", "/welcome", "/nowhere"]) {
+const landing = (page: Page) => page.getByRole("link", { name: "Start reviewing" }).first();
+
+test("signed-out visitors always see the landing page", async ({ page }) => {
+  for (const path of ["/", "/precepts", "/settings", "/welcome", "/sign-in", "/nowhere"]) {
     await page.goto(path);
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(landing(page)).toBeVisible();
+    await expect(page).toHaveURL("/");
   }
-  // The shortcut for running on your own computer is not in a real build.
-  await expect(page.getByRole("button", { name: /local tester/ })).toHaveCount(0);
-  await expectAccessible(page);
 });
 
-test("a cancelled or broken sign-in is explained, without repeating the address", async ({
-  page,
-}) => {
+test("a broken sign-in is explained, without repeating the address", async ({ page }) => {
   await page.goto("/auth/callback?error=access_denied&error_description=Call+555-0100");
-  await expect(page.getByRole("alert")).toHaveText("Sign-in was cancelled.");
+  await expect(landing(page)).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
   await expect(page.getByText("555-0100")).toHaveCount(0);
-  await page.goto("/auth/callback?code=made-up");
-  await expect(page.getByRole("alert")).toHaveText("Google sign-in didn’t work. Try again.");
-  await expectAccessible(page);
+  for (const answer of ["?code=made-up", "#id_token=made-up&state=made-up"]) {
+    await page.goto(`/auth/callback${answer}`);
+    await expect(page.getByRole("alert")).toHaveText("Google sign-in didn’t work. Try again.");
+    await expect(page).toHaveURL("/");
+  }
 });
 
 const FIVE = ["No killing", "No stealing", "No cheating", "No lying", "No intoxicants"];
 
-test("first run: learn the statuses and start with the five precepts", async ({ page }) => {
+/** From the last step's list of precepts to the app. */
+async function finish(page: Page) {
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Choose it myself" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Start reviewing" }).click();
+}
+
+test("first run: start with the five precepts", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 40.71, longitude: -74.01 });
   await signIn(page, await createUser());
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
-  for (const status of ["Stable", "Fragile", "Breached"])
-    await expect(page.getByText(status, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Custom" })).toBeVisible();
+  await expect(page.getByText("No killing")).toHaveCount(0);
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
+  await page.getByRole("button", { name: "Five precepts" }).click();
   await expect(page.getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Change time zone" }).click();
-  await page.getByLabel("Search time zones").fill("new york");
-  await page.getByRole("button", { name: "America/New York" }).click();
-  await page.getByRole("button", { name: "Start with these" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByText("America/New York")).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("link", { name: "privacy policy" })).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Start reviewing" }).click();
 
   await expect(page.getByRole("heading", { name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await page.getByRole("link", { name: "Precepts" }).click();
-  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group")).toHaveCount(5);
   const shown = await page
@@ -62,23 +73,54 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   await expect(page.getByText("America/New York")).toBeVisible();
 });
 
-test("the first run resumes if left before it is finished", async ({ page }) => {
+test("first run: eight precepts, changed and moved in place", async ({ page }) => {
   await signIn(page, await createUser());
+  await page.getByRole("button", { name: "Eight precepts" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await page.getByRole("button", { name: "Edit No lying" }).click();
+  await page.getByLabel("Title").fill("Careful speech");
+  await page.getByLabel("Boundary (optional)").fill("Silence is fine");
+  await page.getByRole("button", { name: "Done with Careful speech" }).click();
+  await page.getByRole("button", { name: "Remove No luxurious beds" }).click();
+  await page.getByRole("slider", { name: "Move No killing" }).press("ArrowDown");
+  // Going back, in the app or the browser, keeps what was changed.
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Eight precepts" }).click();
+  await expect(page.getByText("Silence is fine")).toBeVisible();
+  await finish(page);
+  const reviews = page.getByRole("group", { name: /status$/ });
+  await expect(reviews).toHaveCount(7);
+  await expect(reviews.first()).toHaveAccessibleName(/^No stealing/);
+});
+
+test("first run: custom starts empty", async ({ page }) => {
+  await signIn(page, await createUser());
+  await page.getByRole("button", { name: "Custom" }).click();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByRole("button", { name: "Add a precept" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
-  await page.goto("/precepts");
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText("Enter a title for each precept.");
+  await page.getByLabel("Title").fill("No gossip");
+  await finish(page);
+  await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(1);
+});
+
+test("the first run starts again if left before it is finished", async ({ page }) => {
+  await signIn(page, await createUser());
+  for (const path of ["/welcome/confirm", "/precepts"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Five precepts" })).toBeVisible();
+  }
 });
 
 test("losing the connection during the first run can be retried", async ({ page }) => {
   await signIn(page, await createUser());
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Five precepts" }).click();
   await page.route("**/rest/v1/**", (route) => route.abort());
-  await page.getByRole("button", { name: "Start with these" }).click();
+  await finish(page);
   await expect(page.getByRole("alert")).toContainText("Couldn’t connect");
   await page.unroute("**/rest/v1/**");
-  await page.getByRole("button", { name: "Start with these" }).click();
+  await page.getByRole("button", { name: "Start reviewing" }).click();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
 });
 
@@ -108,9 +150,9 @@ test("settings: change the time zone and sign out", async ({ page }) => {
   await expect(page.getByText("Asia/Tokyo")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(landing(page)).toBeVisible();
   await page.goto("/precepts");
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(landing(page)).toBeVisible();
   await expect(page.getByText("Quiet hour")).toHaveCount(0);
 });
 
@@ -135,11 +177,11 @@ test("erase all data and start again, after confirming", async ({ page }) => {
   await page.getByRole("button", { name: "Keep my data" }).click();
   await page.getByRole("button", { name: "Erase all my data" }).click();
   await page.getByRole("button", { name: "Erase everything" }).click();
-  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Five precepts" })).toBeVisible();
   expect(await get(session, "precept_versions?select=id")).toEqual([]);
   expect(await get(session, "assessments?select=id")).toEqual([]);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Start with these" }).click();
+  await page.getByRole("button", { name: "Five precepts" }).click();
+  await finish(page);
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await expect(page.getByText("Old precept")).toHaveCount(0);
 });

@@ -35,6 +35,9 @@ export function useOver(card: ReactNode) {
   );
 }
 
+/** These have no picture at their side: the first run fills the screen with its own. */
+const ALONE = /^\/(welcome|start|auth)(\/|$)/;
+
 /** The words on the left and one picture on the right, with a hard edge between them. */
 export function Frame({ children }: { children: ReactNode }) {
   const theme = useTheme();
@@ -47,7 +50,7 @@ export function Frame({ children }: { children: ReactNode }) {
       <View style={styles.fill}>
         <OverContext value={setOver}>{children}</OverContext>
       </View>
-      {beside ? (
+      {beside && !ALONE.test(path) ? (
         <View style={styles.panel}>
           <Picture name={pictureFor(path)} />
         </View>

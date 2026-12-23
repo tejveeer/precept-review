@@ -4,12 +4,14 @@ import {
   HankenGrotesk_600SemiBold,
   useFonts,
 } from "@expo-google-fonts/hanken-grotesk";
-import { Stack as Routes } from "expo-router";
+import { Stack as Routes, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccountProvider, needsFirstRun, useAccountState } from "../data/account";
 import { explain } from "../data/errors";
+import { HAS_LANDING, leaveForLanding } from "../data/landing";
 import { watchForCrashes } from "../data/report";
 import { SessionProvider, signOut } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
@@ -41,10 +43,13 @@ export default function RootLayout() {
 
 function Navigation() {
   const theme = useTheme();
+  const path = usePathname();
   const { state } = useAccountState();
   if (state.status === "loading") return <Loading />;
   if (state.status === "failed") return <LoadFailed message={state.message} />;
   const signedOut = state.status === "signed_out";
+  if (signedOut && HAS_LANDING && path !== "/start" && path !== "/auth/callback")
+    return <ToLanding />;
   const firstRun = state.status === "ready" && needsFirstRun(state.account);
   // Where a page that is no longer allowed gives way to, such as Settings after signing out.
   const home = signedOut ? "sign-in" : firstRun ? "welcome" : "(main)";
@@ -55,16 +60,25 @@ function Navigation() {
       <Routes.Screen name="index" />
       <Routes.Protected guard={signedOut} redirectTo={home}>
         <Routes.Screen name="sign-in" />
+        <Routes.Screen name="start" />
         <Routes.Screen name="auth/callback" />
       </Routes.Protected>
       <Routes.Protected guard={firstRun} redirectTo={home}>
-        <Routes.Screen name="welcome" />
+        <Routes.Screen name="welcome" options={{ contentStyle: { backgroundColor: "#0b0c0e" } }} />
       </Routes.Protected>
       <Routes.Protected guard={!signedOut && !firstRun} redirectTo={home}>
         <Routes.Screen name="(main)" />
       </Routes.Protected>
     </Routes>
   );
+}
+
+/** Signed-out visitors belong on the landing page, whatever address they opened. */
+function ToLanding() {
+  useEffect(() => {
+    leaveForLanding();
+  }, []);
+  return <Loading />;
 }
 
 function LoadFailed({ message }: { message: string }) {
