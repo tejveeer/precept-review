@@ -5,9 +5,9 @@ import { useAppearance } from "./appearance";
 const ACCENT_BLOCK = { accentBlock: "#f0805f", onAccent: "#0b0c0e" };
 
 /**
- * White, ink, grey and one colour. Coral is for the next thing to do or read on a page, and its
- * tones are the statuses, from Stable, the quietest, to Breached. `muted` is for details, and
- * `faint` for what is there only if it is looked for.
+ * White, ink, grey and one colour. Coral is for the next thing to do or read on a page. The statuses
+ * take one each, so they are told apart at a glance: Stable grey, Fragile ink, Breached coral.
+ * `muted` is for details, and `faint` for what is there only if it is looked for.
  */
 const light = {
   background: "#ffffff",
@@ -26,9 +26,9 @@ const light = {
   onAction: "#ffffff",
   problem: "#a30d0d",
   ...ACCENT_BLOCK,
-  stable: { background: "#f8d3c6", ink: "#0b0c0e" },
-  fragile: { background: "#ee9379", ink: "#0b0c0e" },
-  breached: { background: "#b03d1b", ink: "#ffffff" },
+  stable: { background: "#c8cac8", ink: "#0b0c0e" },
+  fragile: { background: "#26282c", ink: "#ffffff" },
+  breached: { background: "#f0805f", ink: "#0b0c0e" },
 };
 
 const dark: typeof light = {
@@ -45,9 +45,9 @@ const dark: typeof light = {
   onAction: "#0b0c0e",
   problem: "#ff8d84",
   ...ACCENT_BLOCK,
-  stable: { background: "#4a2a20", ink: "#f6d5ca" },
-  fragile: { background: "#a34f38", ink: "#ffffff" },
-  breached: { background: "#ff9d80", ink: "#0b0c0e" },
+  stable: { background: "#484c53", ink: "#f1f1ee" },
+  fragile: { background: "#e6e6e1", ink: "#0b0c0e" },
+  breached: { background: "#f0805f", ink: "#0b0c0e" },
 };
 
 /** Words straight on a photograph, which is dark in both appearances. */

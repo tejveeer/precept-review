@@ -11,7 +11,7 @@ export const STATUS_NAMES: Record<Status, string> = {
   breached: "Breached",
 };
 
-/** Three words, the chosen one on a block of its tone. They are coral where `next` is set, else grey. */
+/** Three words, the chosen one on a block of its own look. They are coral where `next` is set, else grey. */
 export function StatusButtons({
   label,
   value,
