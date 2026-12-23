@@ -33,7 +33,6 @@ const squares = findAll(".sq", week);
 const names = findAll(".n", week);
 const weekdays = findAll(".weekday", week);
 const seen = find(".seen");
-const hint = find(".hint");
 const input = find("#own-observation") as HTMLInputElement;
 
 /** Statuses the scroll has reached, and those the visitor pressed, which win. */
@@ -267,7 +266,6 @@ export function show(p: number) {
       square.classList.toggle("gone", on !== SUNDAY && on >= days);
     }
   }
-  hint.style.opacity = !calm && p >= LENGTH - PAUSE - 0.02 ? "0" : "1";
 
   const plays = p >= PLAYS;
   if (plays === playing) return;
