@@ -167,7 +167,7 @@ test("every part folds away, and phones start with them folded", async ({ page }
   await expect(fold("Completed")).toHaveAttribute("aria-expanded", String(before !== "true"));
 });
 
-test("the buttons press in and spring back, as the squares in Week do", async ({ page }) => {
+test("the buttons press in and spring back, as the squares in Review do", async ({ page }) => {
   await openMeta(page, await createSettledUser("Quiet hour"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();

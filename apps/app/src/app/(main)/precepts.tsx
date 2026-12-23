@@ -22,6 +22,7 @@ import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls
 import { explainChange, PreceptFields } from "../../ui/precept-fields";
 import { PageTitle, Screen } from "../../ui/screen";
 import { Sortable } from "../../ui/sortable";
+import { TourTarget } from "../../ui/tour";
 
 export default function Precepts() {
   const { versions, timeZone, changePrecepts, reorderPrecepts } = useAccount();
@@ -192,31 +193,33 @@ export default function Precepts() {
             </Item>
           ))}
           <Problem message={orderProblem} />
-          <Sortable
-            items={listed}
-            drawn={drawn}
-            minHeight={44}
-            disabled={busy}
-            onChange={(next) => {
-              clear();
-              moved.current.order = next;
-              update({ order: next });
-            }}
-            onDrop={() => {
-              void saveOrder();
-            }}
-          >
-            {({ version }) => (
-              <VersionItem
-                version={version}
-                draft={draft.versions[version.id]}
-                disabled={busy}
-                onChange={(next) => {
-                  setVersion(version.id, next);
-                }}
-              />
-            )}
-          </Sortable>
+          <TourTarget name="precepts">
+            <Sortable
+              items={listed}
+              drawn={drawn}
+              minHeight={44}
+              disabled={busy}
+              onChange={(next) => {
+                clear();
+                moved.current.order = next;
+                update({ order: next });
+              }}
+              onDrop={() => {
+                void saveOrder();
+              }}
+            >
+              {({ version }) => (
+                <VersionItem
+                  version={version}
+                  draft={draft.versions[version.id]}
+                  disabled={busy}
+                  onChange={(next) => {
+                    setVersion(version.id, next);
+                  }}
+                />
+              )}
+            </Sortable>
+          </TourTarget>
           {shown.length === 0 && draft.added.length === 0 ? (
             <Text muted>You have no precepts. Add one to start reviewing.</Text>
           ) : null}

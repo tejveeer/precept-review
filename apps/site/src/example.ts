@@ -47,9 +47,15 @@ const weeks: Omit<Line, "title">[] = [
   },
   {
     days: [F, S, S, null, S, S, null],
-    observations: { 0: "Nearly put a show on after dinner." },
+    observations: {
+      0: "Nearly put a show on after dinner.",
+      1: "Read a novel instead, and slept early.",
+    },
   },
 ];
+/** A made-up month, from its first day. A dash is a day without a review. */
+export const MONTH = "SSFSS-SSSBSSSSFSSSS-SSFSSSSBSSS";
+
 const titles = [...FIVE_PRECEPTS.map(({ title }) => title), OWN.title];
 
 export const WEEK: Line[] = weeks.map((week, i) => ({ title: titles[i] ?? "", ...week }));

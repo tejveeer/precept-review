@@ -5,17 +5,22 @@ import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
+import { useReviewDraft } from "../../data/review-draft";
+import { chooseDefaultView, useDefaultView } from "../../data/review-view";
 import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
+import { useTour } from "../../data/tour";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
 import { PageTitle, Screen } from "../../ui/screen";
 import { TimeZonePicker } from "../../ui/time-zone";
+import { TourTarget } from "../../ui/tour";
 
 /** Three groups of the same kind of line: what it is, how it stands, and one action. */
 export default function Settings() {
   const session = useSession();
   const { timeZone, setTimeZone } = useAccount();
+  const { start } = useTour();
   const zone = timeZone ?? "UTC";
   const timeZoneTask = useTask(explain);
   const signOutTask = useTask(explain);
@@ -33,9 +38,16 @@ export default function Settings() {
           />
           <Problem message={timeZoneTask.problem} />
           <Appearance />
+          <DefaultView />
+          <Row name="Tour" detail="A short look at each tab.">
+            <Button label="Show" end accessibilityLabel="Show the tour" onPress={start} />
+          </Row>
         </Group>
+
         <Group name="Your data">
-          <ExportData timeZone={zone} />
+          <TourTarget name="export">
+            <ExportData timeZone={zone} />
+          </TourTarget>
           <StartOver />
         </Group>
         <Group name="Account">
@@ -77,6 +89,26 @@ function Appearance() {
         end
         onPress={() => {
           chooseAppearance(other);
+        }}
+      />
+    </Row>
+  );
+}
+
+function DefaultView() {
+  const chosen = useDefaultView();
+  const { setView } = useReviewDraft();
+  const other = chosen === "monthly" ? "weekly" : "monthly";
+  return (
+    <Row name="Review" detail={`Opens on the ${chosen} view, on this device.`}>
+      <Button
+        label={`Use ${other}`}
+        accessibilityLabel={`Use ${other} view by default`}
+        end
+        onPress={() => {
+          chooseDefaultView(other);
+          // Review shows it from now on, whichever view was open there.
+          setView(null);
         }}
       />
     </Row>

@@ -64,7 +64,7 @@ test("unsaved changes survive switching tabs, and can be discarded", async ({ pa
   await openPrecepts(page, await createSettledUser("One"));
   await page.getByRole("button", { name: "Edit One" }).click();
   await item(page, "One").getByLabel("Title").fill("Changed");
-  await page.getByRole("link", { name: "Week" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
   await page.getByRole("link", { name: "Precepts" }).click();
   await expect(item(page, "One").getByLabel("Title")).toHaveValue("Changed");
   await item(page, "One").getByRole("button", { name: "Cancel" }).click();
@@ -104,7 +104,7 @@ test("removing a precept already reviewed today keeps that review", async ({ pag
   await save(page);
   await expect(item(page, "One")).toHaveCount(0);
   expect(await rows(session)).toMatchObject([{ retired_on: addDays(today(), 1) }]);
-  await page.getByRole("link", { name: "Day" }).click();
+  await page.getByRole("link", { name: "Record" }).click();
   await expect(item(page, "One").getByRole("button", { name: "Stable" })).toHaveAttribute(
     "aria-pressed",
     "true",

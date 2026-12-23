@@ -59,6 +59,7 @@ test("first run: start with the five precepts", async ({ page, context }) => {
   await expect(page.getByRole("link", { name: "privacy policy" })).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Start reviewing" }).click();
+  await page.getByRole("button", { name: "Skip the tour" }).click();
 
   await expect(page.getByRole("heading", { name: /^Today, / })).toBeVisible();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
@@ -81,13 +82,14 @@ test("first run: eight precepts, changed and moved in place", async ({ page }) =
   await page.getByLabel("Title").fill("Careful speech");
   await page.getByLabel("Boundary (optional)").fill("Silence is fine");
   await page.getByRole("button", { name: "Done with Careful speech" }).click();
-  await page.getByRole("button", { name: "Remove No luxurious beds" }).click();
+  await page.getByRole("button", { name: "Remove No luxury beds" }).click();
   await page.getByRole("slider", { name: "Move No killing" }).press("ArrowDown");
   // Going back, in the app or the browser, keeps what was changed.
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Eight precepts" }).click();
   await expect(page.getByText("Silence is fine")).toBeVisible();
   await finish(page);
+  await page.getByRole("button", { name: "Skip the tour" }).click();
   const reviews = page.getByRole("group", { name: /status$/ });
   await expect(reviews).toHaveCount(7);
   await expect(reviews.first()).toHaveAccessibleName(/^No stealing/);
@@ -102,6 +104,7 @@ test("first run: custom starts empty", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Enter a title for each precept.");
   await page.getByLabel("Title").fill("No gossip");
   await finish(page);
+  await page.getByRole("button", { name: "Skip the tour" }).click();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(1);
 });
 
@@ -121,6 +124,7 @@ test("losing the connection during the first run can be retried", async ({ page 
   await expect(page.getByRole("alert")).toContainText("Couldn’t connect");
   await page.unroute("**/rest/v1/**");
   await page.getByRole("button", { name: "Start reviewing" }).click();
+  await page.getByRole("button", { name: "Skip the tour" }).click();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
 });
 
@@ -182,6 +186,7 @@ test("erase all data and start again, after confirming", async ({ page }) => {
   expect(await get(session, "assessments?select=id")).toEqual([]);
   await page.getByRole("button", { name: "Five precepts" }).click();
   await finish(page);
+  await page.getByRole("button", { name: "Skip the tour" }).click();
   await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(5);
   await expect(page.getByText("Old precept")).toHaveCount(0);
 });

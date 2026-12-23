@@ -45,7 +45,7 @@ GitHub does not run these. Run them yourself after changing a screen. With the l
 
 Every merge to `main` that passes its checks updates the staging database, then the staging app on Cloudflare. It needs three repository secrets: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `STAGING_DATABASE_URL`.
 
-The landing page is https://precepts.me, and the app has every other address there, such as `/day`. `build:web` builds both into one folder, and `apps/app/public/_redirects` puts the landing page first. Someone already signed in is taken from it to their day.
+The landing page is https://precepts.me, and the app has every other address there, such as `/record`. `build:web` builds both into one folder, and `apps/app/public/_redirects` puts the landing page first. Someone already signed in is taken from it to their day.
 
 `www.precepts.me` redirects to it (`apps/app/www`), and the first address, https://precept-review-staging.precepts.workers.dev, still works. The Cloudflare token needs **Workers Routes: Edit** on the `precepts.me` zone to connect the domain.
 

@@ -2,3 +2,6 @@
 / /landing 200
 # The sign-in page is gone. The landing page signs people in.
 /sign-in / 302
+# The tabs' old addresses.
+/day /record 301
+/week /review 301

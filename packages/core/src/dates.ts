@@ -34,6 +34,16 @@ export function weekDates(date: PlainDate): PlainDate[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+export const monthStart = (date: PlainDate): PlainDate => `${date.slice(0, 7)}-01`;
+
+/** Every date of the calendar month that contains a date. */
+export function monthDates(date: PlainDate): PlainDate[] {
+  const start = monthStart(date);
+  return Array.from({ length: 31 }, (_, i) => addDays(start, i)).filter(
+    (day) => monthStart(day) === start,
+  );
+}
+
 export function isTimeZone(value: string): boolean {
   if (!value) return false;
   try {

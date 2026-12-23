@@ -74,9 +74,12 @@ export function Frame({ children }: { children: ReactNode }) {
 
 type ViewRef = ComponentRef<typeof View>;
 
-const RevealContext = createContext<(item: ViewRef) => void>(() => undefined);
+/** At the top, this much stays free, where the tour's words cover the first line of what is shown. */
+const ABOVE = 60;
+export type RevealTo = "middle" | "start" | "end";
+const RevealContext = createContext<(item: ViewRef, to?: RevealTo) => void>(() => undefined);
 
-/** Scrolls the page until an item on it is in view, a third of the way down. */
+/** Scrolls the page until an item on it is in view, a third of the way down, at the top, or with its end showing. */
 export const useReveal = () => use(RevealContext);
 
 /** A scrolling page, with an optional bar that stays at the bottom. */
@@ -103,10 +106,14 @@ export function Screen({
     setScroll(0);
   }, [path]);
   const reveal = useCallback(
-    (item: ViewRef) => {
+    (item: ViewRef, to: RevealTo = "middle") => {
       page.current?.measureInWindow((_x, pageTop, _width, pageHeight) => {
-        item.measureInWindow((_itemX, itemTop) => {
-          const y = offset.current + itemTop - pageTop - pageHeight / 3;
+        item.measureInWindow((_itemX, itemTop, _itemWidth, itemHeight) => {
+          const top = offset.current + itemTop - pageTop;
+          const y =
+            to === "start"
+              ? top - ABOVE
+              : Math.max(top - pageHeight / 3, to === "end" ? top + itemHeight - pageHeight : 0);
           scroller.current?.scrollTo({ y: Math.max(0, y), animated: !still });
         });
       });

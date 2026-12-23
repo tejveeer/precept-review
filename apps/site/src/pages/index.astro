@@ -9,7 +9,7 @@ import "../styles/landing.css";
 
 const title = "Precepts";
 const description =
-  "Record how each precept held, day by day, and review your week at a glance. Start with the five precepts and add your own. Free.";
+  "Record how each precept held, day by day, and review your week or month at a glance. Start with the five precepts and add your own. Free.";
 
 const QUESTIONS = [
   ["Is it free?", "Yes, all of it."],
@@ -39,7 +39,7 @@ const QUESTIONS = [
         if (sent === "?sign-in-failed") document.documentElement.classList.add("failed");
         // Someone already signed in came for the app. Supabase keeps the session under this name.
         else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
-          location.replace("/day");
+          location.replace("/record");
       } catch {}
       // Without scripts, or with reduced motion, the page stays still and shows everything finished.
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -98,10 +98,10 @@ const QUESTIONS = [
             </div>
           </article>
 
-          <article class="scene on" data-scene="review">
+          <article class="scene on" data-scene="record">
             <div class="words">
               <h3 class="turns">
-                <span class="on">Review each day.</span>
+                <span class="on">Record each day.</span>
                 <span aria-hidden="true">Your turn.</span>
                 <span aria-hidden="true">Add an observation.</span>
               </h3>
@@ -163,10 +163,12 @@ const QUESTIONS = [
 
           <article class="scene on" data-scene="week">
             <div class="words">
-              <h3>See your week.</h3>
+              <h3>Review your week.</h3>
               <p class="turns">
                 <span class="on">Every day, side by side.</span>
-                <span>Open a day to read what you wrote.</span>
+                <span>Select a square to read what you wrote.</span>
+                <span>Select a day to read all of it.</span>
+                <span>Or a precept, to follow it all week.</span>
                 <span>Pick a status to see where it falls.</span>
               </p>
             </div>
@@ -189,11 +191,25 @@ const QUESTIONS = [
                 </div>
                 <div class="week">
                   <span class="d first">Precept</span>
-                  {DAYS.map((day) => <span class="d weekday">{day.slice(0, 2)}</span>)}
+                  {
+                    DAYS.map((day, on) => (
+                      <button
+                        type="button"
+                        class="d weekday"
+                        data-day={on}
+                        aria-pressed="false"
+                        aria-label={day}
+                      >
+                        {day.slice(0, 2)}
+                      </button>
+                    ))
+                  }
                   {
                     WEEK.map(({ title, days }, row) => (
                       <>
-                        <span class="n">{title}</span>
+                        <button type="button" class="n" data-row={row} aria-pressed="false">
+                          {title}
+                        </button>
                         {days.map((_, day) => (
                           <button
                             type="button"
@@ -209,7 +225,36 @@ const QUESTIONS = [
                     ))
                   }
                 </div>
-                <p class="seen q" role="status"></p>
+                <div class="seen q" role="status"></div>
+              </div>
+            </div>
+          </article>
+
+          <article class="scene on" data-scene="month">
+            <div class="words">
+              <h3>Or your whole month.</h3>
+              <p>One status for each day.</p>
+            </div>
+            <div class="sheet">
+              <h4 id="month-name">This month</h4>
+              <div class="view">
+                <div class="key">
+                  {
+                    STATUSES.map((status) => (
+                      <button
+                        type="button"
+                        class={status}
+                        data-status={status}
+                        aria-pressed="false"
+                      >
+                        {STATUS_LOOK[status].name}
+                      </button>
+                    ))
+                  }
+                </div>
+                <div class="month" aria-hidden="true">
+                  {DAYS.map((day) => <span class="d">{day.slice(0, 2)}</span>)}
+                </div>
               </div>
             </div>
           </article>

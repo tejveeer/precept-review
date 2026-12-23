@@ -26,11 +26,12 @@ import { Button, Field, IconButton, Problem, Stack, Text, useTask } from "../../
 import { dayHeading } from "../../ui/dates";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { StatusButtons } from "../../ui/status-buttons";
+import { TourTarget } from "../../ui/tour";
 import { blow } from "../../ui/wind";
 
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
-export default function Day() {
+export default function RecordTab() {
   const { versions, timeZone, reload } = useAccount();
   const review = useReviewDraft();
   const today = todayIn(timeZone ?? "UTC");
@@ -225,9 +226,9 @@ export default function Day() {
         {nav}
         {shown.length ? null : <Text muted>No precepts on your list this day.</Text>}
         <View style={styles.list}>
-          {shown.map((v) => {
+          {shown.map((v, i) => {
             const entry = currentEntry(kept, saved, v.id);
-            return (
+            const item = (
               <View key={v.id} role="group" aria-label={v.title} style={styles.item}>
                 <View>
                   <Text variant="item">{v.title}</Text>
@@ -255,6 +256,13 @@ export default function Day() {
                   }}
                 />
               </View>
+            );
+            return i === 0 ? (
+              <TourTarget key={v.id} name="review">
+                {item}
+              </TourTarget>
+            ) : (
+              item
             );
           })}
         </View>

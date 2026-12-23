@@ -10,7 +10,7 @@ test("each view has its own picture, and moving pictures cause no errors", async
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await signIn(page, await createSettledUser("Quiet hour"));
   await expect(page.getByTestId("picture-daisies")).toBeVisible();
-  await page.getByRole("link", { name: "Week" }).click();
+  await page.getByRole("link", { name: "Review" }).click();
   await expect(page.getByTestId("picture-roses")).toBeVisible();
   await page.getByRole("link", { name: "Precepts" }).click();
   await expect(page.getByTestId("picture-tree")).toBeVisible();

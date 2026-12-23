@@ -6,7 +6,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-/** How far a square in Week gives. The buttons in Meta give as much. */
+/** How far a square in Review gives. The buttons in Meta give as much. */
 export const SQUARE_GIVE = 0.94;
 
 /**
