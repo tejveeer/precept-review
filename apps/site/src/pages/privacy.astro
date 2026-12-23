@@ -6,96 +6,103 @@ import { EMAIL } from "../links";
 
 <Document
   name="Privacy"
-  description="What Precepts stores, who can see it, and how to take it with you or delete it."
+  description="How Precepts keeps journals private, what it stores and why."
   changed="December 23, 2026"
 >
   <p>
-    Precepts is free and run by one person, Tejveer Rehsi. What you write here is yours. I don’t read
-    it, sell it, or use it for advertising.
+    A journal is personal, and we treat it that way. Everything written in Precepts belongs to the
+    person who wrote it. We never read private journals, never share them, and never sell data or use
+    it for advertising.
   </p>
 
-  <h2>What is stored</h2>
-  <ul>
-    <li>Your email address, from Google. Your name and photo are discarded.</li>
-    <li>
-      Your time zone. If you let the app use your location to find it, the location is used once, on
-      your device. It is never sent to Precepts or kept.
-    </li>
-    <li>Your precepts, statuses and observations.</li>
-    <li>Requests, upvotes and comments you make in Meta.</li>
-    <li>
-      Sign-in records, such as the time, IP address and browser, which keep accounts secure.
-    </li>
-    <li>Counts of app errors, with no link to you, for about 30 days.</li>
-  </ul>
+  <h2>Private journals</h2>
   <p>
-    What you write can reveal your religion and other personal matters. By writing it here, you agree
-    to it being stored so that the app can show it back to you. You can erase it at any time.
+    Precepts, statuses and observations are stored for one reason: to show them back to the person who
+    wrote them. They appear only in that person’s account. We will never look at them or pass them on
+    to anyone.
+  </p>
+  <p>
+    They are encrypted on the way to us and in storage. This isn’t end-to-end encryption, which is why
+    a journal opens on any device after signing in, with no extra key to keep. The only thing that
+    could ever override our promise is a binding legal order.
+  </p>
+  <p>
+    Because a journal can touch on religion and other personal matters, it is stored only with the
+    agreement given at sign-up. That agreement can be withdrawn at any time by erasing the journal.
   </p>
 
-  <h2>Who can see it</h2>
+  <h2>What we store</h2>
   <ul>
+    <li>The email address of the Google account. The name and photo are discarded.</li>
     <li>
-      <b>Your precepts, statuses and observations:</b> only your account, in the app. They are encrypted
-      when sent and when stored, but not end to end. That means I could technically reach them as the
-      person who runs the database. I won’t look, unless you ask me to or the law requires it.
+      A time zone. When location is used to find it, that happens once, on the device. The location
+      itself is never sent to us or kept.
+    </li>
+    <li>Precepts, statuses and observations.</li>
+    <li>Requests, upvotes and comments made in Meta.</li>
+    <li>Basic sign-in and connection records, used only to keep accounts secure.</li>
+    <li>Anonymous counts of app errors, for about 30 days.</li>
+  </ul>
+
+  <h2>What others see</h2>
+  <ul>
+    <li><b>Journals:</b> nothing at all.</li>
+    <li>
+      <b>Requests and comments in Meta:</b> visible to everyone signed in, without a name or email
+      address. A comment shows whether its writer made the request. Our team sees the email address of
+      whoever made a request.
     </li>
     <li>
-      <b>Your account:</b> the people who run Precepts can see your email address, when you joined, when
-      you were last active and how many days you reviewed.
-    </li>
-    <li>
-      <b>Requests and comments in Meta:</b> everyone signed in can read them, without your name or email address. A comment says
-      whether its writer made the request. The people who run Precepts can see who made a request.
+      <b>Accounts:</b> our team sees the email address, when the account was created and last active,
+      and how many days were reviewed. Never what was written.
     </li>
   </ul>
 
-  <h2>Companies that help run it</h2>
+  <h2>Services we rely on</h2>
   <ul>
-    <li><b>Supabase</b> stores the data, in Canada, and handles sign-in.</li>
-    <li><b>Google</b> confirms who you are when you sign in.</li>
+    <li><b>Supabase</b> hosts our database, in Canada, and handles sign-in.</li>
+    <li><b>Google</b> confirms identity at sign-in.</li>
     <li>
-      <b>Cloudflare</b> delivers the site. It also counts visits and loading times, without cookies
-      and without keeping your IP address for that.
+      <b>Cloudflare</b> delivers the site, and counts visits and loading times without cookies.
     </li>
     <li>
-      <b>Anthropic</b> checks and rewords requests made in Meta with its AI, Claude. It gets only the
-      request, not who wrote it, and normally deletes it within 30 days. Your precepts and reviews are
-      never sent.
+      <b>Anthropic</b> provides the AI that checks and rewords requests made in Meta. It receives only
+      the request, not who wrote it, and normally deletes it within 30 days. Journals are never sent.
     </li>
   </ul>
   <p>
-    These companies may handle data in other countries, including the United States, where local laws
-    apply.
+    Some of these companies operate in other countries, including the United States, and follow the
+    laws there.
   </p>
 
-  <h2>On your device</h2>
+  <h2>Cookies</h2>
   <p>
-    Your browser remembers that you are signed in, and whether you chose light or dark. There are no
-    advertising or tracking cookies.
+    There are no advertising or tracking cookies. The browser only remembers the sign-in and the choice
+    of light or dark.
   </p>
 
-  <h2>Your choices</h2>
+  <h2>Control over data</h2>
   <ul>
-    <li><b>Take a copy:</b> Settings, then Export.</li>
+    <li><b>A copy</b> of every precept and review is available in Settings, under Export.</li>
     <li>
-      <b>Erase what you wrote:</b> Settings, then Start over. It deletes your precepts, reviews and
-      time zone at once, for good. Your account and your requests and comments in Meta stay.
+      <b>Erasing a journal</b> is available in Settings, under Start over. It permanently removes all
+      precepts, reviews and the time zone right away. The account and any requests and comments in Meta remain.
     </li>
     <li>
-      <b>Delete your account, or see or correct what is stored about you:</b> write to{" "}
-      <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the address you sign in with. I’ll do it within 30 days.
-      Deleting your account deletes everything above that belongs to it.
+      <b>Deleting an account</b>, or seeing or correcting the data we hold, takes one email to{" "}
+      <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the account’s address. We complete these requests
+      within 30 days. Deleting an account removes its journal, requests and comments too.
     </li>
   </ul>
-  <p>Data is kept until you delete it. If you are unhappy with how it is handled, you can also complain to your privacy regulator. In Canada, that is the Office of the Privacy Commissioner.</p>
-
-  <h2>Children</h2>
-  <p>Precepts is for people aged 16 and over.</p>
-
-  <h2>Changes</h2>
   <p>
-    If this page changes, so does the date at the top. If a change affects what you have already
-    written, you’ll be told in the app or by email first.
+    Data is otherwise kept for as long as the account exists. We are glad to help with any concern, and
+    privacy regulators, such as the Office of the Privacy Commissioner of Canada, also accept
+    complaints.
+  </p>
+
+  <h2>Updates to this page</h2>
+  <p>
+    The date at the top shows the latest version. We announce any important change in the app or by
+    email before it takes effect.
   </p>
 </Document>
