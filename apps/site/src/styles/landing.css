@@ -238,7 +238,7 @@ button {
   transform: translateY(22px);
 }
 .sheet {
-  height: min(640px, 80vh);
+  height: min(640px, 88vh);
   background: var(--paper);
   color: var(--ink);
   padding: 26px 28px 0;
@@ -482,9 +482,14 @@ button {
   animation: none !important;
 }
 
+[data-scene="week"] .view {
+  display: flex;
+  flex-direction: column;
+}
 .week {
+  flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 31%) repeat(7, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 35%) repeat(7, minmax(0, 1fr));
   gap: 3px;
   align-items: center;
   position: relative;
@@ -521,7 +526,8 @@ button {
   transition: opacity 0.3s;
 }
 .sq {
-  height: clamp(36px, 6vh, 50px);
+  /* As tall as leaves room for the longest list below. */
+  height: var(--sq, 40px);
   width: 100%;
   position: relative;
   font-weight: 600;
@@ -615,6 +621,8 @@ button {
   font-size: 16px;
   line-height: 25px;
   min-height: 50px;
+  /* Only on a window too short for the smallest squares. */
+  overflow-y: auto;
 }
 .seen.q {
   color: var(--muted);
@@ -628,7 +636,7 @@ button {
 /* The words start where the squares do. */
 .line {
   display: grid;
-  grid-template-columns: 22px calc(31% - 27px) minmax(0, 1fr);
+  grid-template-columns: 22px calc(35% - 27px) minmax(0, 1fr);
   gap: 0 8px;
   margin-top: 8px;
   font-size: 15px;
@@ -818,9 +826,6 @@ footer a:hover {
     line-height: 17px;
     padding-right: 4px;
   }
-  .sq {
-    height: clamp(36px, 5.2vh, 44px);
-  }
   /* No room beside, so the words go below, as in the app. */
   .line {
     font-size: 14px;
@@ -853,7 +858,6 @@ footer a:hover {
 /* Short phones: tighter, so the observation under the week still fits. */
 @media (max-width: 820px) and (max-height: 740px) {
   .sq {
-    height: 37px;
     font-size: 14px;
   }
   .sq.dot::after {

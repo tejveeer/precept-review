@@ -148,7 +148,7 @@ function drawChoice() {
       DAYS.some((_, on) => chosen(row, on)),
     );
   });
-  read();
+  read(picked);
   const line = status ? 4 : !picked ? 0 : picked[0] === null ? 2 : picked[1] === null ? 3 : 1;
   if (!calm) for (const lines of findAll(".turns", sceneOf("week"))) takeTurn(lines, line);
 }
@@ -166,7 +166,7 @@ const make = (tag: string, name: string, text = "") => {
 };
 
 /** Shows what was written about whatever is picked, as the app does under its grid. */
-function read() {
+function read(picked: Picked | null) {
   const quiet = (text: string) => {
     seen.classList.add("q");
     seen.textContent = text;
@@ -422,8 +422,40 @@ export function show(p: number) {
   }
 }
 
-/** How much wider than its square a day's row is before it folds. */
+const TALLEST = 50;
+const SHORTEST = 26;
+/** Kept free under the last line. */
+const FOOT = 20;
+
+/** Makes the squares as tall as they can be while everything there is to read still fits below. */
+function fit() {
+  // Standing still, the page has no fixed height to fit into.
+  if (calm) return;
+  const all: Picked[] = [
+    ...WEEK.map((_, row) => [row, null] as const),
+    ...DAYS.map((_, on) => [null, on] as const),
+    [VISITOR, SUNDAY],
+  ];
+  seen.style.flexShrink = "0";
+  const longest = Math.max(
+    ...all.map((each) => {
+      read(each);
+      return seen.offsetHeight;
+    }),
+  );
+  seen.style.flexShrink = "";
+  read(picked);
+  const room = (seen.parentElement?.clientHeight ?? 0) - FOOT;
+  const above = seen.offsetTop - week.offsetHeight;
+  for (let height = TALLEST; height >= SHORTEST; height -= 1) {
+    week.style.setProperty("--sq", `${height}px`);
+    if (above + week.offsetHeight + longest <= room) return;
+  }
+}
+
+/** Also how much wider than its square a day's row is before it folds. */
 export function measure() {
+  fit();
   const [first] = squares;
   const last = squares[SUNDAY];
   if (!first || !last?.offsetWidth) return;
@@ -462,6 +494,7 @@ export function startDemo() {
     written = false;
     invite();
     drawWeek();
+    fit();
   });
   input.addEventListener("keydown", ({ key }) => {
     if (key === "Enter") input.blur();

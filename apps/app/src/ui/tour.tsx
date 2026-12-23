@@ -26,11 +26,12 @@ import { useTheme } from "./theme";
 type ViewRef = ComponentRef<typeof View>;
 
 /** Whether it is about what was written, which is at the end of what is shown. */
-const atEnd = ({ example }: TourStep) => example === "square" || example === "precept";
+const atEnd = ({ example }: TourStep) =>
+  example === "square" || example === "day" || example === "precept";
 
 /** A day is selected at the top of the week, so that has to show, and as much below it as fits. */
 const revealTo = (step: TourStep): RevealTo =>
-  atEnd(step) ? "end" : step.example === "day" ? "start" : "middle";
+  step.example === "day" ? "start" : atEnd(step) ? "end" : "middle";
 
 /** Something the tour points at. Otherwise an ordinary View. */
 export function TourTarget({

@@ -32,7 +32,7 @@ import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 import { TourTarget } from "../../ui/tour";
 import { WeekDetails } from "../../ui/week-details";
-import { COMPACT_BELOW, WeekGrid } from "../../ui/week-grid";
+import { COMPACT_BELOW, ROW, WeekGrid } from "../../ui/week-grid";
 import { blow } from "../../ui/wind";
 
 interface Span {
@@ -79,7 +79,11 @@ const VIEWS: Record<
 export default function ReviewTab() {
   const theme = useTheme();
   const router = useRouter();
-  const compact = useWindowDimensions().width < COMPACT_BELOW;
+  const { width, height } = useWindowDimensions();
+  const compact = width < COMPACT_BELOW;
+  /** Low enough that the tour's words, the whole week and what is read below it fit together. */
+  const tourRow = (rows: number) =>
+    Math.max(26, Math.min(ROW, Math.floor((height - (compact ? 450 : 405)) / rows) - 3));
   const touring = useTour().step?.example;
   const { versions, timeZone } = useAccount();
   const review = useReviewDraft();
@@ -253,6 +257,7 @@ export default function ReviewTab() {
             today={today}
             highlight={highlight}
             selected={selected}
+            rowHeight={touring ? tourRow(week.rows.length) : undefined}
             onSelect={setSelected}
           />
         )}

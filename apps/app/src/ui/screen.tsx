@@ -74,6 +74,8 @@ export function Frame({ children }: { children: ReactNode }) {
 
 type ViewRef = ComponentRef<typeof View>;
 
+/** At the top, this much stays free, where the tour's words cover the first line of what is shown. */
+const ABOVE = 60;
 export type RevealTo = "middle" | "start" | "end";
 const RevealContext = createContext<(item: ViewRef, to?: RevealTo) => void>(() => undefined);
 
@@ -110,7 +112,7 @@ export function Screen({
           const top = offset.current + itemTop - pageTop;
           const y =
             to === "start"
-              ? top
+              ? top - ABOVE
               : Math.max(top - pageHeight / 3, to === "end" ? top + itemHeight - pageHeight : 0);
           scroller.current?.scrollTo({ y: Math.max(0, y), animated: !still });
         });

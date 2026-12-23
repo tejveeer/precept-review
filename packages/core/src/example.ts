@@ -6,7 +6,16 @@ import { buildWeek, type Week } from "./week";
 
 const LETTERS: Record<string, Status> = { S: "stable", F: "fragile", B: "breached" };
 /** Each precept's week, Monday to Sunday, from the last precept up. A dash is a day without a review. */
-const WEEKS = ["SFS-SSS", "SSS-SSS", "SSB-SFS", "SSS-FSS", "FSS-SSS"];
+const WEEKS = [
+  "SFS-SSS",
+  "SSS-SSS",
+  "SSB-SFS",
+  "SSS-FSS",
+  "FSS-SSS",
+  "SSS-SSS",
+  "SFS-SSS",
+  "SSS-SSS",
+];
 /** The whole days of a month, from the first. */
 const DAYS = "SSFSS-SSSBSSSSFSSSS-SSFSSSSBSSS";
 /** These fit any precept, since people write their own. */

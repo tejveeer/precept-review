@@ -19,6 +19,9 @@ import { FONT, useTheme, type Theme } from "./theme";
 /** Narrower than this, the grid drops its dates and Stable column so the squares have room. */
 export const COMPACT_BELOW = 600;
 
+/** How tall the squares are. */
+export const ROW = 46;
+
 /** Precepts by day, Monday to Sunday. */
 export function WeekGrid({
   week,
@@ -26,6 +29,7 @@ export function WeekGrid({
   today,
   highlight,
   selected,
+  rowHeight,
   onSelect,
 }: {
   week: Week;
@@ -33,6 +37,8 @@ export function WeekGrid({
   today: PlainDate;
   highlight: Status | null;
   selected: Selected | null;
+  /** For lower rows than usual. */
+  rowHeight?: number | undefined;
   onSelect: (selected: Selected | null) => void;
 }) {
   const theme = useTheme();
@@ -116,6 +122,7 @@ export function WeekGrid({
           theme={theme}
           highlight={highlight}
           selected={selected}
+          rowHeight={rowHeight}
           onSelect={(next) => {
             onSelect(isSame(selected, next) ? null : next);
           }}
@@ -132,6 +139,7 @@ function Row({
   theme,
   highlight,
   selected,
+  rowHeight,
   onSelect,
 }: {
   row: WeekRow;
@@ -140,6 +148,7 @@ function Row({
   theme: Theme;
   highlight: Status | null;
   selected: Selected | null;
+  rowHeight: number | undefined;
   onSelect: (selected: Selected) => void;
 }) {
   const { version } = row;
@@ -158,7 +167,11 @@ function Row({
           onPress={() => {
             onSelect(whole);
           }}
-          style={({ pressed }) => [styles.name, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.name,
+            rowHeight !== undefined && { minHeight: rowHeight },
+            pressed && styles.pressed,
+          ]}
         >
           <Animated.View style={words}>
             <Text variant={compact ? "small" : "body"}>{version.title}</Text>
@@ -178,6 +191,7 @@ function Row({
               theme={theme}
               selected={isSame(selected, square)}
               lit={lit}
+              rowHeight={rowHeight}
               // Selecting leaves one square, day or precept in full colour and pales the rest.
               strength={lit ? 1 : highlight && cell.state !== highlight ? 0.25 : selected ? 0.5 : 1}
               onPress={() => {
@@ -210,6 +224,7 @@ function Square({
   theme,
   selected,
   lit,
+  rowHeight,
   strength,
   onPress,
 }: {
@@ -219,6 +234,7 @@ function Square({
   selected: boolean;
   /** Selected, or part of a selected day or precept. */
   lit: boolean;
+  rowHeight: number | undefined;
   /** How much of its colour shows, 0 to 1. */
   strength: number;
   onPress: () => void;
@@ -240,6 +256,7 @@ function Square({
           testID="square"
           style={[
             styles.square,
+            rowHeight !== undefined && { height: rowHeight },
             status
               ? { backgroundColor: theme[status].background }
               : lit
@@ -281,6 +298,6 @@ const styles = StyleSheet.create({
   countCell: { width: 44 },
   headerText: { textAlign: "center" },
   right: { textAlign: "right" },
-  square: { height: 46, alignItems: "center", justifyContent: "center" },
+  square: { height: ROW, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 6, right: 6, width: 5, height: 5, borderRadius: 3 },
 });
