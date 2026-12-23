@@ -1,6 +1,6 @@
 # Precept Review: build brief
 
-The app is called **Precepts**. The repository keeps its first name, `precept-review`. The domain is `precepts.me`, and the app is served there now. `example.org` below stands for the public site's address, to be settled in step 8 together with the app's.
+The app is called **Precepts**. The repository keeps its first name, `precept-review`. The domain is `precepts.me`. The public site and the app share it: the site has `/` and its own pages, and the app has the rest (`/day`, `/week`, …). `example.org` below stands for `precepts.me`.
 
 A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
 
@@ -19,7 +19,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 One pnpm monorepo:
 
     apps/site      Astro, static output   -> example.org
-    apps/app       Expo + Expo Router     -> app.example.org, Android (iOS later)
+    apps/app       Expo + Expo Router     -> example.org/day and so on, Android (iOS later)
     packages/core  Pure TypeScript: dates, precept rules, types, tests
     supabase/      Migrations, SQL functions, database tests
 
@@ -158,7 +158,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 - **Free no-login daily review** at `/try`: works in the browser, sends nothing to the server.
 - Static HTML, with a unique title, description and canonical URL per page. Sitemap, robots.txt, Open Graph images, and structured data that matches visible content.
 - Lighthouse 95 or higher on mobile for performance, accessibility and SEO.
-- `app.example.org` sends `noindex` and must not be blocked in robots.txt, or crawlers cannot see the instruction.
+- The app's addresses say `noindex` (in `apps/app/public/index.html`) and must not be blocked in robots.txt, or crawlers cannot see the instruction.
 - Verify in Google Search Console and submit the sitemap at launch.
 - Article topics to **validate with keyword data first**: the five precepts, practising the precepts daily, reflecting on a broken precept, precepts for lay practitioners. Write few and make them useful. No mass-generated pages.
 
@@ -216,7 +216,6 @@ Finish and test each step before the next. One pull request per step.
 
 ## Owner decisions still open
 
-- Which address the public site and the app each use once both exist: the app is at `precepts.me` until then
 - Publish as an individual or as a registered non-profit
 - Open source or not
 - Daily reminders in v1 (would be on-device notifications, mobile only)

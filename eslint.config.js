@@ -4,7 +4,13 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["reference/**", "**/dist/**", "**/coverage/**"]),
+  globalIgnores([
+    "reference/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/.wrangler/**",
+    "**/.astro/**",
+  ]),
   js.configs.recommended,
   {
     files: ["**/*.ts", "**/*.tsx"],
