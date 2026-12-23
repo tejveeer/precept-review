@@ -140,6 +140,12 @@ export async function eraseMyData(): Promise<void> {
   if (error) throw error;
 }
 
+/** Deletes the account itself, with everything in it. */
+export async function deleteMyAccount(): Promise<void> {
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+}
+
 export async function loadTimeZones(): Promise<string[]> {
   const zones = await supabase.rpc("time_zones");
   if (zones.error) throw zones.error;

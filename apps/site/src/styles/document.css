@@ -44,17 +44,20 @@ h2 {
   margin: 40px 0 6px;
 }
 p + p,
-ul + p {
+ul + p,
+ol + p {
   margin-top: 12px;
 }
-h1 + p {
+h1 + p,
+.start {
   margin-top: 28px;
 }
 .changed {
   color: var(--muted);
   font-size: 16px;
 }
-ul {
+ul,
+ol {
   padding-left: 1.1em;
   margin-top: 6px;
 }

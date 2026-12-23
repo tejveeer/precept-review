@@ -124,7 +124,7 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 
 ### Settings
 
-- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, start over) and Account (who is signed in, sign out).
+- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, start over) and Account (who is signed in, sign out, delete account).
 - Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
@@ -177,7 +177,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - The number beside Meta also counts every request that became public, for everyone, and for admins those that came in for review.
   - "Start over" leaves requests in place. Deleting the account removes them.
 - **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
-- **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
+- **Delete account:** in Settings, after a confirmation that offers an export first. It deletes the account and all its data at once, including its requests, upvotes and comments in Meta, then signs the person out. A public page, `/delete-account`, says how, and that backups keep deleted data for up to 30 days.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
 
 ## 6. Public site and SEO

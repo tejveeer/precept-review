@@ -22,7 +22,7 @@ They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty loc
 
 `apps/app` is the app for web and Android.
 
-`apps/site` is the landing page and the privacy, terms and contact pages, made with Astro. Keep the privacy page true to what the app stores and shares. It uses the app's photographs and picture effect from `apps/app`, and copies the look of its screens by hand, so change both together. `pnpm --filter @precept-review/site start` opens it.
+`apps/site` is the landing page and the privacy, terms, contact and delete account pages, made with Astro. Keep the privacy page true to what the app stores and shares. It uses the app's photographs and picture effect from `apps/app`, and copies the look of its screens by hand, so change both together. `pnpm --filter @precept-review/site start` opens it.
 
 ### Run it on your computer
 
