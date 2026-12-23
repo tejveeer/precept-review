@@ -1,0 +1,123 @@
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { explain } from "../../data/errors";
+import { START_NAMES, STARTS, useFirstRun, type StartName } from "../../data/first-run";
+import { signOut } from "../../data/session";
+import { Button, Problem, Text, useTask } from "../../ui/controls";
+import { useLayout } from "../../ui/layout";
+import { usePress } from "../../ui/press";
+import { useStep } from "../../ui/welcome-page";
+
+/** Only the choice. What each one holds comes next. */
+export default function Choose() {
+  const { setStart } = useFirstRun();
+  const step = useStep();
+  const insets = useSafeAreaInsets();
+  const { gutter } = useLayout();
+  const { busy, problem, run } = useTask(explain);
+  const [near, setNear] = useState<StartName | null>(null);
+  return (
+    <ScrollView
+      style={styles.fill}
+      contentContainerStyle={[
+        styles.page,
+        {
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 40,
+          paddingHorizontal: gutter,
+        },
+      ]}
+    >
+      <View style={styles.out}>
+        <Button
+          label="Sign out"
+          end
+          disabled={busy}
+          onPress={() => {
+            run(signOut);
+          }}
+        />
+        <Problem message={problem} />
+      </View>
+      <View role="main">
+        <Text variant="title">Choose where to start.</Text>
+        <View style={styles.choices}>
+          {START_NAMES.map((name) => (
+            <BigChoice
+              key={name}
+              label={STARTS[name].name}
+              pale={near !== null && near !== name}
+              onNear={(is) => {
+                setNear(is ? name : null);
+              }}
+              onPress={() => {
+                setStart(name);
+                step("/welcome/precepts");
+              }}
+            />
+          ))}
+        </View>
+        <Text>You can change everything later.</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+function BigChoice({
+  label,
+  pale,
+  onNear,
+  onPress,
+}: {
+  label: string;
+  pale: boolean;
+  onNear: (near: boolean) => void;
+  onPress: () => void;
+}) {
+  const { width, height } = useWindowDimensions();
+  const size = Math.round(Math.max(38, Math.min(88, width * 0.072, height * 0.115)));
+  const press = usePress(0.98);
+  const fade = useAnimatedStyle(() => ({
+    opacity: withTiming(pale ? 0.55 : 1, { duration: 240 }),
+  }));
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      onHoverIn={() => {
+        onNear(true);
+      }}
+      onHoverOut={() => {
+        onNear(false);
+      }}
+      {...press.handlers}
+      style={styles.choice}
+    >
+      <Animated.View style={fade}>
+        <Animated.View style={[styles.grow, press.style]}>
+          <Text
+            variant="label"
+            style={{
+              fontSize: size,
+              lineHeight: Math.round(size * 1.16),
+              letterSpacing: size * -0.035,
+            }}
+          >
+            {label}
+          </Text>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  page: { flexGrow: 1, justifyContent: "space-between", gap: 24 },
+  out: { alignItems: "flex-end" },
+  choices: { marginTop: 12, marginBottom: 20 },
+  choice: { alignSelf: "flex-start", minHeight: 44, paddingVertical: 4 },
+  grow: { transformOrigin: "left" },
+});

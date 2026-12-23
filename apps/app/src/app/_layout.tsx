@@ -64,7 +64,7 @@ function Navigation() {
         <Routes.Screen name="auth/callback" />
       </Routes.Protected>
       <Routes.Protected guard={firstRun} redirectTo={home}>
-        <Routes.Screen name="welcome" />
+        <Routes.Screen name="welcome" options={{ contentStyle: { backgroundColor: "#0b0c0e" } }} />
       </Routes.Protected>
       <Routes.Protected guard={!signedOut && !firstRun} redirectTo={home}>
         <Routes.Screen name="(main)" />
