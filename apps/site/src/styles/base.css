@@ -40,3 +40,15 @@ a {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+
+/* Moving between pages is a soft fade, where the browser can. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.5s;
+    animation-timing-function: ease;
+  }
+}
