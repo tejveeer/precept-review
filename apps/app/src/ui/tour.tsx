@@ -218,7 +218,13 @@ function Card({
           <View style={styles.meanings}>
             {STATUSES.map((status) => (
               <View key={status} style={styles.meaning}>
-                <View style={[styles.swatch, { backgroundColor: theme[status].background }]} />
+                {/* Outlined, because Fragile is nearly the colour of the card. */}
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: theme[status].background, borderColor: theme.outline },
+                  ]}
+                />
                 <Text variant="small" color={ink} style={styles.status}>
                   {STATUS_NAMES[status]}
                 </Text>
@@ -283,7 +289,7 @@ const styles = StyleSheet.create({
   body: { paddingTop: 14, paddingHorizontal: 18, paddingBottom: 4 },
   meanings: { paddingVertical: 8, gap: 2 },
   meaning: { flexDirection: "row", alignItems: "center", gap: 10 },
-  swatch: { width: 12, height: 12 },
+  swatch: { width: 12, height: 12, borderWidth: 1 },
   status: { width: 64 },
   quiet: { opacity: 0.75 },
   grow: { flex: 1 },

@@ -1,15 +1,15 @@
 @import "./base.css";
 .stable {
   --c: var(--stable);
-  --i: #fff;
+  --i: var(--on-stable);
 }
 .fragile {
   --c: var(--fragile);
-  --i: #0b0c0e;
+  --i: var(--on-fragile);
 }
 .breached {
   --c: var(--breached);
-  --i: #fff;
+  --i: var(--on-breached);
 }
 button {
   font: inherit;
@@ -259,7 +259,8 @@ button {
 .sheet h4 {
   font-size: 20px;
   line-height: 30px;
-  font-weight: 600;
+  font-weight: 300;
+  color: var(--muted);
   margin-bottom: 14px;
 }
 .view {
@@ -369,6 +370,10 @@ button {
     transform 0.34s cubic-bezier(0.33, 1, 0.68, 1),
     color 0.25s;
 }
+/* As in the app, coral leads to the next precept to assess. */
+.next .pick span {
+  color: var(--accent);
+}
 .pick [aria-pressed="true"]::before {
   transform: none;
 }
@@ -380,7 +385,7 @@ button {
 .note {
   font-size: 16px;
   line-height: 26px;
-  color: var(--muted);
+  color: var(--faint);
   min-height: 26px;
 }
 .note.has {
@@ -409,7 +414,7 @@ button {
   outline: 0;
 }
 .turn input::placeholder {
-  color: var(--muted);
+  color: var(--faint);
   opacity: 1;
 }
 .turn .rule {
@@ -445,7 +450,7 @@ button {
   color: var(--ink);
   font-weight: 600;
 }
-/* The visitor's turn: the other precepts go pale, and the three choices show their colours one after another. */
+/* The visitor's turn: the other precepts go pale, and the three choices glow one after another. */
 .item > * {
   transition: opacity 0.5s;
 }
@@ -453,32 +458,26 @@ button {
   opacity: 0.28;
 }
 .yours:not(.write) .turn .pick span {
-  transform: none;
-  color: var(--ink);
   font-weight: 600;
-}
-.yours:not(.write) .turn .pick button::before {
-  transform: none;
-  opacity: 0.3;
   animation: offer 2.7s ease-in-out infinite;
 }
-.yours .turn .pick button:nth-child(2)::before {
+.yours .turn .pick button:nth-child(2) span {
   animation-delay: 0.45s;
 }
-.yours .turn .pick button:nth-child(3)::before {
+.yours .turn .pick button:nth-child(3) span {
   animation-delay: 0.9s;
 }
 @keyframes offer {
   0%,
   60%,
   100% {
-    opacity: 0.3;
+    opacity: 0.6;
   }
   25% {
-    opacity: 0.8;
+    opacity: 1;
   }
 }
-.still .yours .pick button::before {
+.still .yours .pick span {
   animation: none !important;
 }
 
