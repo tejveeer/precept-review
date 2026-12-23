@@ -165,20 +165,16 @@ test("the buttons press in and spring back, as the squares in Week do", async ({
   await openMeta(page, await createSettledUser("Quiet hour"));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.reload();
-  for (const button of [
-    page.getByRole("button", { name: "Make a request" }),
-    part(page, "Requests").getByRole("button", { name: /^Requests/ }),
-  ]) {
-    const width = async () => (await button.locator("> div").boundingBox())?.width ?? 0;
-    await button.hover();
-    const rest = await width();
-    await page.mouse.down();
-    await expect.poll(width).toBeLessThan(rest * 0.95);
-    // Let go elsewhere, so nothing is pressed.
-    await page.mouse.move(0, 0);
-    await page.mouse.up();
-    await expect.poll(width).toBeCloseTo(rest, 0);
-  }
+  const button = page.getByRole("button", { name: "Make a request" });
+  const width = async () => (await button.locator("> div").boundingBox())?.width ?? 0;
+  await button.hover();
+  const rest = await width();
+  await page.mouse.down();
+  await expect.poll(width).toBeLessThan(rest * 0.95);
+  // Let go elsewhere, so nothing is pressed.
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect.poll(width).toBeCloseTo(rest, 0);
 });
 
 test("a notice leads to its completed request, with only that part open", async ({ page }) => {

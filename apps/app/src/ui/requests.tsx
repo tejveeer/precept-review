@@ -73,26 +73,28 @@ function Fold({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const press = usePress(SQUARE_GIVE);
   return (
-    <View role="heading" aria-level={3} style={styles.fold}>
-      <Pressable role="button" aria-expanded={open} onPress={onPress} {...press.handlers}>
-        <Animated.View style={[styles.heading, press.style]}>
-          <Text variant="item">
-            {title}{" "}
-            <Text variant="item" muted style={styles.count}>
-              {count}
-            </Text>
+    <View role="heading" aria-level={3}>
+      <Pressable
+        role="button"
+        aria-expanded={open}
+        onPress={onPress}
+        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
+      >
+        <Text variant="item">
+          {title}{" "}
+          <Text variant="item" muted style={styles.count}>
+            {count}
           </Text>
-          <View
-            style={[
-              styles.chevron,
-              { borderColor: theme.ink },
-              open ? styles.chevronOpen : styles.chevronClosed,
-            ]}
-          />
-          {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
-        </Animated.View>
+        </Text>
+        <View
+          style={[
+            styles.chevron,
+            { borderColor: theme.ink },
+            open ? styles.chevronOpen : styles.chevronClosed,
+          ]}
+        />
+        {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
       </Pressable>
     </View>
   );
@@ -173,8 +175,6 @@ export function Upvote({ request, onPress }: { request: Request; onPress: () => 
 
 const styles = StyleSheet.create({
   parts: { gap: 32 },
-  // Only as wide as its words, so that it presses in around them.
-  fold: { alignItems: "flex-start" },
   heading: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 14 },
   count: { fontFamily: FONT.light },
   items: { gap: 20, paddingTop: 8 },
@@ -186,5 +186,6 @@ const styles = StyleSheet.create({
   chevron: { width: 9, height: 9, borderTopWidth: 2, borderRightWidth: 2 },
   chevronOpen: { transform: [{ rotate: "135deg" }], marginTop: -4 },
   chevronClosed: { transform: [{ rotate: "45deg" }] },
+  pressed: { opacity: 0.6 },
   up: { transform: [{ rotate: "-45deg" }], marginTop: 6 },
 });
