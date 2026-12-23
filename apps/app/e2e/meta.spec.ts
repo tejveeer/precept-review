@@ -34,7 +34,7 @@ async function addPublic(session: Session, kind: string, body: string) {
   return id;
 }
 
-/** Phones start with everything folded away. */
+/** Opens whatever is folded away, as after following a notice. */
 async function unfold(page: Page) {
   for (const name of ["In progress", "Requests", "Completed"]) {
     const fold = part(page, name).getByRole("button", { name: new RegExp(`^${name}`) });
@@ -143,15 +143,14 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await expect(request(page, corrected)).toContainText("Feature, yours");
 });
 
-test("every part folds away, and phones start with them folded", async ({ page }) => {
+test("every part starts open and folds away", async ({ page }) => {
   const body = words("Folding");
   await signIn(page, await createSettledUser("Quiet hour"));
   await page.getByRole("link", { name: /^Meta/ }).click();
   const names = ["In progress", "Requests", "Completed"];
   const fold = (name: string) =>
     part(page, name).getByRole("button", { name: new RegExp(`^${name}`) });
-  const wide = (page.viewportSize()?.width ?? 0) >= 1000;
-  for (const name of names) await expect(fold(name)).toHaveAttribute("aria-expanded", String(wide));
+  for (const name of names) await expect(fold(name)).toHaveAttribute("aria-expanded", "true");
   await expectAccessible(page);
   const places = await Promise.all(names.map((name) => part(page, name).boundingBox()));
   expect(places.map((p) => p?.y)).toEqual(places.map((p) => p?.y).sort((a = 0, b = 0) => a - b));
@@ -162,9 +161,8 @@ test("every part folds away, and phones start with them folded", async ({ page }
   await expect(request(page, body)).toHaveCount(0);
   await fold("Requests").click();
   await expect(request(page, body)).toBeVisible();
-  const before = await fold("Completed").getAttribute("aria-expanded");
   await fold("Completed").click();
-  await expect(fold("Completed")).toHaveAttribute("aria-expanded", String(before !== "true"));
+  await expect(fold("Completed")).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the buttons press in and spring back, as the squares in Review do", async ({ page }) => {

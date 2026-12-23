@@ -12,7 +12,6 @@ import {
 import { Choice, choiceRow } from "../../../ui/choice";
 import { Button, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { WritingBox } from "../../../ui/images";
-import { useLayout } from "../../../ui/layout";
 import { MetaPages } from "../../../ui/meta-pages";
 import { SQUARE_GIVE } from "../../../ui/press";
 import {
@@ -37,14 +36,12 @@ export default function Meta() {
 function Requests({ show }: { show: string }) {
   const router = useRouter();
   const { requests, problem, folds, setFolds, last, setLast, load, reload, vote } = useRequests();
-  const { beside } = useLayout();
   useEffect(load, [load]);
 
   const shown = show ? show.split(",") : [];
-  // A notice opens only the parts it is about. Otherwise phones start with a short page, apart from
-  // what is waiting for an admin.
+  // Every part starts open, unless a notice led here: that opens only the parts it is about.
   const starts = (part: RequestStatus) =>
-    show ? !!requests?.some((r) => r.status === part && shown.includes(r.id)) : beside;
+    !show || !!requests?.some((r) => r.status === part && shown.includes(r.id));
   const open: OpenParts = {
     review: !show,
     in_progress: starts("in_progress"),
