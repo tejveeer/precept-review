@@ -259,10 +259,15 @@ test("completing a request tells its maker personally, and everyone else with a 
 
   await openMeta(page, await createAdmin());
   await request(page, body).getByRole("link").click();
-  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText(maker.user.email)).toBeVisible();
+  const manage = async (action: string) => {
+    await page.getByRole("button", { name: "Manage request" }).click();
+    await page.getByRole("button", { name: action, exact: true }).click();
+  };
+  await manage("Start");
   await expect(page.getByText("Bug · In progress")).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Complete" }).click();
+  await manage("Complete");
   await expect(page.getByText("Bug, fixed · Completed")).toBeVisible();
   await page.getByRole("button", { name: "All requests" }).click();
   await expect(request(part(page, "Completed"), body)).toBeVisible();

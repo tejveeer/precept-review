@@ -15,7 +15,7 @@ import { supabase } from "./supabase";
 export type RequestKind = "bug" | "feature" | "other";
 export type RequestStatus = "review" | "in_progress" | "requested" | "completed";
 
-/** A request as one person sees it. Never says who else made or upvoted it. */
+/** A request as one person sees it. Never says who upvoted it, and only tells admins who made it. */
 export interface Request {
   id: string;
   kind: RequestKind;
@@ -26,6 +26,8 @@ export interface Request {
   votes: number;
   /** Whether this person made it. */
   mine: boolean;
+  /** For admins: the email address of who made it. Null when a migration added it. */
+  maker: string | null;
   /** Whether this person upvoted it. */
   voted: boolean;
   comments: number;

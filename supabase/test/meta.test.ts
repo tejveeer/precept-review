@@ -10,6 +10,7 @@ interface Item {
   status: string;
   comments: number;
   mine: boolean;
+  maker: string | null;
   votes: number;
   voted: boolean;
   new: boolean;
@@ -96,7 +97,7 @@ afterAll(async () => {
 });
 
 describe("requests", () => {
-  it("are seen by everyone, without saying who made or upvoted them", async () => {
+  it("are seen by everyone, saying who made them only to admins", async () => {
     const id = await add(ana, "  Bigger squares ");
     await vote(ben, id);
     const seen = await open(ben);
@@ -112,10 +113,16 @@ describe("requests", () => {
       new: true,
     });
     expect((await open(ana))[0]).toMatchObject({ mine: true, voted: true });
-    for (const shown of [seen, await open(admin)]) {
-      expect(JSON.stringify(shown)).not.toContain(ana);
-      expect(JSON.stringify(shown)).not.toContain("@");
-    }
+    expect(JSON.stringify(seen)).not.toContain(ana);
+    expect(JSON.stringify(seen)).not.toContain("@");
+    expect(seen[0]?.maker).toBeNull();
+    // Only admins see who made it, and not even they see who upvoted it.
+    const [user] = await owner<{ email: string }>("select email from auth.users where id = $1", [
+      ana,
+    ]);
+    const shown = await open(admin);
+    expect(shown[0]?.maker).toBe(user?.email);
+    expect(JSON.stringify(shown).match(/@/g)).toHaveLength(1);
   });
 
   it("count each person's upvote once, and let them take it back", async () => {

@@ -15,8 +15,9 @@ import {
 } from "../../../data/meta";
 import { Button, Field, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { monthDay } from "../../../ui/dates";
+import { Menu } from "../../../ui/menu";
 import { SQUARE_GIVE } from "../../../ui/press";
-import { AdminActions } from "../../../ui/request-admin";
+import { RequestMenu } from "../../../ui/request-admin";
 import { RequestAbout, Upvote } from "../../../ui/requests";
 import { useRequests } from "../../../ui/requests-state";
 import { Loading, Screen } from "../../../ui/screen";
@@ -38,6 +39,9 @@ export default function RequestPage() {
       <Stack gap={24}>
         <View style={styles.back}>
           <Button give={SQUARE_GIVE} label="All requests" onPress={back} />
+          {admin && request ? (
+            <RequestMenu request={request} busy={busy} change={change} onRemoved={back} />
+          ) : null}
         </View>
         <Problem message={problem} />
         {request ? (
@@ -50,6 +54,11 @@ export default function RequestPage() {
                 <Text variant="small" muted>
                   <RequestAbout request={request} full />
                 </Text>
+                {request.maker ? (
+                  <Text variant="small" muted>
+                    {request.maker}
+                  </Text>
+                ) : null}
               </View>
               {request.status === "completed" ? null : (
                 <Upvote
@@ -61,9 +70,6 @@ export default function RequestPage() {
               )}
             </View>
             <Text>{request.body}</Text>
-            {admin ? (
-              <AdminActions request={request} busy={busy} change={change} onRemoved={back} />
-            ) : null}
             <Comments request={request} admin={admin} />
           </>
         ) : requests ? (
@@ -109,8 +115,14 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
       <Text variant="item" role="heading" aria-level={3}>
         Comments
       </Text>
-      {comments?.map((c) => (
-        <View key={c.id} role="group" aria-label={`${BY[c.by]}’s comment`}>
+      {comments?.map((c, n) => (
+        // Each lies over the next, so that its menu does too.
+        <View
+          key={c.id}
+          role="group"
+          aria-label={`${BY[c.by]}’s comment`}
+          style={{ zIndex: comments.length - n }}
+        >
           <View style={styles.by}>
             <Text variant="label">
               {BY[c.by]}
@@ -119,19 +131,28 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
             <Text variant="small" muted>
               {monthDay(todayIn(zone, new Date(c.created_at)), today)}
             </Text>
+            {admin ? (
+              <View style={styles.menu}>
+                <Menu
+                  label="Manage comment"
+                  disabled={busy}
+                  items={[
+                    {
+                      label: "Remove",
+                      confirm: "Remove for everyone",
+                      onPress: () => {
+                        run(async () => {
+                          await removeComment(c.id);
+                          await refresh();
+                        });
+                      },
+                    },
+                  ]}
+                />
+              </View>
+            ) : null}
           </View>
           <Text>{c.body}</Text>
-          {admin ? (
-            <RemoveComment
-              busy={busy}
-              onRemove={() => {
-                run(async () => {
-                  await removeComment(c.id);
-                  await refresh();
-                });
-              }}
-            />
-          ) : null}
         </View>
       ))}
       <View>
@@ -170,43 +191,13 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
   );
 }
 
-/** Asks first, because it can't be brought back. */
-function RemoveComment({ busy, onRemove }: { busy: boolean; onRemove: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking)
-    return (
-      <Button
-        give={SQUARE_GIVE}
-        label="Remove"
-        accessibilityLabel="Remove comment"
-        disabled={busy}
-        onPress={() => {
-          setAsking(true);
-        }}
-      />
-    );
-  return (
-    <View style={styles.asking}>
-      <Button give={SQUARE_GIVE} label="Remove for everyone" disabled={busy} onPress={onRemove} />
-      <Button
-        give={SQUARE_GIVE}
-        label="Keep"
-        disabled={busy}
-        onPress={() => {
-          setAsking(false);
-        }}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  back: { flexDirection: "row" },
+  back: { flexDirection: "row", justifyContent: "space-between", zIndex: 1 },
   head: { flexDirection: "row", alignItems: "center", gap: 20 },
   words: { flex: 1, minWidth: 0 },
   comments: { gap: 20, paddingTop: 16 },
-  by: { flexDirection: "row", alignItems: "baseline", gap: 10 },
+  by: { flexDirection: "row", alignItems: "center", gap: 10, zIndex: 1 },
+  menu: { marginLeft: "auto" },
   public: { paddingTop: 8 },
   send: { flexDirection: "row" },
-  asking: { flexDirection: "row", flexWrap: "wrap", gap: 24 },
 });

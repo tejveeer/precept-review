@@ -179,7 +179,8 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
           onChangeText={setBody}
         />
         <Text variant="small" muted>
-          AI checks it and tidies the wording. Everyone can read it, but not who wrote it.
+          AI checks it and tidies the wording. Everyone can read it, but only admins see who wrote
+          it.
         </Text>
         <Problem message={problem} />
         <View style={choiceRow}>

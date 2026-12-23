@@ -51,7 +51,7 @@ alter table private.request_notices
   add primary key (request_id, user_id, about);
 alter table private.request_notices alter column about drop default;
 
--- As before, with the headline and the number of comments. A request is also new when it became
+-- As before, with the headline, the number of comments and, for admins only, who made it. A request is also new when it became
 -- public since this person last looked.
 create or replace function private.request_list(account uuid) returns jsonb
 language sql stable set search_path = '' as $$
@@ -65,6 +65,9 @@ language sql stable set search_path = '' as $$
     select
       r.id, r.kind, r.headline, r.body, r.status, r.created_at, r.completed_at,
       coalesce(r.created_by = account, false) as mine,
+      case when (select private.is_admin(account)) then (
+        select u.email::text from auth.users u where u.id = r.created_by
+      ) end as maker,
       (select count(*) from private.request_votes v where v.request_id = r.id) as votes,
       exists (
         select from private.request_votes v where v.request_id = r.id and v.user_id = account

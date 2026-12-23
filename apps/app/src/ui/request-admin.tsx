@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { moveRequest, publishRequest, removeRequest } from "../data/admin";
 import {
@@ -9,6 +9,7 @@ import {
   type RequestStatus,
 } from "../data/meta";
 import { Button, Field, Text } from "./controls";
+import { Menu } from "./menu";
 import { SQUARE_GIVE } from "./press";
 
 /** Where an admin can move each request from here. */
@@ -31,6 +32,7 @@ export interface Managed {
 export function Review({ request, busy, change }: Managed) {
   const [headline, setHeadline] = useState(request.headline);
   const [body, setBody] = useState(request.body);
+  const [removing, setRemoving] = useState(false);
   return (
     <View role="group" aria-label={request.headline}>
       <Field
@@ -62,82 +64,81 @@ export function Review({ request, busy, change }: Managed) {
           </Text>
         ) : null}
       </View>
-      <AdminActions
-        request={request}
-        busy={busy}
-        change={change}
-        first={
-          <Button
-            give={SQUARE_GIVE}
-            label="Publish"
-            disabled={busy || !headline.trim() || !body.trim()}
-            onPress={() => {
-              change(() => publishRequest(request.id, headline, body));
-            }}
-          />
-        }
-      />
+      <View style={styles.actions}>
+        {removing ? (
+          <>
+            <Button
+              give={SQUARE_GIVE}
+              label="Remove for everyone"
+              disabled={busy}
+              onPress={() => {
+                change(() => removeRequest(request.id));
+              }}
+            />
+            <Button
+              give={SQUARE_GIVE}
+              label="Keep"
+              disabled={busy}
+              onPress={() => {
+                setRemoving(false);
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Button
+              give={SQUARE_GIVE}
+              label="Publish"
+              disabled={busy || !headline.trim() || !body.trim()}
+              onPress={() => {
+                change(() => publishRequest(request.id, headline, body));
+              }}
+            />
+            <Button
+              give={SQUARE_GIVE}
+              label="Remove"
+              disabled={busy}
+              onPress={() => {
+                setRemoving(true);
+              }}
+            />
+          </>
+        )}
+      </View>
     </View>
   );
 }
 
-export function AdminActions({
+/** What an admin can do with a public request, on its own page. */
+export function RequestMenu({
   request: { id, status },
   busy,
   change,
-  first,
   onRemoved,
-}: Managed & { first?: ReactNode; onRemoved?: () => void }) {
-  const [removing, setRemoving] = useState(false);
+}: Managed & { onRemoved: () => void }) {
   return (
-    <View style={styles.actions}>
-      {removing ? (
-        <>
-          <Button
-            give={SQUARE_GIVE}
-            label="Remove for everyone"
-            disabled={busy}
-            onPress={() => {
-              change(async () => {
-                await removeRequest(id);
-                onRemoved?.();
-              });
-            }}
-          />
-          <Button
-            give={SQUARE_GIVE}
-            label="Keep"
-            disabled={busy}
-            onPress={() => {
-              setRemoving(false);
-            }}
-          />
-        </>
-      ) : (
-        <>
-          {first}
-          {(status === "review" ? [] : MOVES[status]).map(({ label, next }) => (
-            <Button
-              give={SQUARE_GIVE}
-              key={label}
-              label={label}
-              disabled={busy}
-              onPress={() => {
-                change(() => moveRequest(id, status, next));
-              }}
-            />
-          ))}
-          <Button
-            give={SQUARE_GIVE}
-            label="Remove"
-            disabled={busy}
-            onPress={() => {
-              setRemoving(true);
-            }}
-          />
-        </>
-      )}
-    </View>
+    <Menu
+      label="Manage request"
+      disabled={busy}
+      items={[
+        ...(status === "review" ? [] : MOVES[status]).map(({ label, next }) => ({
+          label,
+          onPress: () => {
+            change(() => moveRequest(id, status, next));
+          },
+        })),
+        {
+          label: "Remove",
+          confirm: "Remove for everyone",
+          onPress: () => {
+            change(async () => {
+              await removeRequest(id);
+              onRemoved();
+            });
+          },
+        },
+      ]}
+    />
   );
 }
 
