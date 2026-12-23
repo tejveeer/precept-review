@@ -51,7 +51,7 @@ The landing page is https://precepts.me, and the app has every other address the
 
 Sign-in returns only to addresses listed in Supabase under **Authentication → URL Configuration**. A new address needs its `/auth/callback` added there.
 
-At precepts.me, Google returns to the app itself, so that Google shows `precepts.me`. This needs `https://precepts.me/auth/callback` among the **Authorized redirect URIs** of the web client in Google Cloud, and that client's ID, which is public, as the repository variable `GOOGLE_CLIENT_ID`. Without the variable, and at any other address, sign-in goes through Supabase and shows its address.
+At precepts.me, Google returns to the app itself, so that Google shows `precepts.me`. This needs `https://precepts.me/auth/callback` among the **Authorized redirect URIs** of the web client in Google Cloud, and that client's ID, which is public, as `EXPO_PUBLIC_GOOGLE_CLIENT_ID` in `.github/workflows/ci.yml`. Without it, and at any other address, sign-in goes through Supabase and shows its address, so Supabase's own callback must stay on that list too.
 
 ### Checking requests
 
