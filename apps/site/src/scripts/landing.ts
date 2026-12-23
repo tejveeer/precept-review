@@ -14,7 +14,11 @@ const rising = findAll("[data-rise]");
 
 /* A little weight in the scroll: a wheel moves the goal, and the page follows it. */
 
-const WEIGHT = 5.2;
+/** Seconds the page trails the wheel, and the demo trails the page. More is heavier. */
+const WEIGHT = 0.115;
+const TRAIL = 0.067;
+/** How much of the wheel's distance the page covers. */
+const REACH = 0.91;
 let goal = scrollY;
 let here = scrollY;
 let gliding = false;
@@ -33,7 +37,7 @@ if (!calm && matchMedia("(pointer: fine)").matches)
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       event.preventDefault();
       const unit = [1, 18, innerHeight][event.deltaMode] ?? 1;
-      glide((gliding ? goal : scrollY) + clamp(event.deltaY * unit, -400, 400) * 0.85);
+      glide((gliding ? goal : scrollY) + clamp(event.deltaY * unit, -400, 400) * REACH);
     },
     { passive: false },
   );
@@ -110,7 +114,7 @@ function frame(now: number) {
   const step = Math.min(64, now - before || 16) / 1000;
   before = now;
   if (gliding) {
-    here += (goal - here) * (1 - Math.exp(-step * WEIGHT));
+    here += (goal - here) * (1 - Math.exp(-step / WEIGHT));
     if (Math.abs(goal - here) < 0.4) {
       here = goal;
       gliding = false;
@@ -118,7 +122,7 @@ function frame(now: number) {
     scrollTo(0, here);
   }
   const y = scrollY;
-  felt += (y - felt) * (calm ? 1 : 1 - Math.exp(-step * 9));
+  felt += (y - felt) * (calm ? 1 : 1 - Math.exp(-step / TRAIL));
   if (Math.abs(y - felt) < 0.3) felt = y;
   const from = how.offsetTop - innerHeight * 0.15;
   show(calm ? 1 : moment(part(felt, from, how.offsetTop + how.offsetHeight - innerHeight)));
