@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { addDays } from "@precept-review/core";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { addPrecept, callSave, entry, today } from "./api";
 import { as, createUser, errorFrom, owner, pool } from "./database";
@@ -13,7 +14,14 @@ interface Overview extends Record<string, unknown> {
   accounts: number;
   set_up: number;
   reviewed_this_week: number;
-  days: { date: string; new_accounts: number; people: number; assessments: number }[];
+  days: {
+    date: string;
+    new_accounts: number;
+    people: number;
+    people_before: number;
+    retained: number;
+    assessments: number;
+  }[];
   errors: { code: string; place: string; build: string; count: number }[];
 }
 
@@ -161,9 +169,47 @@ describe("the overview", () => {
       date: today(),
       new_accounts: (before.days[0]?.new_accounts ?? 0) + 2,
       people: (before.days[0]?.people ?? 0) + 1,
+      people_before: before.days[0]?.people_before,
+      retained: before.days[0]?.retained,
       assessments: (before.days[0]?.assessments ?? 0) + 1,
     });
     expect(JSON.stringify(after)).not.toMatch(/secret|breached|@example/i);
+  });
+
+  it("counts as retained whoever reviewed on a day and the day before", async () => {
+    await unlock(user, session);
+    const before = await overview(user, session);
+    // Saves a review for each day given, on that day. Days are counted back from today.
+    const reviewer = async (...daysAgo: number[]) => {
+      const id = await createUser();
+      const v = await addPrecept(id, "Quiet hour", addDays(today(), -20));
+      for (const n of daysAgo) {
+        const day = addDays(today(), -n);
+        await callSave(id, day, [entry(v.id)]);
+        await owner(
+          `update public.assessments
+            set created_at = ($3::date + time '12:00') at time zone 'America/Toronto'
+            where user_id = $1 and date = $2`,
+          [id, day, day],
+        );
+      }
+    };
+    await reviewer(0, 1);
+    await reviewer(1);
+    await reviewer(0);
+    await reviewer(0, 2);
+    await reviewer(13, 14);
+
+    const { days } = await overview(user, session);
+    const added = (n: number) => [
+      (days[n]?.people_before ?? 0) - (before.days[n]?.people_before ?? 0),
+      (days[n]?.retained ?? 0) - (before.days[n]?.retained ?? 0),
+    ];
+    expect(added(0)).toEqual([2, 1]);
+    expect(added(1)).toEqual([1, 0]);
+    expect(added(2)).toEqual([0, 0]);
+    // The first day shown still looks at the day before it.
+    expect(added(13)).toEqual([1, 1]);
   });
 });
 

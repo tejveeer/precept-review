@@ -10,7 +10,17 @@ export interface Overview {
   set_up: number;
   reviewed_this_week: number;
   /** The last 14 days, newest first. */
-  days: { date: PlainDate; new_accounts: number; people: number; assessments: number }[];
+  days: {
+    date: PlainDate;
+    new_accounts: number;
+    /** Who saved a review that day. */
+    people: number;
+    /** Who saved one the day before. */
+    people_before: number;
+    /** How many of those also saved one that day. */
+    retained: number;
+    assessments: number;
+  }[];
   /** The last 14 days, most recent first. */
   errors: { code: string; place: string; build: string; count: number; last_at: string }[];
 }

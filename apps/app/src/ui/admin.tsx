@@ -193,11 +193,16 @@ export function Table({
   }[];
 }) {
   const theme = useTheme();
+  // Five columns need all the room a phone has.
+  const tight = columns.length > 4;
   const last = columns.length - 1;
   const numeric = (i: number) => typeof rows[0]?.cells[i] === "number";
   return (
     <View role="table" aria-label={label}>
-      <View role="row" style={[styles.row, styles.head, { borderColor: theme.outline }]}>
+      <View
+        role="row"
+        style={[styles.row, styles.head, tight && styles.tight, { borderColor: theme.outline }]}
+      >
         {columns.map((name, i) => (
           <View
             key={name}
@@ -205,7 +210,7 @@ export function Table({
             style={[
               styles.cell,
               i === 0 && (wide ? styles.wide : styles.first),
-              i === last && styles.last,
+              i === last && !tight && styles.last,
             ]}
           >
             <Text variant="small" muted style={numeric(i) && styles.right}>
@@ -215,7 +220,11 @@ export function Table({
         ))}
       </View>
       {rows.map(({ key, cells, quiet = false, note, action }) => (
-        <View key={key} role="row" style={[styles.row, { borderColor: theme.line }]}>
+        <View
+          key={key}
+          role="row"
+          style={[styles.row, tight && styles.tight, { borderColor: theme.line }]}
+        >
           {cells.map((cell, i) => (
             <View
               key={columns[i]}
@@ -223,7 +232,7 @@ export function Table({
               style={[
                 styles.cell,
                 i === 0 && (wide ? styles.wide : styles.first),
-                i === last && styles.last,
+                i === last && !tight && styles.last,
               ]}
             >
               <Text
@@ -250,6 +259,7 @@ export function Table({
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   row: { flexDirection: "row", gap: 12, paddingVertical: 8, borderBottomWidth: 1 },
+  tight: { gap: 8 },
   head: { alignItems: "flex-end" },
   cell: { flex: 1, minWidth: 0 },
   first: { flex: 1.25 },
