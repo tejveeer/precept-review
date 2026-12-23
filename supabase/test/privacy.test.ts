@@ -158,6 +158,7 @@ describe("everything in the API", () => {
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
       order by proname`);
     expect(functions.map((f) => f["proname"])).toEqual([
+      "add_comment",
       "add_request",
       "admin_accounts",
       "admin_change_password",
@@ -165,6 +166,7 @@ describe("everything in the API", () => {
       "admin_move_request",
       "admin_overview",
       "admin_publish_request",
+      "admin_remove_comment",
       "admin_remove_request",
       "admin_set_admin",
       "admin_unlock",
@@ -174,6 +176,7 @@ describe("everything in the API", () => {
       "meta_news",
       "open_meta",
       "report_error",
+      "request_comments",
       "start_check",
       "vote_request",
     ]);

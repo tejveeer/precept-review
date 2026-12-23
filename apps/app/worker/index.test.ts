@@ -8,7 +8,12 @@ const ENV: Env = {
   REVIEW_KEY: "invented review key",
 };
 const WRITTEN = "make the damn squares biger";
-const VERDICT = { publish: true, wording: "Make the squares bigger.", reason: "" };
+const VERDICT = {
+  publish: true,
+  headline: "Bigger squares",
+  wording: "Make the squares bigger.",
+  reason: "",
+};
 
 /** Stands in for the database and Claude, and keeps what they were sent. */
 function outside(verdict: unknown, { stop = "end_turn", database = 200 } = {}) {
@@ -76,7 +81,12 @@ describe("checking a request", () => {
   });
 
   it("holds a request back with a reason", async () => {
-    const verdict = { publish: false, wording: "An advertisement.", reason: "Not about the app" };
+    const verdict = {
+      ...VERDICT,
+      publish: false,
+      wording: "An advertisement.",
+      reason: "Not about the app",
+    };
     const { sent, send } = outside(verdict);
     expect(await ask(send)).toEqual({ status: 200, body: { published: false } });
     expect(sent[2]?.body).toMatchObject(verdict);
@@ -85,7 +95,9 @@ describe("checking a request", () => {
   it.each([
     ["a refusal", VERDICT, { stop: "refusal" }],
     ["no JSON", "Sure!", {}],
-    ["a missing field", { publish: true, wording: "x" }, {}],
+    ["a missing field", { ...VERDICT, reason: undefined }, {}],
+    ["no headline", { ...VERDICT, headline: " " }, {}],
+    ["a headline that is too long", { ...VERDICT, headline: "x".repeat(61) }, {}],
     ["no wording", { ...VERDICT, wording: " " }, {}],
     ["wording that is too long", { ...VERDICT, wording: "x".repeat(301) }, {}],
   ])("leaves it for an admin after %s", async (_, verdict, options) => {

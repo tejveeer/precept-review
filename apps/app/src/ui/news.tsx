@@ -13,7 +13,7 @@ import { useLayout } from "./layout";
 import { useOver } from "./screen";
 import { useTheme } from "./theme";
 
-/** Tells someone that what they asked for or upvoted was done. Stays until they close it. */
+/** Tells someone what happened to a request they made or upvoted. Stays until they close it. */
 export function PersonalNews() {
   const { notices, closeNotices } = useNews();
   const router = useRouter();
@@ -25,10 +25,11 @@ export function PersonalNews() {
           onClose={closeNotices}
           onOpen={() => {
             closeNotices();
-            router.replace({
-              pathname: "/meta",
-              params: { done: notices.map((n) => n.id).join(",") },
-            });
+            const ids = [...new Set(notices.map((n) => n.id))];
+            const completed = notices.some((n) => n.about === "completed");
+            // One that is still going on has more to read on its own page than in the list.
+            if (ids.length === 1 && !completed) router.replace(`/meta/${ids.join()}`);
+            else router.replace({ pathname: "/meta", params: { show: ids.join(",") } });
           }}
         />
       ) : null,
@@ -69,10 +70,10 @@ function Card({
     >
       <Pressable role="button" onPress={onOpen} style={styles.words}>
         <Text variant="label" color={theme.onAction} numberOfLines={1}>
-          {only ? sentence(only) : `${String(notices.length)} requests are done`}
+          {only ? sentence(only) : `${String(notices.length)} updates on requests`}
         </Text>
         <Text variant="small" color={theme.onAction} numberOfLines={1} style={styles.quiet}>
-          {only ? only.body : "See them in Meta"}
+          {only ? only.headline : "See them in Meta"}
         </Text>
       </Pressable>
       <Pressable role="button" aria-label="Close" onPress={onClose} style={styles.close}>
@@ -84,10 +85,11 @@ function Card({
 }
 
 const THING = { bug: "bug", feature: "feature", other: "request" } as const;
-const sentence = ({ kind, mine }: RequestNotice) =>
-  mine
-    ? `Your ${THING[kind]} was ${OUTCOME[kind]}`
-    : `A ${THING[kind]} you upvoted was ${OUTCOME[kind]}`;
+function sentence({ about, kind, mine }: RequestNotice): string {
+  if (about === "comment") return "The developer commented";
+  const thing = mine ? `Your ${THING[kind]}` : `A ${THING[kind]} you upvoted`;
+  return about === "started" ? `${thing} is in progress` : `${thing} was ${OUTCOME[kind]}`;
+}
 
 const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", width: "100%", maxWidth: 440 },

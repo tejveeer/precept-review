@@ -127,7 +127,8 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await unfold(admins);
   await expectAccessible(admins);
   const corrected = words("Corrected");
-  await waiting.getByRole("textbox").fill(corrected);
+  await waiting.getByRole("textbox", { name: "Headline" }).fill(corrected);
+  await waiting.getByRole("textbox", { name: "Wording" }).fill("In better words.");
   await waiting.getByRole("button", { name: "Publish" }).click();
   await expect(request(part(admins, "Requests"), corrected)).toBeVisible();
   await admins.context().close();
@@ -213,6 +214,40 @@ test("a notice leads to its completed request, with only that part open", async 
   await expectAccessible(page);
 });
 
+test("the developer's comment leads its maker to the request's page, where they can answer", async ({
+  page,
+}) => {
+  const body = words("Talked about");
+  const maker = await createSettledUser("Quiet hour");
+  const id = await addPublic(maker, "feature", body);
+  await api(await signInSuperadmin(), "rpc/add_comment", { request: id, body: "On which phone?" });
+
+  await signIn(page, maker);
+  await page
+    .getByRole("status", { name: "Your requests" })
+    .getByRole("button", { name: "The developer commented" })
+    .click();
+  await expect(page.getByRole("heading", { name: body })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Developer’s comment" })).toContainText(
+    "On which phone?",
+  );
+  await expect(page.getByRole("link", { name: /^Meta/ })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("textbox", { name: "Your comment" }).fill("An old one");
+  await page.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Requestor’s comment" })).toContainText(
+    "An old one",
+  );
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "All requests" }).click();
+  await unfold(page);
+  await expect(request(page, body)).toContainText("2 comments");
+  await request(page, body).getByRole("link").click();
+  await expect(page.getByText("An old one")).toBeVisible();
+  await page.goBack();
+  await expect(request(page, body)).toBeVisible();
+});
+
 test("completing a request tells its maker personally, and everyone else with a number", async ({
   page,
   browser,
@@ -223,10 +258,13 @@ test("completing a request tells its maker personally, and everyone else with a 
   const bystander = await createSettledUser("Quiet hour");
 
   await openMeta(page, await createAdmin());
-  await request(page, body).getByRole("button", { name: "Start" }).click();
-  await expect(request(part(page, "In progress"), body)).toBeVisible();
+  await request(page, body).getByRole("link").click();
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByText("Bug · In progress")).toBeVisible();
   await expectAccessible(page);
-  await request(page, body).getByRole("button", { name: "Complete" }).click();
+  await page.getByRole("button", { name: "Complete" }).click();
+  await expect(page.getByText("Bug, fixed · Completed")).toBeVisible();
+  await page.getByRole("button", { name: "All requests" }).click();
   await expect(request(part(page, "Completed"), body)).toBeVisible();
 
   const makers = await (await browser.newContext()).newPage();
