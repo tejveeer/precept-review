@@ -35,8 +35,11 @@ export function useOver(card: ReactNode) {
   );
 }
 
-/** These have no picture at their side: the first run fills the screen with its own. */
-const ALONE = /^\/(welcome|start|auth)(\/|$)/;
+/**
+ * These have no picture at their side: the first run fills the screen with its own, and the rest,
+ * "/" included, are only passed through on the way there.
+ */
+const ALONE = /^\/($|(welcome|start|auth)(\/|$))/;
 
 /** The words on the left and one picture on the right, with a hard edge between them. */
 export function Frame({ children }: { children: ReactNode }) {
