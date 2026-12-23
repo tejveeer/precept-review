@@ -66,10 +66,9 @@ const complete = async (id: string) => {
 const createSuperadmin = async () => {
   const id = await createUser();
   await owner(
-    "update auth.users set email = 'boss@example.test', email_confirmed_at = now() where id = $1",
+    "with u as (update auth.users set email_confirmed_at = now() where id = $1 returning email) select private.set_superadmin(email) from u",
     [id],
   );
-  await owner("select private.set_superadmin('boss@example.test')");
   return id;
 };
 const createAdmin = async () => {
