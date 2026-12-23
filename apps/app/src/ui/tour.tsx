@@ -19,7 +19,7 @@ import { useTour, type Place } from "../data/tour";
 import { TOUR, type TourStep, type TourTargetName } from "../data/tour-steps";
 import { Text } from "./controls";
 import { COLUMN, useLayout } from "./layout";
-import { useReveal } from "./screen";
+import { useReveal, type RevealTo } from "./screen";
 import { STATUS_NAMES } from "./status-buttons";
 import { useTheme } from "./theme";
 
@@ -27,6 +27,10 @@ type ViewRef = ComponentRef<typeof View>;
 
 /** Whether it is about what was written, which is at the end of what is shown. */
 const atEnd = ({ example }: TourStep) => example === "square" || example === "precept";
+
+/** A day is selected at the top of the week, so that has to show, and as much below it as fits. */
+const revealTo = (step: TourStep): RevealTo =>
+  atEnd(step) ? "end" : step.example === "day" ? "start" : "middle";
 
 /** Something the tour points at. Otherwise an ordinary View. */
 export function TourTarget({
@@ -42,10 +46,10 @@ export function TourTarget({
   const reveal = useReveal();
   const view = useRef<ViewRef>(null);
   const on = step?.target === name;
-  const toEnd = step !== null && atEnd(step);
+  const to = step ? revealTo(step) : "middle";
   useEffect(() => {
     if (!on) return;
-    if (view.current) reveal(view.current, toEnd);
+    if (view.current) reveal(view.current, to);
     // It moves when the page scrolls and grows when someone writes in it, so it is followed.
     let last = "";
     const follow = setInterval(() => {
@@ -60,7 +64,7 @@ export function TourTarget({
       clearInterval(follow);
     };
     // Each step looks again, since the one before may have shown the same thing with less in it.
-  }, [on, step, toEnd, name, report, reveal]);
+  }, [on, step, to, name, report, reveal]);
   return (
     <View ref={view} style={style}>
       {children}

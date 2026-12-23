@@ -23,8 +23,8 @@ const ownPrecepts = (versions: readonly PreceptVersion[]) =>
 
 /**
  * A made-up week of someone's own precepts, to show in the tour what Review looks like. It is only for
- * showing: nothing here may be saved or counted. `square` and `precept` are what the tour selects: the
- * last precept, because on a phone the tour's own words may cover the first.
+ * showing: nothing here may be saved or counted. `square`, `day` and `precept` are what the tour selects:
+ * the last precept, because on a phone the tour's own words may cover the first.
  */
 export function exampleWeek(
   versions: readonly PreceptVersion[],
@@ -32,6 +32,7 @@ export function exampleWeek(
 ): {
   week: Week;
   square: { versionId: string; date: PlainDate } | null;
+  day: { versionId: null; date: PlainDate } | null;
   precept: { versionId: string; date: null } | null;
 } {
   const list = ownPrecepts(versions);
@@ -51,6 +52,8 @@ export function exampleWeek(
   return {
     week,
     square: first ? { versionId: first.versionId, date: first.date } : null,
+    // Always has something to read, since the last precept has an observation there.
+    day: first ? { versionId: null, date: addDays(monday, SATURDAY) } : null,
     precept: first ? { versionId: first.versionId, date: null } : null,
   };
 }

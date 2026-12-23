@@ -14,7 +14,7 @@ export const FIVE_PRECEPTS = [
 export const EIGHT_PRECEPTS = [
   { title: "No killing", boundary: null },
   { title: "No stealing", boundary: null },
-  { title: "No sex", boundary: null },
+  { title: "No sexual activity", boundary: null },
   { title: "No lying", boundary: null },
   { title: "No intoxicants", boundary: null },
   { title: "No late meals", boundary: null },

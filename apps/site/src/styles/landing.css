@@ -504,6 +504,13 @@ button {
 }
 .week .weekday {
   min-height: 32px;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.week .weekday[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
 }
 .week .n {
   align-self: stretch;

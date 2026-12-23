@@ -74,9 +74,10 @@ export function Frame({ children }: { children: ReactNode }) {
 
 type ViewRef = ComponentRef<typeof View>;
 
-const RevealContext = createContext<(item: ViewRef, toEnd?: boolean) => void>(() => undefined);
+export type RevealTo = "middle" | "start" | "end";
+const RevealContext = createContext<(item: ViewRef, to?: RevealTo) => void>(() => undefined);
 
-/** Scrolls the page until an item on it is in view, a third of the way down, or with its end showing. */
+/** Scrolls the page until an item on it is in view, a third of the way down, at the top, or with its end showing. */
 export const useReveal = () => use(RevealContext);
 
 /** A scrolling page, with an optional bar that stays at the bottom. */
@@ -103,11 +104,14 @@ export function Screen({
     setScroll(0);
   }, [path]);
   const reveal = useCallback(
-    (item: ViewRef, toEnd = false) => {
+    (item: ViewRef, to: RevealTo = "middle") => {
       page.current?.measureInWindow((_x, pageTop, _width, pageHeight) => {
         item.measureInWindow((_itemX, itemTop, _itemWidth, itemHeight) => {
           const top = offset.current + itemTop - pageTop;
-          const y = Math.max(top - pageHeight / 3, toEnd ? top + itemHeight - pageHeight : 0);
+          const y =
+            to === "start"
+              ? top
+              : Math.max(top - pageHeight / 3, to === "end" ? top + itemHeight - pageHeight : 0);
           scroller.current?.scrollTo({ y: Math.max(0, y), animated: !still });
         });
       });

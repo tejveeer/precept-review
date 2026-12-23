@@ -10,13 +10,16 @@ const list = (count: number) =>
 
 describe("example for the tour", () => {
   it.each([1, 5, 8])("fills a week and a month of %i precepts", (count) => {
-    const { week, square, precept } = exampleWeek(list(count), MONDAY);
+    const { week, square, day, precept } = exampleWeek(list(count), MONDAY);
     expect(week.rows.map((r) => r.version.title)).toEqual(list(count).map((v) => v.title));
     expect(week.rows.every((r) => r.assessed === 6)).toBe(true);
     const row = week.rows.find((r) => r.version.id === precept?.versionId);
     expect(row?.cells.find((c) => c.date === square?.date)?.observation).toBeTruthy();
     // A whole precept has more to read than one square.
     expect(row?.cells.filter((c) => c.observation).length).toBeGreaterThan(1);
+
+    const noted = week.rows.flatMap((r) => r.cells.filter((c) => c.observation));
+    expect(noted.some((c) => c.date === day?.date)).toBe(true);
 
     const { counts } = exampleMonth(list(count), MONDAY);
     expect(Object.values(counts).every((n) => n > 0)).toBe(true);
@@ -33,7 +36,7 @@ describe("example for the tour", () => {
   });
 
   it("is empty without precepts", () => {
-    expect(exampleWeek([], MONDAY)).toMatchObject({ square: null, precept: null });
+    expect(exampleWeek([], MONDAY)).toMatchObject({ square: null, day: null, precept: null });
     expect(exampleMonth([], MONDAY).counts).toEqual({ stable: 0, fragile: 0, breached: 0 });
   });
 });

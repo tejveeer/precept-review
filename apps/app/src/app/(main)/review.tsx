@@ -229,7 +229,9 @@ export default function ReviewTab() {
     const week = example?.week ?? buildWeek(versions, assessments, start, today);
     // The tour selects something by itself.
     const suggested =
-      touring === "square" ? example?.square : touring === "precept" ? example?.precept : null;
+      touring === "square" || touring === "day" || touring === "precept"
+        ? example?.[touring]
+        : null;
     const selected = (picked === undefined ? suggested : picked) ?? null;
     return (
       <TourTarget name="week" style={styles.sheet}>

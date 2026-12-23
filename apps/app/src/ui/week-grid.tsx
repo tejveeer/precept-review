@@ -55,6 +55,7 @@ export function WeekGrid({
           const { weekday, day } = dayColumn(date);
           const on = pointsAt(date);
           const whole = { versionId: null, date };
+          const chosen = isSame(selected, whole);
           // There is nothing to read on a day that hasn't come, or with nothing on the list.
           const blank = week.rows.every((row) =>
             row.cells.some((c) => c.date === date && isQuiet(c.state)),
@@ -64,24 +65,33 @@ export function WeekGrid({
               <Pressable
                 role="button"
                 aria-label={dayHeading(date, today)}
-                aria-pressed={isSame(selected, whole)}
+                aria-pressed={chosen}
                 aria-disabled={blank}
                 disabled={blank}
                 onPress={() => {
-                  onSelect(isSame(selected, whole) ? null : whole);
+                  onSelect(chosen ? null : whole);
                 }}
-                style={({ pressed }) => [styles.day, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.day,
+                  chosen && { backgroundColor: theme.action },
+                  pressed && styles.pressed,
+                ]}
               >
                 <Text
                   variant="small"
-                  muted={!on}
+                  color={chosen ? theme.onAction : on ? theme.ink : theme.muted}
                   numberOfLines={1}
                   style={[styles.headerText, on && styles.bold]}
                 >
                   {weekday}
                 </Text>
                 {compact ? null : (
-                  <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
+                  <Text
+                    variant="small"
+                    color={chosen ? theme.onAction : theme.muted}
+                    numberOfLines={1}
+                    style={styles.headerText}
+                  >
                     {day}
                   </Text>
                 )}

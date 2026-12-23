@@ -149,7 +149,7 @@ function drawChoice() {
     );
   });
   read();
-  const line = status ? 4 : !picked ? 0 : picked[1] === null ? 2 : picked[0] === null ? 3 : 1;
+  const line = status ? 4 : !picked ? 0 : picked[0] === null ? 2 : picked[1] === null ? 3 : 1;
   if (!calm) for (const lines of findAll(".turns", sceneOf("week"))) takeTurn(lines, line);
 }
 
@@ -211,13 +211,13 @@ function read() {
 }
 
 /**
- * What the week shows of itself: a square, a precept, a day, then picking out a status. Never Stable,
+ * What the week shows of itself: a square, a day, a precept, then picking out a status. Never Stable,
  * which would fill the whole grid.
  */
 const TURNS: { picked: Picked | null; status: Status | null }[] = [
   { picked: [4, 4], status: null },
-  { picked: [3, null], status: null },
   { picked: [null, 1], status: null },
+  { picked: [3, null], status: null },
   { picked: null, status: "fragile" },
   { picked: null, status: "breached" },
 ];

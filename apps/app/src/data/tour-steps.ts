@@ -12,7 +12,7 @@ export interface TourStep {
   /** What each status means, said once. */
   meanings?: Readonly<Record<Status, string>>;
   /** Shows made-up reviews of the person's own precepts, since a new Review is empty. */
-  example?: "week" | "square" | "precept" | "month";
+  example?: "week" | "square" | "day" | "precept" | "month";
 }
 
 export const TOUR = [
@@ -44,8 +44,15 @@ export const TOUR = [
   {
     tab: "/review",
     target: "week",
+    title: "Select a day to read all of it.",
+    about: "Everything you wrote, precept by precept.",
+    example: "day",
+  },
+  {
+    tab: "/review",
+    target: "week",
     title: "Select a precept to read its whole week.",
-    about: "Select a weekday to read that whole day.",
+    about: "Select it again to deselect it.",
     example: "precept",
   },
   {
