@@ -8,18 +8,23 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { OUTCOME, useNews, type RequestNotice } from "../data/meta";
+import { useTour } from "../data/tour";
 import { Text } from "./controls";
 import { useLayout } from "./layout";
 import { useOver } from "./screen";
 import { useTheme } from "./theme";
 
-/** Tells someone what happened to a request they made or upvoted. Stays until they close it. */
+/**
+ * Tells someone what happened to a request they made or upvoted. Stays until they close it, and waits
+ * for the tour to end.
+ */
 export function PersonalNews() {
   const { notices, closeNotices } = useNews();
+  const touring = useTour().step !== null;
   const router = useRouter();
   const card = useMemo(
     () =>
-      notices.length ? (
+      notices.length && !touring ? (
         <Card
           notices={notices}
           onClose={closeNotices}
@@ -33,7 +38,7 @@ export function PersonalNews() {
           }}
         />
       ) : null,
-    [notices, closeNotices, router],
+    [notices, touring, closeNotices, router],
   );
   useOver(card);
   return null;
