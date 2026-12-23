@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { AppError } from "./errors";
+import { canAskGoogleDirectly, finishWithGoogle, googleAddress } from "./google";
 import { supabase } from "./supabase";
 
 /** Undefined while the saved session is being read, null when signed out. */
@@ -32,17 +33,25 @@ const callbackUrl = () =>
 
 /** Opens Google. On the web this leaves the page, and the callback screen finishes signing in. */
 export async function signInWithGoogle(): Promise<void> {
+  if (Platform.OS === "web" && canAskGoogleDirectly()) {
+    window.location.replace(await googleAddress());
+    return;
+  }
   const redirectTo = callbackUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
       redirectTo,
-      skipBrowserRedirect: Platform.OS !== "web",
+      skipBrowserRedirect: true,
       queryParams: { prompt: "select_account" },
     },
   });
   if (error) throw error;
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web") {
+    // In place of this page, so that going back from Google doesn't open Google again.
+    window.location.replace(data.url);
+    return;
+  }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type === "success") await finishSignIn(new URL(result.url).searchParams);
 }
@@ -56,19 +65,21 @@ export async function signInLocally(): Promise<void> {
   if (failed) throw failed;
 }
 
-let finishing: { code: string; done: Promise<void> } | undefined;
+let finishing: { answer: string; done: Promise<void> } | undefined;
 
 /** Completes a sign-in from the address Google sent the user back to. */
 export function finishSignIn(params: URLSearchParams): Promise<void> {
   const code = params.get("code");
-  if (!code) {
+  const answer = code ?? params.get("id_token");
+  if (!answer) {
     const cancelled = params.get("error") === "access_denied";
     return Promise.reject(
       new AppError(cancelled ? "Sign-in was cancelled." : "Google sign-in didn’t work. Try again."),
     );
   }
-  // A code works once, and a screen can run its effects twice.
-  if (finishing?.code !== code) finishing = { code, done: exchange(code) };
+  // An answer works once, and a screen can run its effects twice.
+  if (finishing?.answer !== answer)
+    finishing = { answer, done: code ? exchange(code) : finishWithGoogle(params) };
   return finishing.done;
 }
 

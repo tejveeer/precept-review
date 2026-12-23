@@ -1,4 +1,5 @@
-// Serves the built app the way the real host does: unknown paths get index.html.
+// Serves the built app the way the real host does: the bare address is the landing page, and
+// unknown paths get index.html.
 import process from "node:process";
 import { URL } from "node:url";
 import { readFile } from "node:fs/promises";
@@ -18,7 +19,8 @@ const types = {
 
 createServer(async (request, response) => {
   const path = normalize(decodeURIComponent(new URL(request.url, "http://localhost").pathname));
-  const file = extname(path) ? join(root, path) : join(root, "index.html");
+  const page = path === "/" ? "landing.html" : "index.html";
+  const file = join(root, extname(path) ? path : page);
   try {
     const body = await readFile(file);
     response.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" });

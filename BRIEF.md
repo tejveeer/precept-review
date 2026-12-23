@@ -2,7 +2,7 @@
 
 The app is called **Precepts**. The repository keeps its first name, `precept-review`. The domain is `precepts.me`. The public site and the app share it: the site has `/` and its own pages, and the app has the rest (`/day`, `/week`, …). `example.org` below stands for `precepts.me`.
 
-A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
+A free, non-profit, multi-user version of an existing personal tool. It is for people who practise with **Buddhist precepts**. Everyone starts with the five or the eight precepts, can change them to fit their own practice, assesses each one daily, and looks back by week. Web first, then Android. iOS only if there is concrete demand.
 
 The original page (`reference/index.html`, exported from Claude) is the behavioural reference. If this brief and the page disagree on day, week or precept behaviour, ask. Replace its Notion layer completely; do not port it.
 
@@ -12,7 +12,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 **Not in v1:** payments, donations, ads, social features beyond requests in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
 
-**Tone:** precepts are trainings a person takes on, not rules the app enforces. Never moralize, congratulate or console. State facts only. The five precepts are a starting point, not the scope: people keep whatever precepts they choose, and the wording should always make that plain. They are the only ones the app itself suggests. Keep wording neutral between traditions, and never explain what a precept requires; that is for the person and their teacher.
+**Tone:** precepts are trainings a person takes on, not rules the app enforces. Never moralize, congratulate or console. State facts only. The five precepts are a starting point, not the scope: people keep whatever precepts they choose, and the wording should always make that plain. They and the eight precepts are the only ones the app itself suggests. Keep wording neutral between traditions, and never explain what a precept requires; that is for the person and their teacher.
 
 ## 2. Architecture
 
@@ -138,9 +138,10 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 - **Sign-in:** OAuth only, through Supabase Auth. No passwords in v1.
   - Google only, on web and Android.
-  - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
+  - On the web there is no sign-in page. Signed-out visitors always land on the landing page, whose buttons go straight to Google.
+  - On the web, Google returns to `precepts.me` itself, so that is the name people see. The app checks the state and a one-time nonce, and passes Google's signed answer to Supabase. Elsewhere, use the PKCE flow. Keep an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
-- **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
+- **First run:** explain the three statuses in one screen, then offer the five or the eight precepts as a starting point, with the five chosen. The list can be changed in place before starting: reword, write a boundary, remove or add. The wording is in `starting-precepts.ts` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
 - **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away. They start closed on phones and open on wide screens.
   - Anyone signed in can ask for a bug fix, a feature or something else, in up to 300 characters and ten times a day. They cannot take it back. Anyone can upvote, and undo it, until it is completed.
   - Before a request is public, an AI (Claude) checks that it is about the app and fit for everyone, and rewrites it in plain, neutral wording. One that passes is published in that wording. One that does not, or could not be checked, waits for an admin, who corrects the wording and publishes it, or removes it. Its maker is told that an admin will read it.

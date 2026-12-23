@@ -2,7 +2,6 @@ import {
   currentPreceptIds,
   currentVersions,
   isOrderCurrent,
-  LIMITS,
   planChanges,
   todayIn,
   type PreceptEdit,
@@ -12,14 +11,15 @@ import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadAssessmentsFrom } from "../../data/api";
-import { AppError, explain } from "../../data/errors";
+import { explain } from "../../data/errors";
 import {
   EMPTY_DRAFT,
   usePreceptDraft,
   type PreceptText,
   type VersionDraft,
 } from "../../data/precept-draft";
-import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
+import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls";
+import { explainChange, PreceptFields } from "../../ui/precept-fields";
 import { ReorderList } from "../../ui/reorder-list";
 import { PageTitle, Screen } from "../../ui/screen";
 
@@ -77,19 +77,7 @@ function Edit() {
       today,
       edits,
     });
-    if (!plan.ok) {
-      const { problem: found } = plan;
-      switch (found.type) {
-        case "title_missing":
-          throw new AppError("Enter a title for each precept.");
-        case "too_long":
-          throw new AppError(`Keep each ${found.field} to ${found.limit} characters.`);
-        case "title_taken":
-          throw new AppError(`Two precepts would be called “${found.title}”.`);
-        case "not_editable":
-          throw new AppError("A precept changed on another device. Check it and try again.");
-      }
-    }
+    if (!plan.ok) throw explainChange(plan.problem);
     if (plan.operations.length === 0) {
       update(EMPTY_DRAFT);
       setSaved("Nothing had changed.");
@@ -172,7 +160,7 @@ function Edit() {
                   }}
                 />
               </View>
-              <Fields
+              <PreceptFields
                 text={text}
                 disabled={busy}
                 focus
@@ -259,7 +247,7 @@ function VersionItem({
         <Text variant="small">This will be removed when you save. Past reviews are kept.</Text>
       ) : null}
       {draft?.type === "edit" ? (
-        <Fields
+        <PreceptFields
           text={draft}
           disabled={disabled}
           onChange={(next) => {
@@ -268,44 +256,6 @@ function VersionItem({
         />
       ) : null}
     </Item>
-  );
-}
-
-function Fields({
-  text,
-  onChange,
-  disabled,
-  focus = false,
-}: {
-  text: PreceptText;
-  onChange: (text: PreceptText) => void;
-  disabled: boolean;
-  focus?: boolean;
-}) {
-  return (
-    <Stack gap={12}>
-      <Field
-        label="Title"
-        value={text.title}
-        maxLength={LIMITS.title}
-        editable={!disabled}
-        autoFocus={focus}
-        onChangeText={(title) => {
-          onChange({ title, boundary: text.boundary });
-        }}
-      />
-      <Field
-        label="Boundary (optional)"
-        hint="What does this precept permit and not permit?"
-        value={text.boundary}
-        maxLength={LIMITS.boundary}
-        editable={!disabled}
-        multiline
-        onChangeText={(boundary) => {
-          onChange({ title: text.title, boundary });
-        }}
-      />
-    </Stack>
   );
 }
 

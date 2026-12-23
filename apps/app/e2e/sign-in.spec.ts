@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   createSettledUser,
   createUser,
@@ -9,25 +9,26 @@ import {
   today,
 } from "./helpers";
 
-test("signed-out visitors see only the sign-in screen", async ({ page }) => {
-  for (const path of ["/", "/precepts", "/settings", "/welcome", "/nowhere"]) {
+const landing = (page: Page) => page.getByRole("link", { name: "Start reviewing" }).first();
+
+test("signed-out visitors always see the landing page", async ({ page }) => {
+  for (const path of ["/", "/precepts", "/settings", "/welcome", "/sign-in", "/nowhere"]) {
     await page.goto(path);
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await expect(landing(page)).toBeVisible();
+    await expect(page).toHaveURL("/");
   }
-  // The shortcut for running on your own computer is not in a real build.
-  await expect(page.getByRole("button", { name: /local tester/ })).toHaveCount(0);
-  await expectAccessible(page);
 });
 
-test("a cancelled or broken sign-in is explained, without repeating the address", async ({
-  page,
-}) => {
+test("a broken sign-in is explained, without repeating the address", async ({ page }) => {
   await page.goto("/auth/callback?error=access_denied&error_description=Call+555-0100");
-  await expect(page.getByRole("alert")).toHaveText("Sign-in was cancelled.");
+  await expect(landing(page)).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
   await expect(page.getByText("555-0100")).toHaveCount(0);
-  await page.goto("/auth/callback?code=made-up");
-  await expect(page.getByRole("alert")).toHaveText("Google sign-in didn’t work. Try again.");
-  await expectAccessible(page);
+  for (const answer of ["?code=made-up", "#id_token=made-up&state=made-up"]) {
+    await page.goto(`/auth/callback${answer}`);
+    await expect(page.getByRole("alert")).toHaveText("Google sign-in didn’t work. Try again.");
+    await expect(page).toHaveURL("/");
+  }
 });
 
 const FIVE = ["No killing", "No stealing", "No cheating", "No lying", "No intoxicants"];
@@ -60,6 +61,27 @@ test("first run: learn the statuses and start with the five precepts", async ({ 
   expect(shown).toEqual(FIVE);
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByText("America/New York")).toBeVisible();
+});
+
+test("first run: start with eight precepts, changed in place", async ({ page }) => {
+  await signIn(page, await createUser());
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Edit No lying" }).click();
+  await page.getByLabel("Title").fill("Careful speech");
+  await page.getByLabel("Boundary (optional)").fill("Silence is fine");
+  await page.getByRole("button", { name: "Eight precepts" }).click();
+  await expect(page.getByRole("listitem")).toHaveCount(8);
+  await expect(page.getByText("Careful speech")).toBeVisible();
+  await page.getByRole("button", { name: "Remove No luxurious beds" }).click();
+  await page.getByRole("button", { name: "Add your own" }).click();
+  await page.getByRole("button", { name: "Start with these" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter a title for each precept.");
+  await page.getByLabel("Title").fill("No gossip");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Start with these" }).click();
+  await expect(page.getByRole("group", { name: /status$/ })).toHaveCount(8);
+  await expect(page.getByText("Silence is fine")).toBeVisible();
+  await expect(page.getByText("No luxurious beds")).toHaveCount(0);
 });
 
 test("the first run resumes if left before it is finished", async ({ page }) => {
@@ -108,9 +130,9 @@ test("settings: change the time zone and sign out", async ({ page }) => {
   await expect(page.getByText("Asia/Tokyo")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(landing(page)).toBeVisible();
   await page.goto("/precepts");
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expect(landing(page)).toBeVisible();
   await expect(page.getByText("Quiet hour")).toHaveCount(0);
 });
 

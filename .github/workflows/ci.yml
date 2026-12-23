@@ -101,6 +101,8 @@ jobs:
       # Public values that ship inside the app.
       EXPO_PUBLIC_SUPABASE_URL: https://ktiktzzpqfbybknkwpwh.supabase.co
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_My0A_z2hEbRiw9lSPi-N5Q_ztLtCRGJ
+      # Not a secret. Until it is set, Google shows Supabase's address instead of precepts.me.
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       # Shown on the admin page, and with each error it lists.
       EXPO_PUBLIC_BUILD: ${{ github.sha }}
     steps:
