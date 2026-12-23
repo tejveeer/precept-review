@@ -13,9 +13,9 @@ import {
   type Comment,
   type Request,
 } from "../../../data/meta";
-import { Button, Field, Problem, Stack, Text, useTask } from "../../../ui/controls";
+import { Button, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { monthDay } from "../../../ui/dates";
-import { AttachImages, Images } from "../../../ui/images";
+import { WritingBox, Images } from "../../../ui/images";
 import { Menu } from "../../../ui/menu";
 import { SQUARE_GIVE } from "../../../ui/press";
 import { RequestMenu, Review } from "../../../ui/request-admin";
@@ -170,17 +170,17 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
         </View>
       ))}
       <View>
-        <Field
+        <WritingBox
           label="Your comment"
           labelHidden
-          ruled
           multiline
           placeholder="Write a comment"
           value={body}
           maxLength={COMMENT_LIMIT}
           editable={!busy}
           onChangeText={setBody}
-          foot={<AttachImages images={images} onChange={setImages} disabled={busy} />}
+          images={images}
+          onImages={setImages}
         />
         <Text variant="small" muted style={styles.public}>
           Everyone can see it. Your name isn’t shown.

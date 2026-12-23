@@ -1,96 +1,102 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { removeImage } from "../data/admin";
 import { explain } from "../data/errors";
 import { IMAGE_LIMIT, imageSource, loadImage, pickImages, shrinkImage } from "../data/images";
-import { Problem, Text, useTask } from "./controls";
+import { Field, Problem, Text, useTask } from "./controls";
 import { Menu } from "./menu";
 import { SQUARE_GIVE, usePress } from "./press";
 import { useTheme } from "./theme";
 
-const OFFER = `Attach up to ${String(IMAGE_LIMIT)} images`;
-
-/** The foot of a field: a button that adds images, and beside it the ones about to be sent. */
-export function AttachImages({
+/** A box to write in that takes images too: a plus at the left, and what was added over the words. */
+export function WritingBox({
   images,
-  onChange,
-  disabled,
+  onImages,
+  ...field
 }: {
   /** JPEG files in base64. */
   images: readonly string[];
-  onChange: (images: string[]) => void;
-  disabled: boolean;
-}) {
+  onImages: (images: string[]) => void;
+} & ComponentProps<typeof Field>) {
   const theme = useTheme();
   const { busy, problem, setProblem, run } = useTask(explain);
   const press = usePress(SQUARE_GIVE);
+  const off = busy || field.editable === false;
   const room = IMAGE_LIMIT - images.length;
+  const [over, setOver] = useState(false);
   const attach = async () => {
+    if (!room) {
+      setOver(true);
+      return;
+    }
+    setProblem(null);
+    setOver(false);
     // Not part of the task: some browsers never say that someone closed the picker.
     const picked = await pickImages(room);
     if (!picked.length) return;
     run(async () => {
-      onChange([...images, ...(await Promise.all(picked.slice(0, room).map(shrinkImage)))]);
-      if (picked.length > room) setProblem(`Only ${String(IMAGE_LIMIT)} images fit.`);
+      onImages([...images, ...(await Promise.all(picked.slice(0, room).map(shrinkImage)))]);
+      setOver(picked.length > room);
     });
   };
   return (
-    <View>
-      <View style={styles.foot}>
-        {room > 0 ? (
+    <View style={styles.box}>
+      <Field
+        {...field}
+        start={
           <Pressable
             role="button"
-            aria-label={OFFER}
-            aria-disabled={disabled || busy}
-            disabled={disabled || busy}
+            aria-label="Attach images"
+            aria-busy={busy}
+            aria-disabled={off}
+            disabled={off}
             onPress={() => {
-              setProblem(null);
               attach().catch((error: unknown) => {
                 setProblem(explain(error));
               });
             }}
             {...press.handlers}
           >
-            <Animated.View style={[styles.offer, press.style]}>
-              <Picture color={theme.ink} />
-              {images.length && !busy ? null : (
-                <Text variant="small" muted>
-                  {busy ? "Attaching…" : OFFER}
-                </Text>
-              )}
+            <Animated.View style={[styles.add, busy && styles.adding, press.style]}>
+              <View style={[styles.stroke, { backgroundColor: theme.ink }]} />
+              <View style={[styles.stroke, styles.upright, { backgroundColor: theme.ink }]} />
             </Animated.View>
           </Pressable>
-        ) : null}
-        {images.map((image, n) => (
-          <Pressable
-            key={n}
-            role="button"
-            aria-label={`Leave out image ${String(n + 1)}`}
-            disabled={disabled}
-            onPress={() => {
-              setProblem(null);
-              onChange(images.filter((_, i) => i !== n));
-            }}
-            style={styles.attached}
-          >
-            <Image
-              source={imageSource(image)}
-              aria-label={`Image ${String(n + 1)}`}
-              style={[styles.small, { backgroundColor: theme.soft }]}
-            />
-            <View style={styles.cross}>
-              <Cross color={theme.muted} />
+        }
+        above={
+          images.length ? (
+            <View style={styles.attached}>
+              {images.map((image, n) => (
+                <Pressable
+                  key={n}
+                  role="button"
+                  aria-label={`Leave out image ${String(n + 1)}`}
+                  disabled={off}
+                  onPress={() => {
+                    setProblem(null);
+                    onImages(images.filter((_, i) => i !== n));
+                  }}
+                >
+                  <Image
+                    source={imageSource(image)}
+                    aria-label={`Image ${String(n + 1)}`}
+                    style={styles.small}
+                  />
+                  <View style={[styles.cross, { backgroundColor: theme.action }]}>
+                    <Cross color={theme.onAction} />
+                  </View>
+                </Pressable>
+              ))}
             </View>
-          </Pressable>
-        ))}
-      </View>
-      {problem ? (
-        <View style={styles.problem}>
-          <Problem message={problem} />
-        </View>
-      ) : null}
+          ) : null
+        }
+      />
+      {/* Goes away with the images, whether they were taken out or sent. */}
+      <Problem
+        message={over && !room ? `You can attach up to ${String(IMAGE_LIMIT)} images.` : problem}
+      />
     </View>
   );
 }
@@ -233,14 +239,6 @@ function Viewer({
   );
 }
 
-/** A picture in a frame, drawn like the app's other signs. */
-const Picture = ({ color }: { color: string }) => (
-  <View style={[styles.frame, { borderColor: color }]}>
-    <View style={[styles.sun, { backgroundColor: color }]} />
-    <View style={[styles.hill, { borderColor: color }]} />
-  </View>
-);
-
 const Cross = ({ color }: { color: string }) => (
   <>
     <View style={[styles.stroke, styles.down, { backgroundColor: color }]} />
@@ -249,28 +247,25 @@ const Cross = ({ color }: { color: string }) => (
 );
 
 const styles = StyleSheet.create({
-  foot: { flexDirection: "row", alignItems: "center", gap: 12, height: 44 },
-  offer: { flexDirection: "row", alignItems: "center", gap: 10, height: 44, minWidth: 32 },
-  frame: { width: 22, height: 18, borderWidth: 2, overflow: "hidden" },
-  sun: { position: "absolute", top: 3, right: 3, width: 3, height: 3 },
-  hill: {
-    position: "absolute",
-    left: 2,
-    top: 7,
-    width: 11,
-    height: 11,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
-    transform: [{ rotate: "45deg" }],
-  },
-  problem: { paddingBottom: 10 },
-  attached: { flexDirection: "row", alignItems: "center", height: 44 },
-  small: { width: 32, height: 32 },
+  box: { gap: 8 },
+  add: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  adding: { opacity: 0.45 },
+  upright: { transform: [{ rotate: "90deg" }] },
+  attached: { flexDirection: "row", gap: 10, paddingTop: 12, paddingHorizontal: 12 },
+  small: { width: 56, height: 56 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   shown: { paddingTop: 10 },
   thumb: { width: 88, height: 88 },
   center: { alignItems: "center", justifyContent: "center" },
-  cross: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
+  cross: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: 20,
+    height: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   stroke: { position: "absolute", width: 12, height: 2 },
   down: { transform: [{ rotate: "45deg" }] },
   up: { transform: [{ rotate: "-45deg" }] },

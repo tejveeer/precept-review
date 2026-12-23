@@ -10,8 +10,8 @@ import {
   type RequestStatus,
 } from "../../../data/meta";
 import { Choice, choiceRow } from "../../../ui/choice";
-import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
-import { AttachImages } from "../../../ui/images";
+import { Button, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
+import { WritingBox } from "../../../ui/images";
 import { useLayout } from "../../../ui/layout";
 import { MetaPages } from "../../../ui/meta-pages";
 import { SQUARE_GIVE } from "../../../ui/press";
@@ -166,10 +166,9 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
             />
           ))}
         </View>
-        <Field
+        <WritingBox
           label="Your request"
           labelHidden
-          ruled
           autoFocus
           multiline
           placeholder={kind === "bug" ? "What goes wrong?" : "What would you like?"}
@@ -177,7 +176,8 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
           maxLength={REQUEST_LIMIT}
           editable={!busy}
           onChangeText={setBody}
-          foot={<AttachImages images={images} onChange={setImages} disabled={busy} />}
+          images={images}
+          onImages={setImages}
         />
         <Text variant="small" muted>
           AI checks it and tidies the wording. Everyone can see it, but only admins see who wrote
