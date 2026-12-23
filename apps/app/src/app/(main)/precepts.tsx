@@ -153,6 +153,7 @@ export default function Precepts() {
             <View style={styles.top}>
               <Button
                 label="Add"
+                next={!dirty}
                 end
                 accessibilityLabel="Add precept"
                 disabled={busy}

@@ -5,8 +5,8 @@ import { useAppearance } from "./appearance";
 const ACCENT_BLOCK = { accentBlock: "#f0805f", onAccent: "#0b0c0e" };
 
 /**
- * White, ink, grey and one colour. Coral is for where someone is and the main thing to press, and
- * its tones are the statuses, from Stable, the quietest, to Breached. `muted` is for details, and
+ * White, ink, grey and one colour. Coral is for the next thing to do or read on a page, and its
+ * tones are the statuses, from Stable, the quietest, to Breached. `muted` is for details, and
  * `faint` for what is there only if it is looked for.
  */
 const light = {

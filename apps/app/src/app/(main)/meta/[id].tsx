@@ -129,11 +129,7 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
           key={c.id}
           role="group"
           aria-label={`${BY[c.by]}’s comment`}
-          style={[
-            { zIndex: comments.length - n },
-            // The answer people come back for, so it is found at a glance.
-            c.by === "developer" && [styles.developer, { backgroundColor: theme.soft }],
-          ]}
+          style={{ zIndex: comments.length - n }}
         >
           <View style={styles.by}>
             <Text variant="label" {...(c.by === "developer" ? { color: theme.accent } : {})}>
@@ -209,7 +205,6 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   comments: { gap: 20, paddingTop: 16 },
   by: { flexDirection: "row", alignItems: "center", gap: 10, zIndex: 1 },
-  developer: { padding: 16 },
   menu: { marginLeft: "auto" },
   public: { paddingTop: 8 },
   send: { flexDirection: "row" },

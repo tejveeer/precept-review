@@ -51,7 +51,7 @@ export function Text({
 
 /**
  * Primary is a block of coral, which gives under a press and springs back a little past its size. It
- * is grey while there is nothing to press it for. Secondary is an underlined word, and stays
+ * is grey while there is nothing to press it for, or, if `calm`, while something else comes first. Secondary is an underlined word, and stays
  * still unless `give` is set. Quiet is the same in grey, for what changes, removes or goes back.
  */
 export function Button({
@@ -59,6 +59,8 @@ export function Button({
   onPress,
   kind = "secondary",
   disabled = false,
+  calm = false,
+  next = false,
   end = false,
   give,
   accessibilityLabel,
@@ -69,6 +71,10 @@ export function Button({
   onPress: () => void;
   kind?: "primary" | "secondary" | "quiet";
   disabled?: boolean;
+  /** For a primary one that can be pressed, but isn't what to do next. */
+  calm?: boolean;
+  /** For a secondary one that is what to do next. */
+  next?: boolean;
   /** Whether it sits at the end of a line, so its word lines up with the right edge. */
   end?: boolean;
   /** The size it presses in to. */
@@ -78,7 +84,7 @@ export function Button({
   const primary = kind === "primary";
   const press = usePress(give ?? 0.97);
   const moves = primary || give !== undefined;
-  const word = kind === "quiet" ? theme.muted : theme.ink;
+  const word = kind === "quiet" ? theme.muted : next ? theme.accent : theme.ink;
   return (
     <Pressable
       role="button"
@@ -96,11 +102,11 @@ export function Button({
         <Animated.View
           style={[
             styles.primary,
-            { backgroundColor: disabled ? theme.soft : theme.accentBlock },
+            { backgroundColor: disabled ? theme.soft : calm ? theme.chosen : theme.accentBlock },
             press.style,
           ]}
         >
-          <Text variant="label" color={disabled ? theme.muted : theme.onAccent}>
+          <Text variant="label" color={disabled ? theme.muted : calm ? theme.ink : theme.onAccent}>
             {label}
           </Text>
         </Animated.View>
@@ -109,7 +115,7 @@ export function Button({
           style={[
             styles.underline,
             end && styles.end,
-            { borderColor: kind === "quiet" ? theme.chosen : theme.outline },
+            { borderColor: kind === "quiet" ? theme.chosen : next ? theme.accent : theme.outline },
             press.style,
           ]}
         >

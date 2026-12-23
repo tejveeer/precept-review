@@ -8,6 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Text } from "./controls";
 import { usePress } from "./press";
+import { useTheme } from "./theme";
 
 /**
  * One word of a few to choose from. The chosen one is set in bold on a block of colour, which fills
@@ -16,6 +17,7 @@ import { usePress } from "./press";
 export function Choice({
   label,
   colour,
+  next = false,
   on,
   disabled = false,
   give,
@@ -23,12 +25,15 @@ export function Choice({
 }: {
   label: string;
   colour: { background: string; ink: string };
+  /** Whether choosing is what to do next. */
+  next?: boolean;
   on: boolean;
   disabled?: boolean;
   /** The size it presses in to. Without it, the button stays still. */
   give?: number;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   const press = usePress(give ?? 1);
   // Reanimated goes straight to the end when the device asks for reduced motion.
   const fill = useSharedValue(on ? 1 : 0);
@@ -56,7 +61,7 @@ export function Choice({
         />
         <Animated.View style={word}>
           <Animated.View style={[styles.plain, plain]}>
-            <Text muted>{label}</Text>
+            <Text color={next ? theme.accent : theme.muted}>{label}</Text>
           </Animated.View>
           {/* Always here, so the word takes the same room whether or not it is chosen. */}
           <Animated.View aria-hidden style={chosen}>

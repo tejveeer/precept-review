@@ -116,7 +116,7 @@ function Tabs() {
                 {...(news ? { "aria-label": `${label}, ${String(news)} new` } : {})}
                 style={[
                   styles.tab,
-                  { color: current ? theme.accent : news ? theme.ink : theme.muted },
+                  { color: current || news ? theme.ink : theme.muted },
                   current && styles.current,
                 ]}
               >
@@ -160,10 +160,7 @@ function Dot({ x }: { x: number | undefined }) {
     transform: [{ translateX: at.get() ?? 0 }],
   }));
   return (
-    <Animated.View
-      testID="tab-dot"
-      style={[styles.dot, { backgroundColor: theme.accent }, place]}
-    />
+    <Animated.View testID="tab-dot" style={[styles.dot, { backgroundColor: theme.ink }, place]} />
   );
 }
 

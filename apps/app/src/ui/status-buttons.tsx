@@ -11,15 +11,18 @@ export const STATUS_NAMES: Record<Status, string> = {
   breached: "Breached",
 };
 
-/** Three grey words, the chosen one on a block of its tone. */
+/** Three words, the chosen one on a block of its tone. They are coral where `next` is set, else grey. */
 export function StatusButtons({
   label,
   value,
+  next,
   onPress,
   disabled = false,
 }: {
   label: string;
   value: Status | null;
+  /** Whether this is the next precept to assess. */
+  next: boolean;
   onPress: (status: Status) => void;
   disabled?: boolean;
 }) {
@@ -31,6 +34,7 @@ export function StatusButtons({
           key={status}
           label={STATUS_NAMES[status]}
           colour={theme[status]}
+          next={next}
           on={value === status}
           disabled={disabled}
           onPress={() => {
