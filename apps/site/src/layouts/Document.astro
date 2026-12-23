@@ -1,0 +1,37 @@
+---
+import Head from "../components/Head.astro";
+import { PAGES } from "../links";
+import "../styles/document.css";
+
+interface Props {
+  name: string;
+  description: string;
+  /** When the wording last changed, for pages people agree to. */
+  changed?: string;
+}
+const { name, description, changed } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={`${name} · Precepts`} description={description} />
+  </head>
+  <body>
+    <header><a href="/">Precepts</a></header>
+    <main>
+      <h1>{name}</h1>
+      {changed && <p class="changed">Last changed {changed}</p>}
+      <slot />
+    </main>
+    <footer>
+      {
+        PAGES.map((page) => (
+          <a href={page.href} aria-current={page.name === name ? "page" : undefined}>
+            {page.name}
+          </a>
+        ))
+      }
+    </footer>
+  </body>
+</html>
