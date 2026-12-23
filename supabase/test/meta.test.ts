@@ -217,6 +217,7 @@ describe("a new request", () => {
     expect(await startCheck(ana, id)).toEqual({
       kind: "feature",
       body: "make the damn squares biger",
+      images: [],
     });
     await finishCheck(ana, id, true, "Make the squares bigger.");
     expect(await open(ben)).toMatchObject([
@@ -347,6 +348,70 @@ describe("comments", () => {
     expect(await comments(ben, id)).toHaveLength(29);
     await owner("delete from auth.users where id = $1", [ben]);
     expect(await comments(ana, id)).toEqual([]);
+  });
+});
+
+describe("images", () => {
+  // The start of a JPEG file, then anything.
+  const jpeg = (size = 10) =>
+    Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(size - 3, 7)]).toString("base64");
+  const submitWith = (user: string, images: string[]) =>
+    call<string>(user, "add_request('bug', 'It looks wrong', $1)", [images]);
+  const commentWith = (user: string, id: string, images: string[]) =>
+    call(user, "add_comment($1, 'Like this', $2)", [id, images]);
+  const image = (user: string, id?: string) => call<string | null>(user, "meta_image($1)", [id]);
+  const imagesOf = async (user: string, id: string) =>
+    (await call<{ id: string; images: string[] }[]>(user, "open_meta()")).find((r) => r.id === id)
+      ?.images ?? [];
+
+  it("come with a request, in order, to the check, admins and then everyone", async () => {
+    const files = [jpeg(100), jpeg(10), jpeg(50)];
+    const id = await submitWith(ana, files);
+    const held = await imagesOf(admin, id);
+    expect(await Promise.all(held.map((i) => image(admin, i)))).toEqual(files);
+    // Not even its maker gets it before it is public, as with the request itself.
+    expect(await image(ben, held[0])).toBeNull();
+    expect(await startCheck(ana, id)).toMatchObject({ images: files });
+    await finishCheck(ana, id, true, "It looks wrong.");
+    expect(await imagesOf(ben, id)).toEqual(held);
+    expect(await image(ben, held[0])).toBe(files[0]);
+  });
+
+  it("come with a comment, and go with it", async () => {
+    const id = await add(ana);
+    await commentWith(ben, id, [jpeg(), jpeg()]);
+    const [seen] = await call<{ id: string; images: string[] }[]>(ana, "request_comments($1)", [
+      id,
+    ]);
+    expect(seen?.images).toHaveLength(2);
+    expect(await imagesOf(ana, id)).toEqual([]);
+    expect(await image(ana, seen?.images[0])).toBe(jpeg());
+    await call(admin, "admin_remove_comment($1)", [seen?.id]);
+    expect(await image(ana, seen?.images[0])).toBeNull();
+  });
+
+  it("have limits on number, size and kind", async () => {
+    expect((await errorFrom(submitWith(ana, Array<string>(4).fill(jpeg())))).message).toBe(
+      "invalid_request",
+    );
+    expect((await errorFrom(submitWith(ana, [jpeg(400 * 1024 + 1)]))).code).toBe("23514");
+    const page = Buffer.from("<script>").toString("base64");
+    expect((await errorFrom(submitWith(ana, [page]))).code).toBe("23514");
+    // Nothing is kept of a request whose images were refused.
+    expect(await open(admin)).toEqual([]);
+    const id = await add(ana);
+    for (let n = 0; n < 5; n++) await commentWith(ben, id, [jpeg(), jpeg(), jpeg()]);
+    expect((await errorFrom(commentWith(ben, id, [jpeg()]))).message).toBe("too_many_images");
+    await commentWith(ben, id, []);
+  });
+
+  it("can be removed on their own, only by admins", async () => {
+    const id = await submitWith(ana, [jpeg(), jpeg(20)]);
+    const [first, second] = await imagesOf(admin, id);
+    const remove = (user: string) => call(user, "admin_remove_image($1)", [first]);
+    expect((await errorFrom(remove(ana))).message).toBe("admin_locked");
+    await remove(admin);
+    expect(await imagesOf(admin, id)).toEqual([second]);
   });
 });
 
@@ -516,6 +581,7 @@ describe("the Meta tables", () => {
       "request_votes",
       "request_notices",
       "request_comments",
+      "request_images",
       "meta_opened",
       "review_key",
     ])

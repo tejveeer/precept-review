@@ -7,7 +7,12 @@
     "platforms": ["android", "web"],
     "userInterfaceStyle": "automatic",
     "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-router", "expo-font", "expo-web-browser"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      ["expo-image-picker", { "cameraPermission": false, "microphonePermission": false }]
+    ],
     "experiments": { "typedRoutes": true }
   }
 }
