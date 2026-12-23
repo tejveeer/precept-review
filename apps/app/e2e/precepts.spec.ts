@@ -152,7 +152,6 @@ test("a change made on another device is caught, then shown", async ({ page }) =
 
 test("reorder with the keyboard and by dragging", async ({ page }) => {
   await openPrecepts(page, await createSettledUser(["One", "Two", "Three"]));
-  await page.getByRole("button", { name: "Reorder" }).click();
   const one = page.getByRole("slider", { name: "Move One" });
   await one.press("ArrowUp");
   await expect(one).toHaveAttribute("aria-valuetext", "1 of 3");
@@ -169,9 +168,13 @@ test("reorder with the keyboard and by dragging", async ({ page }) => {
   await page.mouse.move(from.x + 20, from.y, { steps: 5 });
   await page.mouse.move(to.x + 20, to.y + 20, { steps: 10 });
   await page.mouse.up();
-  await page.getByRole("button", { name: "Save order" }).click();
-  await expect(page.getByRole("heading", { name: "Your precepts" })).toBeVisible();
-  expect(await titles(page)).toEqual(["Three", "Two", "One"]);
+  // Saved as it is dropped, with nothing to press.
+  await expect(page.getByRole("button", { name: /Save/ })).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: "Move Three" })).toHaveAttribute(
+    "aria-valuetext",
+    "1 of 3",
+  );
+  await page.waitForLoadState("networkidle");
   await page.reload();
   await expect(item(page, "Two")).toBeVisible();
   expect(await titles(page)).toEqual(["Three", "Two", "One"]);

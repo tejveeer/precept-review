@@ -28,24 +28,39 @@ function load(name: PictureName): Promise<HTMLImageElement> {
   return ready;
 }
 
-/** The photograph as grain on paper, moved by wind. Without WebGL it is a still photograph. */
-export function Picture({ name }: { name: PictureName }) {
+/**
+ * The photograph as grain on paper, moved by wind. Without WebGL it is a still photograph. `full` is
+ * for one behind the words, with the landing page's sun, paper and lighter touch.
+ */
+export function Picture({
+  name,
+  full = false,
+  shade = 0,
+}: {
+  name: PictureName;
+  full?: boolean;
+  /** With `full`: 1 darkens the side the words are on. */
+  shade?: 0 | 1;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const show = useRef<((name: PictureName) => void) | null>(null);
+  const scene = useRef<ReturnType<typeof start>>(null);
 
   useEffect(() => {
     if (!canvas.current) return;
-    const scene = start(canvas.current);
-    show.current = scene?.show ?? null;
+    const started = start(canvas.current, full);
+    scene.current = started;
     return () => {
-      show.current = null;
-      scene?.stop();
+      scene.current = null;
+      started?.stop();
     };
-  }, []);
+  }, [full]);
 
   useEffect(() => {
-    show.current?.(name);
-  }, [name]);
+    scene.current?.show(name);
+  }, [name, full]);
+  useEffect(() => {
+    scene.current?.darken(shade);
+  }, [shade, full]);
 
   const [x, y] = PICTURES[name].focus;
   return (
@@ -60,6 +75,7 @@ export function Picture({ name }: { name: PictureName }) {
         // Matches the crop the canvas uses, so nothing jumps when it takes over.
         {...{ resizeMode: "cover", objectPosition: `${x * 100}% ${y * 100}%` }}
       />
+      {full ? <div style={{ position: "absolute", inset: 0, background: "#0006" }} /> : null}
       <canvas
         ref={canvas}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
@@ -68,10 +84,10 @@ export function Picture({ name }: { name: PictureName }) {
   );
 }
 
-function start(canvas: HTMLCanvasElement) {
+function start(canvas: HTMLCanvasElement, full: boolean) {
   const gl = canvas.getContext("webgl", { antialias: false, alpha: true });
   if (!gl) return null;
-  const program = link(gl);
+  const program = link(gl, full);
   if (!program) return null;
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -91,7 +107,14 @@ function start(canvas: HTMLCanvasElement) {
     hand: at("hand"),
     drag: at("drag"),
     press: at("press"),
+    // Only with `full`. Setting one that the shader doesn't have does nothing.
+    edges: at("edges"),
+    shade: at("shade"),
+    narrow: at("narrow"),
   };
+  // As on the landing page, a picture behind the words barely notices a hand.
+  const push = full ? 4 : PUSH;
+  const reach = full ? 1.5 : 2.5;
   // Two layers: the photograph arriving, and the one it covers.
   const layers = [0, 1].map((i) => {
     const texture = gl.createTexture();
@@ -130,6 +153,8 @@ function start(canvas: HTMLCanvasElement) {
   const hand = { x: 0.5, y: 0.5, seen: false };
   const drag = { x: spring(), y: spring() };
   const press = spring();
+  let shade = 0;
+  let shadeWanted = 0;
 
   const arrival = () => ease((clock - arrivedFrom) / ARRIVAL);
 
@@ -143,6 +168,10 @@ function start(canvas: HTMLCanvasElement) {
     gl.uniform2f(place.hand, hand.x, hand.y);
     gl.uniform2f(place.drag, drag.x.at, drag.y.at);
     gl.uniform1f(place.press, press.at);
+    // It fills the window, so its edges are far outside.
+    gl.uniform2f(place.edges, 9, 9);
+    gl.uniform1f(place.shade, still.matches ? shadeWanted : shade);
+    gl.uniform1f(place.narrow, canvas.clientWidth <= 820 ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
@@ -158,7 +187,8 @@ function start(canvas: HTMLCanvasElement) {
       lift += speed * step;
       breeze += (wind.gust + clamp(speed / 1400) - breeze) * Math.min(1, step * 3.2);
       wind.gust *= Math.exp(-step * 1.7);
-      for (const s of [drag.x, drag.y, press]) settle(s, step);
+      for (const s of [drag.x, drag.y, press]) settle(s, step, full ? 11 : 3.6);
+      shade += (shadeWanted - shade) * Math.min(1, step * 5);
       draw();
     }
     frame = requestAnimationFrame(tick);
@@ -177,26 +207,27 @@ function start(canvas: HTMLCanvasElement) {
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
     if (hand.seen) {
-      drag.x.speed = clamp(drag.x.speed / PUSH + (x - hand.x) * 2.5) * PUSH;
-      drag.y.speed = clamp(drag.y.speed / PUSH + (y - hand.y) * 2.5) * PUSH;
+      drag.x.speed = clamp(drag.x.speed / push + (x - hand.x) * reach) * push;
+      drag.y.speed = clamp(drag.y.speed / push + (y - hand.y) * reach) * push;
     }
     Object.assign(hand, { x, y, seen: true });
   };
   const touch = (event: PointerEvent) => {
     hand.seen = false;
     move(event);
-    press.speed = PUSH;
+    press.speed = full ? 1.1 : PUSH;
   };
   const leave = () => {
     hand.seen = false;
   };
-  // The canvas lies on top of the photograph, so it is what the pointer meets.
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerdown", touch);
-  canvas.addEventListener("pointerleave", leave);
+  // The canvas lies on top of the photograph, so it is what the pointer meets, unless words cover it.
+  const felt: HTMLElement = full ? document.body : canvas;
+  felt.addEventListener("pointermove", move);
+  felt.addEventListener("pointerdown", touch);
+  felt.addEventListener("pointerleave", leave);
 
   const resize = new ResizeObserver(() => {
-    const scale = Math.min(window.devicePixelRatio, MAX_SCALE);
+    const scale = Math.min(window.devicePixelRatio, full ? 1.5 : MAX_SCALE);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -233,12 +264,16 @@ function start(canvas: HTMLCanvasElement) {
         },
       );
     },
+    darken: (to: 0 | 1) => {
+      shadeWanted = to;
+      wake();
+    },
     stop: () => {
       stopped = true;
       cancelAnimationFrame(frame);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerdown", touch);
-      canvas.removeEventListener("pointerleave", leave);
+      felt.removeEventListener("pointermove", move);
+      felt.removeEventListener("pointerdown", touch);
+      felt.removeEventListener("pointerleave", leave);
       resize.disconnect();
       sight.disconnect();
       document.removeEventListener("visibilitychange", wake);
@@ -255,8 +290,8 @@ interface Spring {
   speed: number;
 }
 const spring = (): Spring => ({ at: 0, speed: 0 });
-const settle = (s: Spring, step: number) => {
-  s.speed += (-s.at * 38 - s.speed * 3.6) * step;
+const settle = (s: Spring, step: number, damping: number) => {
+  s.speed += (-s.at * 38 - s.speed * damping) * step;
   s.at += s.speed * step;
 };
 
@@ -266,11 +301,11 @@ const ease = (t: number) => {
   return 1 - (1 - n) ** 1.5;
 };
 
-function link(gl: WebGLRenderingContext): WebGLProgram | null {
+function link(gl: WebGLRenderingContext, full: boolean): WebGLProgram | null {
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
+    [gl.FRAGMENT_SHADER, full ? `#define PAGE\n${FRAGMENT}` : FRAGMENT],
   ] as const) {
     const shader = gl.createShader(type);
     if (!shader) return null;

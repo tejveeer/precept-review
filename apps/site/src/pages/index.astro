@@ -15,7 +15,7 @@ const QUESTIONS = [
   ["Is it free?", "Yes, all of it."],
   [
     "Can I change the precepts?",
-    "Yes. The five are only a start, and every one can be changed.",
+    "Yes. The first ones are only a start, and every one can be changed.",
   ],
   ["Who can read my journal?", "It’s private to you. Your entries will never be inspected or sold."],
   ["Can I export or delete everything?", "Yes, any time, in Settings."],
@@ -33,8 +33,12 @@ const QUESTIONS = [
     <link rel="preload" as="image" href={tree} />
     <script is:inline>
       try {
+        // The app sends signed-out people here, and says so. Tidy that away.
+        const sent = location.search;
+        if (sent === "?signed-out" || sent === "?sign-in-failed") history.replaceState(null, "", "/");
+        if (sent === "?sign-in-failed") document.documentElement.classList.add("failed");
         // Someone already signed in came for the app. Supabase keeps the session under this name.
-        if (Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
+        else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
           location.replace("/day");
       } catch {}
       // Without scripts, or with reduced motion, the page stays still and shows everything finished.
@@ -50,7 +54,8 @@ const QUESTIONS = [
       <div class="foot">
         <p class="say">Record, review.</p>
         <div class="act">
-          <p class="small">Free. Android and iOS coming soon.</p>
+          <p class="small free">Free. Android and iOS coming soon.</p>
+          <p class="small failure" role="alert">Google sign-in didn’t work. Try again.</p>
           <a class="go" href={START}>Start reviewing</a>
         </div>
       </div>
@@ -74,7 +79,7 @@ const QUESTIONS = [
           <article class="scene on" data-scene="choose">
             <div class="words">
               <h3>Choose your precepts.</h3>
-              <p>Start with five. Add your own.</p>
+              <p>Start with five or eight. Add your own.</p>
             </div>
             <div class="sheet">
               <h4>Precepts</h4>

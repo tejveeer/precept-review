@@ -123,7 +123,7 @@ export async function useGoogle(page: Page, session: Session) {
 export async function signIn(page: Page, session: Session) {
   await useGoogle(page, session);
   await page.goto("/");
-  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByRole("link", { name: "Start reviewing" }).first().click();
 }
 
 export async function expectAccessible(page: Page) {
