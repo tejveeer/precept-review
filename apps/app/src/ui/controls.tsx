@@ -158,6 +158,7 @@ export function Field({
   hint,
   labelHidden = false,
   ruled = false,
+  foot,
   onFocus,
   onBlur,
   ...input
@@ -170,6 +171,8 @@ export function Field({
    * until someone selects it.
    */
   ruled?: boolean;
+  /** Sits inside the field, under the words. */
+  foot?: ReactNode;
 } & TextInputProps) {
   const theme = useTheme();
   const drawn = useSharedValue(0);
@@ -196,38 +199,41 @@ export function Field({
         </Text>
       ) : null}
       <View>
-        <TextInput
-          aria-label={label}
-          placeholderTextColor={theme.muted}
-          selectionColor={theme.ink}
-          {...input}
-          onFocus={(event) => {
-            clearTimeout(folding.current);
-            setOpen(true);
-            draw(1);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            folding.current = setTimeout(() => {
-              setOpen(false);
-            }, FOLD_AFTER);
-            draw(0);
-            onBlur?.(event);
-          }}
-          style={[
-            TEXT.body,
-            styles.input,
-            { color: theme.ink },
-            ruled ? styles.ruled : { backgroundColor: theme.soft },
-            folded && styles.folded,
-          ]}
-        />
-        {/* Drawn in place of the field, which stays underneath to be pressed and read aloud. */}
-        {folded ? (
-          <Text aria-hidden numberOfLines={2} style={styles.fold}>
-            {words}
-          </Text>
-        ) : null}
+        <View>
+          <TextInput
+            aria-label={label}
+            placeholderTextColor={theme.muted}
+            selectionColor={theme.ink}
+            {...input}
+            onFocus={(event) => {
+              clearTimeout(folding.current);
+              setOpen(true);
+              draw(1);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              folding.current = setTimeout(() => {
+                setOpen(false);
+              }, FOLD_AFTER);
+              draw(0);
+              onBlur?.(event);
+            }}
+            style={[
+              TEXT.body,
+              styles.input,
+              { color: theme.ink },
+              ruled ? styles.ruled : { backgroundColor: theme.soft },
+              folded && styles.folded,
+            ]}
+          />
+          {/* Drawn in place of the field, which stays underneath to be pressed and read aloud. */}
+          {folded ? (
+            <Text aria-hidden numberOfLines={2} style={styles.fold}>
+              {words}
+            </Text>
+          ) : null}
+        </View>
+        {foot}
         {ruled ? <View style={[styles.rule, { backgroundColor: theme.outline }]} /> : null}
         <Animated.View style={[styles.ink, { backgroundColor: theme.ink }, ink]} />
       </View>

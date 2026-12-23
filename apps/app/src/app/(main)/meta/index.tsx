@@ -177,8 +177,8 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
           maxLength={REQUEST_LIMIT}
           editable={!busy}
           onChangeText={setBody}
+          foot={<AttachImages images={images} onChange={setImages} disabled={busy} />}
         />
-        <AttachImages images={images} onChange={setImages} disabled={busy} />
         <Text variant="small" muted>
           AI checks it and tidies the wording. Everyone can see it, but only admins see who wrote
           it.

@@ -180,10 +180,8 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
           maxLength={COMMENT_LIMIT}
           editable={!busy}
           onChangeText={setBody}
+          foot={<AttachImages images={images} onChange={setImages} disabled={busy} />}
         />
-      </View>
-      <View>
-        <AttachImages images={images} onChange={setImages} disabled={busy} />
         <Text variant="small" muted style={styles.public}>
           Everyone can see it. Your name isn’t shown.
         </Text>

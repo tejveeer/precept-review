@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { removeImage } from "../data/admin";
 import { explain } from "../data/errors";
 import { IMAGE_LIMIT, imageSource, loadImage, pickImages, shrinkImage } from "../data/images";
-import { Button, Problem, Text, useTask } from "./controls";
+import { Problem, Text, useTask } from "./controls";
 import { Menu } from "./menu";
-import { SQUARE_GIVE } from "./press";
+import { SQUARE_GIVE, usePress } from "./press";
 import { useTheme } from "./theme";
 
-/** The images someone is about to send, and a button that says they can add some. */
+const OFFER = `Attach up to ${String(IMAGE_LIMIT)} images`;
+
+/** The foot of a field: a button that adds images, and beside it the ones about to be sent. */
 export function AttachImages({
   images,
   onChange,
@@ -22,6 +25,7 @@ export function AttachImages({
 }) {
   const theme = useTheme();
   const { busy, problem, setProblem, run } = useTask(explain);
+  const press = usePress(SQUARE_GIVE);
   const room = IMAGE_LIMIT - images.length;
   const attach = async () => {
     // Not part of the task: some browsers never say that someone closed the picker.
@@ -33,38 +37,13 @@ export function AttachImages({
     });
   };
   return (
-    <View style={styles.attach}>
-      {images.length ? (
-        <View style={styles.row}>
-          {images.map((image, n) => (
-            <View key={n}>
-              <Image
-                source={imageSource(image)}
-                aria-label={`Image ${String(n + 1)}`}
-                style={[styles.thumb, { backgroundColor: theme.soft }]}
-              />
-              <Pressable
-                role="button"
-                aria-label={`Leave out image ${String(n + 1)}`}
-                disabled={disabled}
-                onPress={() => {
-                  onChange(images.filter((_, i) => i !== n));
-                }}
-                style={styles.leave}
-              >
-                <View style={[styles.cross, { backgroundColor: theme.action }]}>
-                  <Cross color={theme.onAction} />
-                </View>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {room > 0 ? (
-        <View style={styles.offer}>
-          <Button
-            give={SQUARE_GIVE}
-            label={busy ? "Attaching…" : "Attach images"}
+    <View>
+      <View style={styles.foot}>
+        {room > 0 ? (
+          <Pressable
+            role="button"
+            aria-label={OFFER}
+            aria-disabled={disabled || busy}
             disabled={disabled || busy}
             onPress={() => {
               setProblem(null);
@@ -72,13 +51,46 @@ export function AttachImages({
                 setProblem(explain(error));
               });
             }}
-          />
-          <Text variant="small" muted>
-            Up to {IMAGE_LIMIT}
-          </Text>
+            {...press.handlers}
+          >
+            <Animated.View style={[styles.offer, press.style]}>
+              <Picture color={theme.ink} />
+              {images.length && !busy ? null : (
+                <Text variant="small" muted>
+                  {busy ? "Attaching…" : OFFER}
+                </Text>
+              )}
+            </Animated.View>
+          </Pressable>
+        ) : null}
+        {images.map((image, n) => (
+          <Pressable
+            key={n}
+            role="button"
+            aria-label={`Leave out image ${String(n + 1)}`}
+            disabled={disabled}
+            onPress={() => {
+              setProblem(null);
+              onChange(images.filter((_, i) => i !== n));
+            }}
+            style={styles.attached}
+          >
+            <Image
+              source={imageSource(image)}
+              aria-label={`Image ${String(n + 1)}`}
+              style={[styles.small, { backgroundColor: theme.soft }]}
+            />
+            <View style={styles.cross}>
+              <Cross color={theme.muted} />
+            </View>
+          </Pressable>
+        ))}
+      </View>
+      {problem ? (
+        <View style={styles.problem}>
+          <Problem message={problem} />
         </View>
       ) : null}
-      <Problem message={problem} />
     </View>
   );
 }
@@ -221,6 +233,14 @@ function Viewer({
   );
 }
 
+/** A picture in a frame, drawn like the app's other signs. */
+const Picture = ({ color }: { color: string }) => (
+  <View style={[styles.frame, { borderColor: color }]}>
+    <View style={[styles.sun, { backgroundColor: color }]} />
+    <View style={[styles.hill, { borderColor: color }]} />
+  </View>
+);
+
 const Cross = ({ color }: { color: string }) => (
   <>
     <View style={[styles.stroke, styles.down, { backgroundColor: color }]} />
@@ -229,16 +249,29 @@ const Cross = ({ color }: { color: string }) => (
 );
 
 const styles = StyleSheet.create({
-  attach: { gap: 8 },
-  offer: { flexDirection: "row", alignItems: "center", gap: 14 },
+  foot: { flexDirection: "row", alignItems: "center", gap: 12, height: 44 },
+  offer: { flexDirection: "row", alignItems: "center", gap: 10, height: 44, minWidth: 32 },
+  frame: { width: 22, height: 18, borderWidth: 2, overflow: "hidden" },
+  sun: { position: "absolute", top: 3, right: 3, width: 3, height: 3 },
+  hill: {
+    position: "absolute",
+    left: 2,
+    top: 7,
+    width: 11,
+    height: 11,
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    transform: [{ rotate: "45deg" }],
+  },
+  problem: { paddingBottom: 10 },
+  attached: { flexDirection: "row", alignItems: "center", height: 44 },
+  small: { width: 32, height: 32 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   shown: { paddingTop: 10 },
   thumb: { width: 88, height: 88 },
   center: { alignItems: "center", justifyContent: "center" },
-  // A larger area to press than the cross that shows.
-  leave: { position: "absolute", top: 0, right: 0, width: 44, height: 44, alignItems: "flex-end" },
   cross: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
-  stroke: { position: "absolute", width: 14, height: 2 },
+  stroke: { position: "absolute", width: 12, height: 2 },
   down: { transform: [{ rotate: "45deg" }] },
   up: { transform: [{ rotate: "-45deg" }] },
   viewer: { flex: 1 },
