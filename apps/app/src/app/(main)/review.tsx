@@ -23,13 +23,14 @@ import { REVIEW_VIEWS, useDefaultView, type ReviewView } from "../../data/review
 import { useTour } from "../../data/tour";
 import { Choice, choiceRow } from "../../ui/choice";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
-import { dayHeading, monthName, weekRange } from "../../ui/dates";
+import { monthName, weekRange } from "../../ui/dates";
 import { MONTH_WIDTH, MonthGrid } from "../../ui/month-grid";
 import { SQUARE_GIVE } from "../../ui/press";
-import { isQuiet, STATE_NAMES, StatusKey, type Selected } from "../../ui/review-squares";
+import { isQuiet, StatusKey, type Selected } from "../../ui/review-squares";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 import { TourTarget } from "../../ui/tour";
+import { WeekDetails } from "../../ui/week-details";
 import { COMPACT_BELOW, WeekGrid } from "../../ui/week-grid";
 import { blow } from "../../ui/wind";
 
@@ -241,58 +242,29 @@ export default function ReviewTab() {
             />
           )}
           <View role="status" style={styles.details}>
-            {selected ? details(week, selected) : null}
+            {selected ? (
+              <WeekDetails
+                week={week}
+                selected={selected}
+                today={today}
+                compact={compact}
+                onOpenDay={(date) => {
+                  review.setDay(date === today ? null : date);
+                  router.replace("/record");
+                }}
+                onClear={() => {
+                  setSelected(null);
+                }}
+              />
+            ) : null}
             {!selected && week.rows.some((row) => row.assessed > 0) ? (
               <Text variant="small" muted>
-                Select a square for details. A dot marks an observation.
+                Select a square, precept or day to read more. A dot marks an observation.
               </Text>
             ) : null}
           </View>
         </TourTarget>
       </TourTarget>
-    );
-  }
-
-  /** What was written about one square. For a whole day, only which day it is. */
-  function details(week: ReturnType<typeof buildWeek>, { versionId, date }: Selected) {
-    const cells = week.rows
-      .filter((row) => versionId === null || row.version.id === versionId)
-      .flatMap((row) => row.cells.filter((c) => c.date === date));
-    const [cell] = cells;
-    if (!cell) return null;
-    const observation = versionId === null ? null : cell.observation;
-    return (
-      <Stack gap={8}>
-        <View style={styles.detailsTop}>
-          {versionId === null ? (
-            <Text variant="label" style={styles.grow}>
-              {dayHeading(date, today)}
-            </Text>
-          ) : observation ? (
-            <Text variant="label" style={styles.grow}>
-              Observation
-            </Text>
-          ) : (
-            <Text muted style={styles.grow}>
-              {isQuiet(cell.state) ? STATE_NAMES[cell.state] : "No observation"}
-            </Text>
-          )}
-          {cells.some((c) => c.canOpen) ? (
-            <Button
-              label="Open this day"
-              end
-              onPress={() => {
-                review.setDay(date === today ? null : date);
-                router.replace("/record");
-              }}
-            />
-          ) : null}
-        </View>
-        {/* Even gaps between paragraphs, however many blank lines were typed. */}
-        {observation?.split(/\n\s*\n/).map((paragraph, i) => (
-          <Text key={i}>{paragraph}</Text>
-        ))}
-      </Stack>
     );
   }
 
@@ -357,11 +329,9 @@ const styles = StyleSheet.create({
     columnGap: 14,
     marginTop: 4,
   },
-  grow: { flex: 1 },
   // Never narrower than its words, so on the smallest phones the link goes below.
   choices: { flexGrow: 1 },
   sheet: { gap: 16 },
-  detailsTop: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 20 },
   details: { minHeight: 96 },
   spread: { flexDirection: "row", gap: 48, marginTop: 16 },
   month: { width: MONTH_WIDTH },

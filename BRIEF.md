@@ -100,7 +100,8 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 - The last column is Stable days out of assessed days.
 - Distinguish: not assessed, not yet due, not on the list.
 - Each precept has one row. One removed during the week stays in it, showing the days already reviewed.
-- A day opened from Monthly stands out as a whole column, with its date and "Open this day" below the grid. Selecting a square takes over from it.
+- Selecting a precept's name keeps its row in full colour, and selecting a weekday its column. Everything written there is listed below the grid, under the precept or the date: a small lettered square with the status, the day or the precept it is about, and the whole observation beside it, or below it on phones. A selected day also offers "Open this day". Pressing it again, or Clear, deselects it.
+- A day opened from Monthly stands out as a whole column, the same as when its weekday is selected.
 - On phones the grid leaves out the Stable column and day numbers, so the squares have room.
 
 **Monthly**

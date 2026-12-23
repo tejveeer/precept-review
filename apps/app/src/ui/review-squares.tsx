@@ -6,11 +6,16 @@ import { Text } from "./controls";
 import { STATUS_NAMES } from "./status-buttons";
 import { FONT, useTheme } from "./theme";
 
-/** A square, or a whole day when there is no precept. */
+/** A square. Without a precept it is a whole day, and without a date a precept's whole week. */
 export interface Selected {
   versionId: string | null;
-  date: PlainDate;
+  date: PlainDate | null;
 }
+export const isSame = (a: Selected | null, b: Selected) =>
+  a?.versionId === b.versionId && a.date === b.date;
+/** Whether a square is what was selected, or part of it. */
+export const covers = (selected: Selected, versionId: string, date: PlainDate) =>
+  (selected.versionId ?? versionId) === versionId && (selected.date ?? date) === date;
 
 export const LETTER: Record<Status, string> = { stable: "S", fragile: "F", breached: "B" };
 export const STATE_NAMES: Record<CellState, string> = {

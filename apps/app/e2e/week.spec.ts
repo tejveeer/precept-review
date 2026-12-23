@@ -67,7 +67,7 @@ test("the grid shows statuses, counts and the difference between empty squares",
   await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
 
   // The hint only shows in a week with something to look at.
-  const hint = page.getByText("Select a square for details.");
+  const hint = page.getByText("Select a square, precept or day");
   await expect(hint).toBeVisible();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(square(page, "One", "Not assessed$")).toHaveCount(7);
@@ -92,7 +92,8 @@ test("selecting a square shows details and can open that day", async ({ page }) 
   await expect(square(page, "One", "Breached").locator("..")).toHaveCSS("opacity", "1");
   await expect(square(page, "One", "Not").first().locator("..")).toHaveCSS("opacity", "0.5");
   // So do the names of the other precepts.
-  const name = (title: string) => page.getByRole("rowheader", { name: title }).locator("> div");
+  const name = (title: string) =>
+    page.getByRole("rowheader", { name: title }).locator("[role=button] > div");
   await expect(name("One")).toHaveCSS("opacity", "1");
   await expect(name("Two")).toHaveCSS("opacity", "0.5");
   const colour = await square(page, "One", "Breached")
@@ -141,9 +142,11 @@ test("the key highlights one status", async ({ page }) => {
   });
   await openWeek(page, session);
   const key = page.getByRole("button", { name: "Fragile 1" });
-  const name = (title: string) => page.getByRole("rowheader", { name: title }).locator("> div");
+  const name = (title: string) =>
+    page.getByRole("rowheader", { name: title }).locator("[role=button] > div");
   // The first heading is the precept column, then Monday.
-  const weekday = (n: number) => page.getByRole("columnheader").nth(n).locator("> *").first();
+  const weekday = (n: number) =>
+    page.getByRole("columnheader").nth(n).locator("[role=button] > *").first();
   const colour = (n: number) => weekday(n).evaluate((e) => getComputedStyle(e).color);
   const plain = await colour(1);
   await key.click();
@@ -270,4 +273,36 @@ test("the default view is chosen in Settings", async ({ page }) => {
     "aria-pressed",
     "true",
   );
+});
+
+test("a precept or a day lists everything written there, and can be deselected", async ({
+  page,
+}) => {
+  const first = addDays(monday(), -7);
+  const session = await createSettledUser(["One", "Two"], addDays(first, -7));
+  const v = await ids(session);
+  await api(session, "rpc/save_day", {
+    day: first,
+    entries: [
+      { version_id: v["One"], status: "fragile", observation: "Close" },
+      { version_id: v["Two"], status: "stable", observation: "Calm" },
+    ],
+  });
+  await api(session, "rpc/save_day", {
+    day: addDays(first, 1),
+    entries: [{ version_id: v["One"], status: "stable", observation: "Easier" }],
+  });
+  await openWeek(page, session);
+  await page.getByRole("button", { name: "Previous week" }).click();
+  const written = page.getByRole("listitem");
+  const one = page.getByRole("button", { name: "One", exact: true });
+  await one.click();
+  await expect(written).toContainText(["Close", "Easier"]);
+  await one.click();
+  await expect(written).toHaveCount(0);
+  await page.getByRole("columnheader").nth(1).getByRole("button").click();
+  await expect(written).toContainText(["Close", "Calm"]);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(written).toHaveCount(0);
 });

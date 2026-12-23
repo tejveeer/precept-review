@@ -5,7 +5,9 @@ import { Text } from "./controls";
 import { dayColumn, dayHeading, weekRange } from "./dates";
 import { SQUARE_GIVE, usePress } from "./press";
 import {
+  covers,
   isQuiet,
+  isSame,
   isStatus,
   LETTER,
   STATE_NAMES,
@@ -52,26 +54,38 @@ export function WeekGrid({
         {week.dates.map((date) => {
           const { weekday, day } = dayColumn(date);
           const on = pointsAt(date);
+          const whole = { versionId: null, date };
+          // There is nothing to read on a day that hasn't come, or with nothing on the list.
+          const blank = week.rows.every((row) =>
+            row.cells.some((c) => c.date === date && isQuiet(c.state)),
+          );
           return (
-            <View
-              key={date}
-              role="columnheader"
-              aria-label={dayHeading(date, today)}
-              style={styles.dayCell}
-            >
-              <Text
-                variant="small"
-                muted={!on}
-                numberOfLines={1}
-                style={[styles.headerText, on && styles.bold]}
+            <View key={date} role="columnheader" style={styles.dayCell}>
+              <Pressable
+                role="button"
+                aria-label={dayHeading(date, today)}
+                aria-pressed={isSame(selected, whole)}
+                aria-disabled={blank}
+                disabled={blank}
+                onPress={() => {
+                  onSelect(isSame(selected, whole) ? null : whole);
+                }}
+                style={({ pressed }) => [styles.day, pressed && styles.pressed]}
               >
-                {weekday}
-              </Text>
-              {compact ? null : (
-                <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
-                  {day}
+                <Text
+                  variant="small"
+                  muted={!on}
+                  numberOfLines={1}
+                  style={[styles.headerText, on && styles.bold]}
+                >
+                  {weekday}
                 </Text>
-              )}
+                {compact ? null : (
+                  <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
+                    {day}
+                  </Text>
+                )}
+              </Pressable>
             </View>
           );
         })}
@@ -92,12 +106,8 @@ export function WeekGrid({
           theme={theme}
           highlight={highlight}
           selected={selected}
-          onSelect={(cell) => {
-            onSelect(
-              selected?.versionId === row.version.id && selected.date === cell.date
-                ? null
-                : { versionId: row.version.id, date: cell.date },
-            );
+          onSelect={(next) => {
+            onSelect(isSame(selected, next) ? null : next);
           }}
         />
       ))}
@@ -120,9 +130,10 @@ function Row({
   theme: Theme;
   highlight: Status | null;
   selected: Selected | null;
-  onSelect: (cell: WeekCell) => void;
+  onSelect: (selected: Selected) => void;
 }) {
   const { version } = row;
+  const whole = { versionId: version.id, date: null };
   // Selecting a square, or a status in the key, also pales the names of the other precepts.
   const chosen = selected
     ? selected.versionId === null || selected.versionId === version.id
@@ -131,14 +142,22 @@ function Row({
   return (
     <View role="row" style={styles.row}>
       <View role="rowheader" style={[styles.nameCell, compact && styles.nameCellCompact]}>
-        <Animated.View style={words}>
-          <Text variant={compact ? "small" : "body"}>{version.title}</Text>
-        </Animated.View>
+        <Pressable
+          role="button"
+          aria-pressed={isSame(selected, whole)}
+          onPress={() => {
+            onSelect(whole);
+          }}
+          style={({ pressed }) => [styles.name, pressed && styles.pressed]}
+        >
+          <Animated.View style={words}>
+            <Text variant={compact ? "small" : "body"}>{version.title}</Text>
+          </Animated.View>
+        </Pressable>
       </View>
       {row.cells.map((cell) => {
-        const inDay = selected?.date === cell.date;
-        const on = inDay && selected.versionId === version.id;
-        const lit = on || (inDay && selected.versionId === null);
+        const square = { versionId: version.id, date: cell.date };
+        const lit = selected !== null && covers(selected, version.id, cell.date);
         return (
           <View key={cell.date} role="cell" style={styles.dayCell}>
             <Square
@@ -147,12 +166,12 @@ function Row({
                 cell.observation ? `, ${cell.observation}` : ""
               }`}
               theme={theme}
-              selected={on}
+              selected={isSame(selected, square)}
               lit={lit}
-              // Selecting leaves one square, or one day, in full colour and pales the rest.
+              // Selecting leaves one square, day or precept in full colour and pales the rest.
               strength={lit ? 1 : highlight && cell.state !== highlight ? 0.25 : selected ? 0.5 : 1}
               onPress={() => {
-                onSelect(cell);
+                onSelect(square);
               }}
             />
           </View>
@@ -188,7 +207,7 @@ function Square({
   label: string;
   theme: Theme;
   selected: boolean;
-  /** Selected, or part of a selected day. */
+  /** Selected, or part of a selected day or precept. */
   lit: boolean;
   /** How much of its colour shows, 0 to 1. */
   strength: number;
@@ -245,6 +264,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 3, paddingVertical: 1.5 },
   nameCell: { flexBasis: "28%", flexGrow: 0, flexShrink: 0, paddingRight: 8 },
   nameCellCompact: { flexBasis: "27%" },
+  name: { minHeight: 44, justifyContent: "center" },
+  day: { minHeight: 44, justifyContent: "center" },
+  pressed: { opacity: 0.6 },
   dayCell: { flex: 1 },
   countCell: { width: 44 },
   headerText: { textAlign: "center" },
