@@ -24,6 +24,7 @@ import {
 import { useRequests } from "../../../ui/requests-state";
 import { Loading, PageTitle, Screen } from "../../../ui/screen";
 import { useTheme } from "../../../ui/theme";
+import { TourTarget } from "../../../ui/tour";
 
 /** The app about itself: what is being worked on, what people ask for, and what was done. */
 export default function Meta() {
@@ -67,12 +68,14 @@ function Requests({ show }: { show: string }) {
           <MetaPages />
           <Text muted>What’s changing in this app, and what people ask for.</Text>
         </View>
-        <Ask
-          onSent={async (published) => {
-            await reload();
-            if (published) fold("requested", true);
-          }}
-        />
+        <TourTarget name="requests">
+          <Ask
+            onSent={async (published) => {
+              await reload();
+              if (published) fold("requested", true);
+            }}
+          />
+        </TourTarget>
         <Problem message={problem} />
         {requests ? (
           <RequestList requests={requests} open={open} onFold={fold}>

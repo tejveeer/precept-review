@@ -1,5 +1,6 @@
 import {
   buildWeek,
+  exampleWeek,
   isFutureWeek,
   todayIn,
   weekStart,
@@ -19,12 +20,14 @@ import { useAccount } from "../../data/account";
 import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
+import { useTour } from "../../data/tour";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { dayColumn, dayHeading, weekRange } from "../../ui/dates";
 import { SQUARE_GIVE, usePress } from "../../ui/press";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
 import { FONT, useTheme, type Theme } from "../../ui/theme";
+import { TourTarget } from "../../ui/tour";
 import { blow } from "../../ui/wind";
 
 type Loaded =
@@ -47,6 +50,7 @@ export default function Week() {
   const theme = useTheme();
   const compact = useWindowDimensions().width < COMPACT_BELOW;
   const router = useRouter();
+  const touring = useTour().step?.example;
   const { versions, timeZone } = useAccount();
   const review = useReviewDraft();
   const today = todayIn(timeZone ?? "UTC");
@@ -56,7 +60,7 @@ export default function Week() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [highlight, setHighlight] = useState<Status | null>(null);
-  const [selected, setSelected] = useState<{ versionId: string; date: PlainDate } | null>(null);
+  const [picked, setSelected] = useState<{ versionId: string; date: PlainDate } | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -138,7 +142,10 @@ export default function Week() {
       </Screen>
     );
 
-  const week = buildWeek(versions, loaded.assessments, monday, today);
+  const example = touring ? exampleWeek(versions, monday) : null;
+  const week = example?.week ?? buildWeek(versions, loaded.assessments, monday, today);
+  // The tour opens a square by itself.
+  const selected = picked ?? (touring === "observation" ? (example?.pick ?? null) : null);
   const pick = week.rows.flatMap((row) =>
     row.cells
       .filter((c) => selected?.versionId === row.version.id && selected.date === c.date)
@@ -155,136 +162,140 @@ export default function Week() {
     <Screen underHeader>
       <Stack>
         {nav}
-        <View role="group" aria-label="Highlight a status" style={styles.key}>
-          {(["stable", "fragile", "breached"] as const).map((status) => {
-            const on = highlight === status;
-            return (
-              <Pressable
-                key={status}
-                role="button"
-                aria-pressed={on}
-                onPress={() => {
-                  // The key takes over from a selected square, so nothing stays selected behind it.
-                  setSelected(null);
-                  setHighlight(on ? null : status);
-                }}
-                style={[styles.keyButton, highlight && !on && styles.dim]}
-              >
-                <View style={[styles.swatch, { backgroundColor: theme[status].background }]} />
-                <Text style={on && styles.bold}>
-                  {STATUS_NAMES[status]} {week.counts[status]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {week.rows.length === 0 ? (
-          <Text muted>No precepts on your list this week.</Text>
-        ) : (
-          <View role="table" aria-label={`Week of ${weekRange(monday, today)}`}>
-            <View role="row" style={styles.row}>
-              <View
-                role="columnheader"
-                style={[styles.nameCell, compact && styles.nameCellCompact]}
-              >
-                <Text variant="small" muted>
-                  Precept
-                </Text>
-              </View>
-              {week.dates.map((date) => {
-                const { weekday, day } = dayColumn(date);
-                const on = pointsAt(date);
+        <TourTarget name="week">
+          <TourTarget name="observation" style={styles.sheet}>
+            <View role="group" aria-label="Highlight a status" style={styles.key}>
+              {(["stable", "fragile", "breached"] as const).map((status) => {
+                const on = highlight === status;
                 return (
-                  <View
-                    key={date}
-                    role="columnheader"
-                    aria-label={dayHeading(date, today)}
-                    style={styles.dayCell}
+                  <Pressable
+                    key={status}
+                    role="button"
+                    aria-pressed={on}
+                    onPress={() => {
+                      // The key takes over from a selected square, so nothing stays selected behind it.
+                      setSelected(null);
+                      setHighlight(on ? null : status);
+                    }}
+                    style={[styles.keyButton, highlight && !on && styles.dim]}
                   >
-                    <Text
-                      variant="small"
-                      muted={!on}
-                      numberOfLines={1}
-                      style={[styles.headerText, on && styles.bold]}
-                    >
-                      {weekday}
+                    <View style={[styles.swatch, { backgroundColor: theme[status].background }]} />
+                    <Text style={on && styles.bold}>
+                      {STATUS_NAMES[status]} {week.counts[status]}
                     </Text>
-                    {compact ? null : (
-                      <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
-                        {day}
-                      </Text>
-                    )}
-                  </View>
+                  </Pressable>
                 );
               })}
-              {compact ? null : (
-                <View role="columnheader" style={styles.countCell}>
-                  <Text
-                    variant="small"
-                    muted
-                    numberOfLines={1}
-                    style={[styles.headerText, styles.right]}
-                  >
-                    Stable
-                  </Text>
-                </View>
-              )}
             </View>
-            {week.rows.map((row) => (
-              <Row
-                key={row.version.id}
-                row={row}
-                today={today}
-                compact={compact}
-                theme={theme}
-                highlight={highlight}
-                selected={selected}
-                onSelect={(cell) => {
-                  setSelected(
-                    selected?.versionId === row.version.id && selected.date === cell.date
-                      ? null
-                      : { versionId: row.version.id, date: cell.date },
-                  );
-                }}
-              />
-            ))}
-          </View>
-        )}
-        <View role="status" style={styles.details}>
-          {pick ? (
-            <Stack gap={8}>
-              <View style={styles.detailsTop}>
-                {pick.cell.observation ? (
-                  <Text variant="label" style={styles.grow}>
-                    Observation
-                  </Text>
-                ) : (
-                  <Text muted style={styles.grow}>
-                    {isQuiet(pick.cell.state) ? STATE_NAMES[pick.cell.state] : "No observation"}
-                  </Text>
-                )}
-                {pick.cell.canOpen ? (
-                  <Button
-                    label="Open this day"
-                    end
-                    onPress={() => {
-                      review.setDay(pick.cell.date === today ? null : pick.cell.date);
-                      router.replace("/day");
+            {week.rows.length === 0 ? (
+              <Text muted>No precepts on your list this week.</Text>
+            ) : (
+              <View role="table" aria-label={`Week of ${weekRange(monday, today)}`}>
+                <View role="row" style={styles.row}>
+                  <View
+                    role="columnheader"
+                    style={[styles.nameCell, compact && styles.nameCellCompact]}
+                  >
+                    <Text variant="small" muted>
+                      Precept
+                    </Text>
+                  </View>
+                  {week.dates.map((date) => {
+                    const { weekday, day } = dayColumn(date);
+                    const on = pointsAt(date);
+                    return (
+                      <View
+                        key={date}
+                        role="columnheader"
+                        aria-label={dayHeading(date, today)}
+                        style={styles.dayCell}
+                      >
+                        <Text
+                          variant="small"
+                          muted={!on}
+                          numberOfLines={1}
+                          style={[styles.headerText, on && styles.bold]}
+                        >
+                          {weekday}
+                        </Text>
+                        {compact ? null : (
+                          <Text variant="small" muted numberOfLines={1} style={styles.headerText}>
+                            {day}
+                          </Text>
+                        )}
+                      </View>
+                    );
+                  })}
+                  {compact ? null : (
+                    <View role="columnheader" style={styles.countCell}>
+                      <Text
+                        variant="small"
+                        muted
+                        numberOfLines={1}
+                        style={[styles.headerText, styles.right]}
+                      >
+                        Stable
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                {week.rows.map((row) => (
+                  <Row
+                    key={row.version.id}
+                    row={row}
+                    today={today}
+                    compact={compact}
+                    theme={theme}
+                    highlight={highlight}
+                    selected={selected}
+                    onSelect={(cell) => {
+                      setSelected(
+                        selected?.versionId === row.version.id && selected.date === cell.date
+                          ? null
+                          : { versionId: row.version.id, date: cell.date },
+                      );
                     }}
                   />
-                ) : null}
+                ))}
               </View>
-              {/* Even gaps between paragraphs, however many blank lines were typed. */}
-              {pick.cell.observation?.split(/\n\s*\n/).map((paragraph, i) => (
-                <Text key={i}>{paragraph}</Text>
-              ))}
-            </Stack>
-          ) : week.rows.some((row) => row.assessed > 0) ? (
-            <Text variant="small" muted>
-              Select a square for details. A dot marks an observation.
-            </Text>
-          ) : null}
-        </View>
+            )}
+            <View role="status" style={styles.details}>
+              {pick ? (
+                <Stack gap={8}>
+                  <View style={styles.detailsTop}>
+                    {pick.cell.observation ? (
+                      <Text variant="label" style={styles.grow}>
+                        Observation
+                      </Text>
+                    ) : (
+                      <Text muted style={styles.grow}>
+                        {isQuiet(pick.cell.state) ? STATE_NAMES[pick.cell.state] : "No observation"}
+                      </Text>
+                    )}
+                    {pick.cell.canOpen ? (
+                      <Button
+                        label="Open this day"
+                        end
+                        onPress={() => {
+                          review.setDay(pick.cell.date === today ? null : pick.cell.date);
+                          router.replace("/day");
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                  {/* Even gaps between paragraphs, however many blank lines were typed. */}
+                  {pick.cell.observation?.split(/\n\s*\n/).map((paragraph, i) => (
+                    <Text key={i}>{paragraph}</Text>
+                  ))}
+                </Stack>
+              ) : week.rows.some((row) => row.assessed > 0) ? (
+                <Text variant="small" muted>
+                  Select a square for details. A dot marks an observation.
+                </Text>
+              ) : null}
+            </View>
+          </TourTarget>
+        </TourTarget>
       </Stack>
     </Screen>
   );
@@ -439,6 +450,7 @@ const styles = StyleSheet.create({
   nav: { flexDirection: "row", alignItems: "center", marginRight: -14 },
   thisWeek: { marginRight: 8 },
   grow: { flex: 1 },
+  sheet: { gap: 16 },
   key: { flexDirection: "row", flexWrap: "wrap", columnGap: 20 },
   keyButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 8 },
   swatch: { width: 12, height: 12 },

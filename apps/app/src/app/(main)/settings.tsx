@@ -7,15 +7,18 @@ import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
 import { saveFile } from "../../data/save-file";
 import { signOut, useSession } from "../../data/session";
+import { useTour } from "../../data/tour";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
 import { PageTitle, Screen } from "../../ui/screen";
 import { TimeZonePicker } from "../../ui/time-zone";
+import { TourTarget } from "../../ui/tour";
 
 /** Three groups of the same kind of line: what it is, how it stands, and one action. */
 export default function Settings() {
   const session = useSession();
   const { timeZone, setTimeZone } = useAccount();
+  const { start } = useTour();
   const zone = timeZone ?? "UTC";
   const timeZoneTask = useTask(explain);
   const signOutTask = useTask(explain);
@@ -33,9 +36,15 @@ export default function Settings() {
           />
           <Problem message={timeZoneTask.problem} />
           <Appearance />
+          <Row name="Tour" detail="A short look at each tab.">
+            <Button label="Show" end accessibilityLabel="Show the tour" onPress={start} />
+          </Row>
         </Group>
+
         <Group name="Your data">
-          <ExportData timeZone={zone} />
+          <TourTarget name="export">
+            <ExportData timeZone={zone} />
+          </TourTarget>
           <StartOver />
         </Group>
         <Group name="Account">
