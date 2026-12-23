@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   future_day: "That day hasn’t started yet in your time zone.",
   request_changed: "That request changed in the meantime. The latest list is shown now.",
   too_many_requests: "You can make ten requests a day. Try again tomorrow.",
+  too_many_comments: "You can write thirty comments a day. Try again tomorrow.",
   invalid_timezone: "That time zone isn’t available. Choose another one.",
 };
 

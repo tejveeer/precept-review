@@ -15,18 +15,23 @@ import { supabase } from "./supabase";
 export type RequestKind = "bug" | "feature" | "other";
 export type RequestStatus = "review" | "in_progress" | "requested" | "completed";
 
-/** A request as one person sees it. Never says who else made or upvoted it. */
+/** A request as one person sees it. Never says who upvoted it, and only tells admins who made it. */
 export interface Request {
   id: string;
   kind: RequestKind;
+  /** Its key point, in a few words. */
+  headline: string;
   body: string;
   status: RequestStatus;
   votes: number;
   /** Whether this person made it. */
   mine: boolean;
+  /** For admins: the email address of who made it. Null when a migration added it. */
+  maker: string | null;
   /** Whether this person upvoted it. */
   voted: boolean;
-  /** Completed since this person last opened Meta. */
+  comments: number;
+  /** Made public or completed since this person last opened Meta. */
   new: boolean;
   /** For admins, while in review: what the person wrote, if it was reworded. */
   original: string | null;
@@ -34,12 +39,26 @@ export interface Request {
   reason: string | null;
 }
 
-export type RequestNotice = Pick<Request, "id" | "kind" | "body" | "mine">;
+export interface RequestNotice extends Pick<Request, "id" | "kind" | "headline" | "mine"> {
+  about: "completed" | "started" | "comment";
+}
+
+/** Says what part its writer has in the request, never who they are. */
+export interface Comment {
+  id: string;
+  by: "developer" | "requestor" | "other";
+  /** Whether this person wrote it. */
+  mine: boolean;
+  body: string;
+  created_at: string;
+}
 
 /** Where the check runs, for phones' own apps. */
 const SITE = "https://precepts.me";
 
 export const REQUEST_LIMIT = 300;
+export const HEADLINE_LIMIT = 60;
+export const COMMENT_LIMIT = 500;
 export const KIND: Record<RequestKind, string> = { bug: "Bug", feature: "Feature", other: "Other" };
 /** What completing one means. */
 export const OUTCOME: Record<RequestKind, string> = {
@@ -76,14 +95,20 @@ export async function addRequest(kind: RequestKind, body: string): Promise<boole
 export const voteRequest = (request: string, wanted: boolean) =>
   call<null>("vote_request", { request, wanted });
 
+/** Oldest first. */
+export const loadComments = (request: string) => call<Comment[]>("request_comments", { request });
+
+export const addComment = (request: string, body: string) =>
+  call<null>("add_comment", { request, body });
+
 interface News {
   /** Whether this account is an admin. */
   admin: boolean;
   /** Whether this account chooses the admins. */
   superadmin: boolean;
-  /** Completed since Meta was last opened, apart from those in `notices`. */
+  /** New or completed since Meta was last opened, apart from completed ones in `notices`. */
   count: number;
-  /** Completed requests that this person made or upvoted, until they close the notice. */
+  /** What happened to requests that this person made or upvoted, until they close the notice. */
   notices: RequestNotice[];
 }
 
@@ -105,7 +130,7 @@ export function NewsProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     const turn = ++asked.current;
     // After a failure it is asked for again the next time someone comes back to the app.
-    const news = await call<News>("meta_news").catch(() => null);
+    const news = await call<News>("meta_news", { every_kind: true }).catch(() => null);
     // Only the latest answer counts, so an old one can't bring back a cleared number.
     if (news && turn === asked.current) setLoaded({ userId, news });
   }, [userId]);

@@ -54,8 +54,8 @@ function Tabs() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { beside, gutter } = useLayout();
-  // The admin pages belong to Meta.
-  const path = usePathname().replace(/^\/admin.*/, "/meta");
+  // The admin pages belong to Meta, and so does each request's own page.
+  const path = usePathname().replace(/^\/(admin|meta).*/, "/meta");
   const { count } = useNews();
   const [room, setRoom] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});

@@ -42,10 +42,12 @@ export const moveRequest = (request: string, seen: RequestStatus, next: RequestS
   change("admin_move_request", { request, seen, next });
 
 /** Makes a request in review public, in this wording. */
-export const publishRequest = (request: string, body: string) =>
-  change("admin_publish_request", { request, body });
+export const publishRequest = (request: string, headline: string, body: string) =>
+  change("admin_publish_request", { request, headline, body });
 
 export const removeRequest = (request: string) => change("admin_remove_request", { request });
+
+export const removeComment = (comment: string) => change("admin_remove_comment", { comment });
 
 /** Admins open the admin pages without the password. Only the superadmin can choose them. */
 export const setAdmin = (account: string, admin: boolean) =>

@@ -39,7 +39,7 @@ import { EMAIL } from "../links";
       itself is never sent to us or kept.
     </li>
     <li>Precepts, statuses and observations.</li>
-    <li>Requests and upvotes made in Meta.</li>
+    <li>Requests, upvotes and comments made in Meta.</li>
     <li>Basic sign-in and connection records, used only to keep accounts secure.</li>
     <li>Anonymous counts of app errors, for about 30 days.</li>
   </ul>
@@ -48,7 +48,9 @@ import { EMAIL } from "../links";
   <ul>
     <li><b>Journals:</b> nothing at all.</li>
     <li>
-      <b>Requests in Meta:</b> visible to everyone signed in, without a name or email address.
+      <b>Requests and comments in Meta:</b> visible to everyone signed in, without a name or email
+      address. A comment shows whether its writer made the request. Our team sees the email address of
+      whoever made a request.
     </li>
     <li>
       <b>Accounts:</b> our team sees the email address, when the account was created and last active,
@@ -84,12 +86,12 @@ import { EMAIL } from "../links";
     <li><b>A copy</b> of every precept and review is available in Settings, under Export.</li>
     <li>
       <b>Erasing a journal</b> is available in Settings, under Start over. It permanently removes all
-      precepts, reviews and the time zone right away. The account and any requests in Meta remain.
+      precepts, reviews and the time zone right away. The account and any requests and comments in Meta remain.
     </li>
     <li>
       <b>Deleting an account</b>, or seeing or correcting the data we hold, takes one email to{" "}
       <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the account’s address. We complete these requests
-      within 30 days. Deleting an account removes its journal and its requests too.
+      within 30 days. Deleting an account removes its journal, requests and comments too.
     </li>
   </ul>
   <p>
