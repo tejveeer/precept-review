@@ -200,7 +200,7 @@ function DeleteAccount({ timeZone }: { timeZone: string }) {
   const busy = deleting.busy || exporting.busy;
   return (
     <>
-      <Row name="Delete account" detail="Removes your account and everything in it.">
+      <Row name="Delete account" detail="Removes your account and your journal.">
         {confirming ? null : (
           <Button
             kind="quiet"
@@ -216,8 +216,8 @@ function DeleteAccount({ timeZone }: { timeZone: string }) {
       {confirming ? (
         <Notice>
           <Text>
-            This permanently deletes your account, precepts and reviews, and your requests and
-            comments in Meta. It can’t be undone. You may want to export a copy first.
+            This permanently deletes your account, precepts and reviews. It can’t be undone. You may
+            want to export a copy first. What you shared in Meta stays, no longer linked to you.
           </Text>
           <Button
             label={exporting.busy ? "Exporting…" : "Export a copy"}

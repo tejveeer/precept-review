@@ -6,10 +6,10 @@ import { EMAIL } from "../links";
 
 <Document
   name="Delete account"
-  description="How to delete a Precepts account and everything in it."
+  description="How to delete a Precepts account and its journal."
 >
   {/* The app comes here once an account is gone, and says so. */}
-  <p id="done" role="status" hidden><b>Your account and everything in it has been deleted.</b></p>
+  <p id="done" role="status" hidden><b>Your account and journal have been deleted.</b></p>
   <div id="how" class="start">
     <p>An account can be deleted at any time, in the app:</p>
     <ol>
@@ -25,8 +25,12 @@ import { EMAIL } from "../links";
 
   <h2>What is deleted</h2>
   <p>
-    The email address, time zone, precepts, statuses and observations, and all requests, upvotes,
-    comments and images in Meta. This happens right away and can’t be undone.
+    The email address, time zone, precepts, statuses and observations. This happens right away and
+    can’t be undone.
+  </p>
+  <p>
+    Requests and comments shared in Meta stay there, with their images and upvotes, but are no longer
+    linked to anyone. An email before deleting the account is enough to have them removed too.
   </p>
   <p>
     Encrypted backups, kept only to recover from a failure, can hold deleted data for up to 30 days

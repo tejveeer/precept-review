@@ -202,12 +202,18 @@ describe("deleting an account", () => {
     expect(await everything()).toEqual(before);
   });
 
-  it("goes with every table that says whose a row is", async () => {
+  it("takes every row that is someone's, apart from what they shared", async () => {
     const kept = await owner(`
       select conrelid::regclass::text as name from pg_constraint
       where confrelid = 'auth.users'::regclass and confdeltype <> 'c'
-        and connamespace in ('public'::regnamespace, 'private'::regnamespace)`);
-    expect(kept).toEqual([]);
+        and connamespace in ('public'::regnamespace, 'private'::regnamespace)
+      order by name`);
+    // What was shared in Meta stays, without its writer.
+    expect(kept.map((k) => k["name"])).toEqual([
+      "private.request_comments",
+      "private.request_images",
+      "private.requests",
+    ]);
   });
 });
 

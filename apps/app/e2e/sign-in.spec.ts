@@ -201,7 +201,7 @@ test("delete the account, after confirming", async ({ page }) => {
   await page.getByRole("button", { name: "Delete account" }).click();
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page).toHaveURL("/delete-account");
-  await expect(page.getByRole("status")).toContainText("has been deleted");
+  await expect(page.getByRole("status")).toContainText("have been deleted");
   expect(await get(session, "precept_versions?select=id")).toEqual([]);
   await page.goto("/settings");
   await expect(landing(page)).toBeVisible();

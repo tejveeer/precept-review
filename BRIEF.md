@@ -63,7 +63,7 @@ Constraints, enforced in the database:
 - Composite foreign keys that include `user_id`, so a row can never point at another user's row.
 - Two precepts on the list cannot have the same title (case-insensitive, trimmed). Removed ones do not count. Check inside the write functions.
 - Length limits: title 120, boundary 500, observation 2,000.
-- All user data cascades on deletion of the auth user.
+- All private user data cascades on deletion of the auth user. What was shared in Meta stays without its writer.
 
 Dates are plain dates, never timestamps. "Today" comes from the user's profile time zone. Default it from the device at sign-up and let the user change it.
 
@@ -175,9 +175,9 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - When a request made by someone who is not an admin is completed, that person and everyone who upvoted it get a personal notice in the app, once: a small card floating at the top of a phone, or at the bottom of a wide screen. It leads to the completed request, highlighted, with only that part open. Everyone else, and everyone when an admin made it, sees a number beside Meta, which clears when they open it.
   - The same kind of notice tells everyone who upvoted a request when work on it starts, and tells its maker when the developer comments. Both lead to the request's page.
   - The number beside Meta also counts every request that became public, for everyone, and for admins those that came in for review.
-  - "Start over" leaves requests in place. Deleting the account removes them.
+  - "Start over" and deleting the account leave requests, comments and upvotes in place. After deletion nobody can see whose they were, not even admins.
 - **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
-- **Delete account:** in Settings, after a confirmation that offers an export first. It deletes the account and all its data at once, including its requests, upvotes and comments in Meta, then signs the person out. A public page, `/delete-account`, says how, and that backups keep deleted data for up to 30 days.
+- **Delete account:** in Settings, after a confirmation that offers an export first. It deletes the account and everything private at once, then signs the person out. What they shared in Meta stays, no longer linked to anyone. A public page, `/delete-account`, says how, and that backups keep deleted data for up to 30 days.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
 
 ## 6. Public site and SEO

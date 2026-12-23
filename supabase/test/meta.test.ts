@@ -157,10 +157,33 @@ describe("requests", () => {
     await submit(ben);
   });
 
-  it("go with their maker's account", async () => {
-    await add(ana);
-    await owner("delete from auth.users where id = $1", [ana]);
-    expect(await open(ben)).toEqual([]);
+  it("stay when their maker's account is deleted, without saying whose they were", async () => {
+    const id = await add(ana);
+    const held = await submit(ana, "Not checked yet");
+    await comment(ana, id, "More about it");
+    await comment(ben, id, "Me too");
+    await vote(ben, id);
+    const deleteAccount = (user: string) => call(user, "delete_my_account()");
+    await deleteAccount(ana);
+    expect(await open(ben)).toMatchObject([{ id, votes: 2, voted: true, mine: false }]);
+    expect(await open(admin)).toMatchObject([
+      { id: held, maker: null },
+      { id, maker: null },
+    ]);
+    expect(await comments(ben, id)).toMatchObject([
+      { by: "requestor", mine: false, body: "More about it" },
+      { by: "other", mine: true, body: "Me too" },
+    ]);
+    const traces = await owner(
+      "select 1 from private.requests where created_by = $1 union all select 1 from private.request_votes where user_id = $1 union all select 1 from private.request_comments where user_id = $1",
+      [ana],
+    );
+    expect(traces).toEqual([]);
+    // Those who upvoted it still hear about it.
+    await complete(id);
+    expect((await news(ben)).notices).toMatchObject([{ id, about: "completed", mine: false }]);
+    await deleteAccount(ben);
+    expect(await open(admin)).toMatchObject([{ id: held }, { id, votes: 2 }]);
   });
 });
 
@@ -346,8 +369,8 @@ describe("comments", () => {
     expect((await errorFrom(remove(ben))).message).toBe("admin_locked");
     await remove(admin);
     expect(await comments(ben, id)).toHaveLength(29);
-    await owner("delete from auth.users where id = $1", [ben]);
-    expect(await comments(ana, id)).toEqual([]);
+    await call(ben, "delete_my_account()");
+    expect(await comments(ana, id)).toHaveLength(29);
   });
 });
 
