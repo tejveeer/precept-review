@@ -51,7 +51,7 @@ export function Text({
 
 /**
  * Primary is a block of coral, which gives under a press and springs back a little past its size. It
- * is grey while there is nothing to press it for. Secondary is an underlined coral word, and stays
+ * is grey while there is nothing to press it for. Secondary is an underlined word, and stays
  * still unless `give` is set. Quiet is the same in grey, for what changes, removes or goes back.
  */
 export function Button({
@@ -78,7 +78,7 @@ export function Button({
   const primary = kind === "primary";
   const press = usePress(give ?? 0.97);
   const moves = primary || give !== undefined;
-  const word = kind === "quiet" ? theme.muted : theme.accent;
+  const word = kind === "quiet" ? theme.muted : theme.ink;
   return (
     <Pressable
       role="button"
@@ -109,7 +109,7 @@ export function Button({
           style={[
             styles.underline,
             end && styles.end,
-            { borderColor: kind === "quiet" ? theme.chosen : word },
+            { borderColor: kind === "quiet" ? theme.chosen : theme.outline },
             press.style,
           ]}
         >

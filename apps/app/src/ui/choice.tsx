@@ -16,7 +16,6 @@ import { usePress } from "./press";
 export function Choice({
   label,
   colour,
-  tint,
   on,
   disabled = false,
   give,
@@ -24,8 +23,6 @@ export function Choice({
 }: {
   label: string;
   colour: { background: string; ink: string };
-  /** The word's colour until it is chosen. */
-  tint?: string;
   on: boolean;
   disabled?: boolean;
   /** The size it presses in to. Without it, the button stays still. */
@@ -59,9 +56,7 @@ export function Choice({
         />
         <Animated.View style={word}>
           <Animated.View style={[styles.plain, plain]}>
-            <Text muted {...(tint ? { color: tint } : {})}>
-              {label}
-            </Text>
+            <Text muted>{label}</Text>
           </Animated.View>
           {/* Always here, so the word takes the same room whether or not it is chosen. */}
           <Animated.View aria-hidden style={chosen}>
