@@ -11,6 +11,7 @@ const REASONS: Record<string, string> = {
   failed: "Google sign-in didn’t work. Try again.",
 };
 
+/** For phones and `pnpm local`. At precepts.me the landing page takes its place. */
 export default function SignIn() {
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const { busy, problem, run } = useTask(explain);

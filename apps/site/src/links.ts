@@ -1,5 +1,5 @@
-/** Where "Start reviewing" and "Sign in" lead, in the app. */
-export const START = "/sign-in";
+/** Where "Start reviewing" and "Sign in" lead: through the app, straight on to Google. */
+export const START = "/start";
 
 /** The pages named at the bottom of every page. */
 export const PAGES = [
