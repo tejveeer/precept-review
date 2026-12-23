@@ -77,7 +77,13 @@ export function WeekDetails({
           {title}
         </Text>
         {open}
-        <Button label="Clear" end accessibilityLabel="Clear selection" onPress={onClear} />
+        <Button
+          kind="quiet"
+          label="Clear"
+          end
+          accessibilityLabel="Clear selection"
+          onPress={onClear}
+        />
       </View>
       {written.length ? (
         <View role="list" style={styles.list}>

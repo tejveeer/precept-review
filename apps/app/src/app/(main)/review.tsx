@@ -198,6 +198,7 @@ export default function ReviewTab() {
               ))}
             </View>
             <Button
+              kind="quiet"
               label="Change default"
               accessibilityLabel="Change default view, in Settings"
               end

@@ -61,6 +61,7 @@ export function Review({ request, busy, change, onRemoved }: Managed & { onRemov
           <>
             <Button
               give={SQUARE_GIVE}
+              kind="quiet"
               label="Remove for everyone"
               disabled={busy}
               onPress={() => {
@@ -72,6 +73,7 @@ export function Review({ request, busy, change, onRemoved }: Managed & { onRemov
             />
             <Button
               give={SQUARE_GIVE}
+              kind="quiet"
               label="Keep"
               disabled={busy}
               onPress={() => {
@@ -92,6 +94,7 @@ export function Review({ request, busy, change, onRemoved }: Managed & { onRemov
             />
             <Button
               give={SQUARE_GIVE}
+              kind="quiet"
               label="Remove"
               disabled={busy}
               onPress={() => {

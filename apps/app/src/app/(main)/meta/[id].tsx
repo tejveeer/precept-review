@@ -21,6 +21,7 @@ import { RequestMenu, Review } from "../../../ui/request-admin";
 import { RequestAbout, Upvote } from "../../../ui/requests";
 import { useRequests } from "../../../ui/requests-state";
 import { Loading, Screen } from "../../../ui/screen";
+import { useTheme } from "../../../ui/theme";
 
 /** One request: what it asks for, and what people say about it. */
 export default function RequestPage() {
@@ -38,7 +39,7 @@ export default function RequestPage() {
     <Screen key={id} underHeader>
       <Stack gap={24}>
         <View style={styles.back}>
-          <Button give={SQUARE_GIVE} label="All requests" onPress={back} />
+          <Button kind="quiet" give={SQUARE_GIVE} label="All requests" onPress={back} />
           {admin && request && request.status !== "review" ? (
             <RequestMenu request={request} busy={busy} change={change} onRemoved={back} />
           ) : null}
@@ -95,6 +96,7 @@ const BY: Record<Comment["by"], string> = {
 };
 
 function Comments({ request: { id }, admin }: { request: Request; admin: boolean }) {
+  const theme = useTheme();
   const { timeZone } = useAccount();
   const { reload } = useRequests();
   const { busy, problem, setProblem, run } = useTask(explain);
@@ -127,10 +129,14 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
           key={c.id}
           role="group"
           aria-label={`${BY[c.by]}’s comment`}
-          style={{ zIndex: comments.length - n }}
+          style={[
+            { zIndex: comments.length - n },
+            // The answer people come back for, so it is found at a glance.
+            c.by === "developer" && [styles.developer, { backgroundColor: theme.soft }],
+          ]}
         >
           <View style={styles.by}>
-            <Text variant="label">
+            <Text variant="label" {...(c.by === "developer" ? { color: theme.accent } : {})}>
               {BY[c.by]}
               {c.mine ? " (you)" : ""}
             </Text>
@@ -203,6 +209,7 @@ const styles = StyleSheet.create({
   words: { flex: 1, minWidth: 0 },
   comments: { gap: 20, paddingTop: 16 },
   by: { flexDirection: "row", alignItems: "center", gap: 10, zIndex: 1 },
+  developer: { padding: 16 },
   menu: { marginLeft: "auto" },
   public: { paddingTop: 8 },
   send: { flexDirection: "row" },

@@ -11,7 +11,7 @@ export const STATUS_NAMES: Record<Status, string> = {
   breached: "Breached",
 };
 
-/** Three words, the chosen one on a block of its colour. */
+/** Three words in their colours. Once one is chosen, on a block of its colour, the others go grey. */
 export function StatusButtons({
   label,
   value,
@@ -31,6 +31,7 @@ export function StatusButtons({
           key={status}
           label={STATUS_NAMES[status]}
           colour={theme[status]}
+          tint={value ? theme.faint : theme.tint[status]}
           on={value === status}
           disabled={disabled}
           onPress={() => {

@@ -86,6 +86,7 @@ export function TimeZonePicker({
         </Text>
       ) : null}
       <Button
+        kind="quiet"
         label="Cancel"
         onPress={() => {
           setOpen(false);

@@ -53,6 +53,7 @@ export default function Settings() {
         <Group name="Account">
           <Row name="Signed in as" detail={session?.user.email ?? ""}>
             <Button
+              kind="quiet"
               label="Sign out"
               end
               disabled={signOutTask.busy}
@@ -147,6 +148,7 @@ function StartOver() {
       <Row name="Start over" detail="Erases every precept and review.">
         {confirming ? null : (
           <Button
+            kind="quiet"
             label="Erase"
             end
             accessibilityLabel="Erase all my data"
@@ -174,6 +176,7 @@ function StartOver() {
             }}
           />
           <Button
+            kind="quiet"
             label="Keep my data"
             disabled={busy}
             onPress={() => {

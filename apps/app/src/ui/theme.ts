@@ -11,11 +11,22 @@ const STATUS_COLOURS = {
   breached: { background: "#ae4a41", ink: "#ffffff" },
 };
 
-/** The interface is white, ink and grey. Colour belongs to the photographs and the statuses. */
+/** The coral of the logo's petals, which is the same block in both themes. */
+const ACCENT_BLOCK = { accentBlock: "#f0805f", onAccent: "#0b0c0e" };
+
+/**
+ * Ink for what is read, coral for where someone is and what to press next, and two greys for the
+ * rest: `muted` for details, `faint` for what is there only if it is looked for.
+ */
 const light = {
   background: "#ffffff",
   ink: "#0b0c0e",
   muted: "#62666d",
+  faint: "#73777e",
+  /** Coral as words. */
+  accent: "#bd431f",
+  /** The names of the statuses, before one is chosen. */
+  tint: { stable: "#566b43", fragile: "#7f671d", breached: "#a2463d" },
   line: "#e4e4e7",
   /** Control outlines, dark enough to see against the background. */
   outline: "#85888f",
@@ -27,6 +38,7 @@ const light = {
   problem: "#a30d0d",
   /** The number on a tab. The coral of the branch on Meta. */
   news: "#c4452c",
+  ...ACCENT_BLOCK,
   ...STATUS_COLOURS,
 };
 
@@ -34,6 +46,9 @@ const dark: typeof light = {
   background: "#08090b",
   ink: "#f1f1ee",
   muted: "#a0a3a9",
+  faint: "#7d8188",
+  accent: "#f0805f",
+  tint: { stable: "#8fa67a", fragile: "#b89c52", breached: "#c47a70" },
   line: "#26282c",
   outline: "#73767d",
   soft: "#17191c",
@@ -42,6 +57,7 @@ const dark: typeof light = {
   onAction: "#0b0c0e",
   problem: "#ff8d84",
   news: "#c4452c",
+  ...ACCENT_BLOCK,
   ...STATUS_COLOURS,
 };
 
@@ -51,6 +67,10 @@ const onPicture: typeof light = {
   background: "transparent",
   ink: "#ffffff",
   muted: "#d9dbdf",
+  faint: "#d9dbdf",
+  // Coral is lost on a photograph.
+  accent: "#ffffff",
+  accentBlock: "#ffffff",
   line: "#ffffff40",
   outline: "#ffffffa6",
   soft: "#08090b80",

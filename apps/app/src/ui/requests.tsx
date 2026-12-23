@@ -172,7 +172,7 @@ export function RequestAbout({ request: r, full }: { request: Request; full?: bo
       {kind}
       {r.comments ? ` · ${talk}` : ""}
       {r.new ? (
-        <Text variant="small" color={theme.ink}>
+        <Text variant="small" color={theme.accent}>
           {" · New"}
         </Text>
       ) : null}
