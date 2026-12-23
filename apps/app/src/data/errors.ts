@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   title_taken: "You already have a precept with that title.",
   not_in_effect: "A precept changed on another device. The latest list is shown now.",
   future_day: "That day hasn’t started yet in your time zone.",
+  request_changed: "That request changed in the meantime. The latest list is shown now.",
+  too_many_requests: "You can make ten requests a day. Try again tomorrow.",
   invalid_timezone: "That time zone isn’t available. Choose another one.",
 };
 

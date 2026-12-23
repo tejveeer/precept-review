@@ -4,15 +4,21 @@ import { useState } from "react";
 import { useAccount } from "../../../data/account";
 import { changeAdminPassword, loadOverview, lockAdmin, type Overview } from "../../../data/admin";
 import { explain } from "../../../data/errors";
+import { useNews } from "../../../data/meta";
 import { BUILD } from "../../../data/report";
 import { AdminHeading, AdminPage, Facts, Section, Table } from "../../../ui/admin";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { shortDate } from "../../../ui/dates";
+import { MetaPages } from "../../../ui/meta-pages";
 
-/** Not linked from anywhere else in the app. */
+/**
+ * Observability, the second page of Meta for admin accounts. Anyone else needs to know the address
+ * and the password.
+ */
 export default function Admin() {
+  const { admin } = useNews();
   return (
-    <AdminPage title="Admin" load={loadOverview}>
+    <AdminPage title={admin ? "Meta" : "Admin"} under={<MetaPages />} load={loadOverview}>
       {(overview, at, reload) => <Contents overview={overview} at={at} reload={reload} />}
     </AdminPage>
   );
@@ -29,6 +35,7 @@ function Contents({
 }) {
   const router = useRouter();
   const { timeZone } = useAccount();
+  const { admin } = useNews();
   const { busy, problem, run } = useTask(explain);
   const zone = timeZone ?? "UTC";
   const today = todayIn(zone);
@@ -37,7 +44,13 @@ function Contents({
   return (
     <Stack gap={32}>
       <Stack>
-        <AdminHeading title="Admin" at={at} zone={zone} reload={reload} />
+        <AdminHeading
+          title={admin ? "Meta" : "Admin"}
+          under={<MetaPages />}
+          at={at}
+          zone={zone}
+          reload={reload}
+        />
         <Problem message={problem} />
         {overview.initial_password ? (
           <Notice>
@@ -112,18 +125,20 @@ function Contents({
         />
       </Section>
 
-      <Section title="Password">
+      <Section title="Access">
         <ChangePassword onChanged={reload} />
-        <Button
-          label="Lock this page"
-          disabled={busy}
-          onPress={() => {
-            run(async () => {
-              await lockAdmin();
-              await reload();
-            });
-          }}
-        />
+        {admin ? null : (
+          <Button
+            label="Lock this page"
+            disabled={busy}
+            onPress={() => {
+              run(async () => {
+                await lockAdmin();
+                await reload();
+              });
+            }}
+          />
+        )}
       </Section>
     </Stack>
   );

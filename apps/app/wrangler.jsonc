@@ -6,6 +6,19 @@
   // The first address, precept-review-staging.precepts.workers.dev, still opens the app.
   "workers_dev": true,
   "preview_urls": false,
-  // Files only: no server code runs here. Unknown paths open the app, which has its own routes.
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  // Files, apart from /api/, which checks requests made in Meta. Unknown paths open the app, which
+  // has its own routes.
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // Public values, as in the app. The secrets ANTHROPIC_API_KEY and REVIEW_KEY are set when deploying.
+  "vars": {
+    "SUPABASE_URL": "https://ktiktzzpqfbybknkwpwh.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_My0A_z2hEbRiw9lSPi-N5Q_ztLtCRGJ",
+  },
+  // Failures of the check, by kind only. No request text is logged.
+  "observability": { "enabled": true },
 }

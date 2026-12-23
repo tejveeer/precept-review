@@ -4,6 +4,7 @@ const port = 8081;
 
 /** Runs the built app against a local Supabase. Build it first with `pnpm build:web`. */
 export default defineConfig({
+  globalSetup: "./e2e/setup.ts",
   testDir: "e2e",
   fullyParallel: true,
   forbidOnly: !!process.env["CI"],

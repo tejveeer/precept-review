@@ -1,15 +1,20 @@
 import { todayIn } from "@precept-review/core";
 import { useRouter } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../../data/account";
-import { ACCOUNT_LIMIT, loadAdminAccounts } from "../../../data/admin";
+import { ACCOUNT_LIMIT, loadAdminAccounts, setAdmin, type AdminAccount } from "../../../data/admin";
+import { useNews } from "../../../data/meta";
+import { explain } from "../../../data/errors";
 import { AdminHeading, AdminPage, Table } from "../../../ui/admin";
-import { Button, Stack, Text } from "../../../ui/controls";
+import { Button, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { shortDate } from "../../../ui/dates";
 
 /** Who uses the app and when, but never what they write. */
 export default function AdminAccounts() {
   const router = useRouter();
   const { timeZone } = useAccount();
+  const { superadmin } = useNews();
   const zone = timeZone ?? "UTC";
   const day = (value: string) => shortDate(todayIn(zone, new Date(value)), todayIn(zone));
   return (
@@ -22,9 +27,11 @@ export default function AdminAccounts() {
             wide
             columns={["Account", "Last active", "Days reviewing"]}
             rows={accounts.map((a) => ({
-              key: a.email,
+              key: a.id,
               cells: [a.email, day(a.last_active_at), a.days_reviewing],
-              note: `Joined ${day(a.joined_at)}${a.set_up ? "" : ", not set up yet"}`,
+              note: `${a.superadmin ? "Superadmin. " : a.admin ? "Admin. " : ""}Joined ${day(a.joined_at)}${a.set_up ? "" : ", not set up yet"}`,
+              action:
+                superadmin && !a.superadmin ? <AdminSwitch account={a} onChanged={reload} /> : null,
             }))}
           />
           <Text variant="small" muted>
@@ -35,7 +42,7 @@ export default function AdminAccounts() {
               : ""}
           </Text>
           <Button
-            label="Back to admin"
+            label="Back"
             onPress={() => {
               router.navigate("/admin");
             }}
@@ -45,3 +52,58 @@ export default function AdminAccounts() {
     </AdminPage>
   );
 }
+
+/** Asks first, because an admin sees everyone's email address. */
+function AdminSwitch({
+  account,
+  onChanged,
+}: {
+  account: AdminAccount;
+  onChanged: () => Promise<void>;
+}) {
+  const { busy, problem, run } = useTask(explain);
+  const [asking, setAsking] = useState(false);
+  const label = account.admin ? "Remove as admin" : "Make admin";
+  if (!asking)
+    return (
+      <Button
+        label={label}
+        accessibilityLabel={`${label}: ${account.email}`}
+        onPress={() => {
+          setAsking(true);
+        }}
+      />
+    );
+  return (
+    <>
+      <Text variant="small">
+        {account.admin
+          ? "They will no longer see these pages."
+          : "They will see every account and manage requests."}
+      </Text>
+      <Problem message={problem} />
+      <View style={styles.actions}>
+        <Button
+          label={label}
+          disabled={busy}
+          onPress={() => {
+            run(async () => {
+              await setAdmin(account.id, !account.admin);
+              setAsking(false);
+              await onChanged();
+            });
+          }}
+        />
+        <Button
+          label="Cancel"
+          disabled={busy}
+          onPress={() => {
+            setAsking(false);
+          }}
+        />
+      </View>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({ actions: { flexDirection: "row", flexWrap: "wrap", gap: 20 } });

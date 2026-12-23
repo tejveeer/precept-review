@@ -1,5 +1,6 @@
 import type { PlainDate } from "@precept-review/core";
 import { AppError } from "./errors";
+import type { RequestStatus } from "./meta";
 import { supabase } from "./supabase";
 
 export interface Overview {
@@ -15,6 +16,10 @@ export interface Overview {
 }
 
 export interface AdminAccount {
+  id: string;
+  admin: boolean;
+  /** The one account that chooses admins. */
+  superadmin: boolean;
   email: string;
   joined_at: string;
   last_active_at: string;
@@ -31,6 +36,27 @@ export const loadOverview = () => load<Overview>("admin_overview");
 
 /** The most recently active first. Null when the admin password has to be entered first. */
 export const loadAdminAccounts = () => load<AdminAccount[]>("admin_accounts");
+
+/** `seen` is where the admin saw it, so that two admins can't undo each other by accident. */
+export const moveRequest = (request: string, seen: RequestStatus, next: RequestStatus) =>
+  change("admin_move_request", { request, seen, next });
+
+/** Makes a request in review public, in this wording. */
+export const publishRequest = (request: string, body: string) =>
+  change("admin_publish_request", { request, body });
+
+export const removeRequest = (request: string) => change("admin_remove_request", { request });
+
+/** Admins open the admin pages without the password. Only the superadmin can choose them. */
+export const setAdmin = (account: string, admin: boolean) =>
+  change("admin_set_admin", { account, admin });
+
+async function change(name: string, args: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.rpc(name, args);
+  if (error?.message === "admin_locked")
+    throw new AppError("This page has locked itself. Reload it and enter the password again.");
+  if (error) throw error;
+}
 
 async function load<T>(name: string): Promise<T | null> {
   const loaded = await supabase.rpc(name);

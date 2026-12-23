@@ -1,6 +1,16 @@
 import { usePathname } from "expo-router";
-import { useEffect, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./controls";
 import { COLUMN, useLayout } from "./layout";
@@ -9,22 +19,62 @@ import { pictureFor } from "./pictures";
 import { useTheme } from "./theme";
 import { setScroll } from "./wind";
 
+const OverContext = createContext<(card: ReactNode) => void>(() => undefined);
+
+/** Shows a small card over the whole app, detached from the page. There is room for one. */
+export function useOver(card: ReactNode) {
+  const show = use(OverContext);
+  useEffect(() => {
+    show(card);
+  }, [show, card]);
+  useEffect(
+    () => () => {
+      show(null);
+    },
+    [show],
+  );
+}
+
 /** The words on the left and one picture on the right, with a hard edge between them. */
 export function Frame({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { beside } = useLayout();
   const path = usePathname();
+  const insets = useSafeAreaInsets();
+  const [over, setOver] = useState<ReactNode>(null);
   return (
     <View style={[styles.frame, { backgroundColor: theme.background }]}>
-      <View style={styles.fill}>{children}</View>
+      <View style={styles.fill}>
+        <OverContext value={setOver}>{children}</OverContext>
+      </View>
       {beside ? (
         <View style={styles.panel}>
           <Picture name={pictureFor(path)} />
         </View>
       ) : null}
+      {/* On the picture where it stands beside the words, so it never covers the tabs or Save. */}
+      {over ? (
+        <View
+          style={[
+            styles.over,
+            beside
+              ? { right: 28, bottom: insets.bottom + 28, width: 360 }
+              : { left: 12, right: 12, top: insets.top + 12, alignItems: "center" },
+          ]}
+        >
+          {over}
+        </View>
+      ) : null}
     </View>
   );
 }
+
+type ViewRef = ComponentRef<typeof View>;
+
+const RevealContext = createContext<(item: ViewRef) => void>(() => undefined);
+
+/** Scrolls the page until an item on it is in view, a third of the way down. */
+export const useReveal = () => use(RevealContext);
 
 /** A scrolling page, with an optional bar that stays at the bottom. */
 export function Screen({
@@ -42,16 +92,33 @@ export function Screen({
   const { beside, gutter, top, height } = useLayout();
   const path = usePathname();
   const column = [styles.column, { paddingHorizontal: gutter, maxWidth: COLUMN + gutter * 2 }];
+  const page = useRef<ViewRef>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const still = useReducedMotion();
   useEffect(() => {
     setScroll(0);
   }, [path]);
+  const reveal = useCallback(
+    (item: ViewRef) => {
+      page.current?.measureInWindow((_x, pageTop, _width, pageHeight) => {
+        item.measureInWindow((_itemX, itemTop) => {
+          const y = offset.current + itemTop - pageTop - pageHeight / 3;
+          scroller.current?.scrollTo({ y: Math.max(0, y), animated: !still });
+        });
+      });
+    },
+    [still],
+  );
   return (
-    <View style={[styles.fill, { backgroundColor: theme.background }]}>
+    <View ref={page} style={[styles.fill, { backgroundColor: theme.background }]}>
       <ScrollView
+        ref={scroller}
         style={styles.fill}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
         onScroll={(event) => {
+          offset.current = event.nativeEvent.contentOffset.y;
           setScroll(event.nativeEvent.contentOffset.y);
         }}
         contentContainerStyle={{
@@ -70,7 +137,7 @@ export function Screen({
           </View>
         ) : null}
         <View role="main" style={[column, !beside && !underHeader && styles.below]}>
-          {children}
+          <RevealContext value={reveal}>{children}</RevealContext>
         </View>
       </ScrollView>
       {footer ? (
@@ -108,6 +175,7 @@ export function Loading() {
 const styles = StyleSheet.create({
   frame: { flex: 1, flexDirection: "row" },
   fill: { flex: 1 },
+  over: { position: "absolute", pointerEvents: "box-none" },
   panel: { width: "44%" },
   center: { alignItems: "center", justifyContent: "center", minHeight: 120 },
   column: { width: "100%" },

@@ -158,13 +158,24 @@ describe("everything in the API", () => {
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef
       order by proname`);
     expect(functions.map((f) => f["proname"])).toEqual([
+      "add_request",
       "admin_accounts",
       "admin_change_password",
       "admin_lock",
+      "admin_move_request",
       "admin_overview",
+      "admin_publish_request",
+      "admin_remove_request",
+      "admin_set_admin",
       "admin_unlock",
+      "close_notices",
       "erase_my_data",
+      "finish_check",
+      "meta_news",
+      "open_meta",
       "report_error",
+      "start_check",
+      "vote_request",
     ]);
   });
 });

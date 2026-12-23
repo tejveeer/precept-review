@@ -35,7 +35,7 @@ What you enter stays on this computer and is kept between runs. Press Ctrl+C to 
 
 ### Browser tests
 
-With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, then:
+GitHub does not run these. Run them yourself after changing a screen. With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, set the admin password to `browser-tests-only` and the superadmin to `superadmin@example.test` ([below](#admin-page)), then:
 
     pnpm test:e2e
 
@@ -47,9 +47,17 @@ The app is at https://precepts.me. `www.precepts.me` redirects there (`apps/app/
 
 Sign-in returns only to addresses listed in Supabase under **Authentication → URL Configuration**. A new address needs its `/auth/callback` added there. Google needs no change, because it returns to Supabase.
 
+### Checking requests
+
+New requests in Meta are checked and reworded by Claude, in `apps/app/worker`. This needs an [Anthropic API key](https://platform.claude.com/settings/keys) as the repository secret `ANTHROPIC_API_KEY`; the next deployment picks it up. Without it, and when running locally, every request waits for an admin.
+
 ### Admin page
 
-`/admin` shows usage totals and errors. Sign in, then enter the admin password.
+`/admin` shows usage totals and errors. Admins open it from Meta, as Observability, and manage the requests there. Anyone else signed in can open it with the admin password.
+
+One account, the superadmin, chooses the admins, under **View accounts**. It is the account that signs in with the address in the repository secret `SUPERADMIN_EMAIL`; each deployment applies it. To set it locally:
+
+    SUPERADMIN_EMAIL=... psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/superadmin.sql
 
 The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository secret sets that password. Change it on the page afterwards. Later deployments never change it, so the secret can then be deleted.
 

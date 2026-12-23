@@ -1,0 +1,191 @@
+import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import type { Request, RequestStatus } from "../data/meta";
+import { Text } from "./controls";
+import { SQUARE_GIVE, usePress } from "./press";
+import { useReveal } from "./screen";
+import { FONT, useTheme } from "./theme";
+
+/** The parts of the list, in order. */
+const PARTS: { status: RequestStatus; title: string; empty?: string }[] = [
+  // Only admins get these, so an empty part would mean nothing to anyone else.
+  { status: "review", title: "To review" },
+  { status: "in_progress", title: "In progress", empty: "Nothing right now." },
+  { status: "requested", title: "Requests", empty: "None yet." },
+  { status: "completed", title: "Completed", empty: "Nothing yet." },
+];
+
+export type OpenParts = Record<RequestStatus, boolean>;
+
+/** Requests in parts that fold away under their headings. */
+export function RequestList({
+  requests,
+  open,
+  onFold,
+  children,
+}: {
+  requests: readonly Request[];
+  open: OpenParts;
+  onFold: (part: RequestStatus, open: boolean) => void;
+  children: (request: Request) => ReactNode;
+}) {
+  return (
+    <View style={styles.parts}>
+      {PARTS.map(({ status, title, empty }) => {
+        const inside = requests.filter((r) => r.status === status);
+        if (!inside.length && !empty) return null;
+        return (
+          <View key={status} role="group" aria-label={title}>
+            <Fold
+              title={title}
+              count={inside.length}
+              fresh={inside.filter((r) => r.new).length}
+              open={open[status]}
+              onPress={() => {
+                onFold(status, !open[status]);
+              }}
+            />
+            {open[status] ? (
+              <View style={styles.items}>
+                {inside.length ? inside.map(children) : <Text muted>{empty}</Text>}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function Fold({
+  title,
+  count,
+  fresh,
+  open,
+  onPress,
+}: {
+  title: string;
+  count: number;
+  /** How many are new, which shows only while they are folded away. */
+  fresh: number;
+  open: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View role="heading" aria-level={3}>
+      <Pressable
+        role="button"
+        aria-expanded={open}
+        onPress={onPress}
+        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}
+      >
+        <Text variant="item">
+          {title}{" "}
+          <Text variant="item" muted style={styles.count}>
+            {count}
+          </Text>
+        </Text>
+        <View
+          style={[
+            styles.chevron,
+            { borderColor: theme.ink },
+            open ? styles.chevronOpen : styles.chevronClosed,
+          ]}
+        />
+        {fresh && !open ? <Text variant="small">{fresh} new</Text> : null}
+      </Pressable>
+    </View>
+  );
+}
+
+/** What was asked, a quiet line about it, and something at the end of the line. */
+export function RequestRow({
+  request,
+  about,
+  marked = false,
+  reveal = false,
+  end,
+  children,
+}: {
+  request: Request;
+  about: ReactNode;
+  /** Set apart from the others, because a notice led here. */
+  marked?: boolean;
+  /** Whether the page scrolls to it when it appears. */
+  reveal?: boolean;
+  end?: ReactNode;
+  children?: ReactNode;
+}) {
+  const theme = useTheme();
+  const row = useRef<ComponentRef<typeof View>>(null);
+  const scrollTo = useReveal();
+  useEffect(() => {
+    if (reveal && row.current) scrollTo(row.current);
+  }, [reveal, scrollTo]);
+  return (
+    <View
+      ref={row}
+      role="group"
+      aria-label={request.body}
+      aria-current={marked || undefined}
+      style={[
+        styles.row,
+        marked && [styles.marked, { backgroundColor: theme.soft, borderColor: theme.ink }],
+      ]}
+    >
+      <View style={styles.words}>
+        <Text>{request.body}</Text>
+        <Text variant="small" muted>
+          {about}
+        </Text>
+        {children}
+      </View>
+      {end}
+    </View>
+  );
+}
+
+/** An arrow over how many want it. Filled with ink once this person is one of them. */
+export function Upvote({ request, onPress }: { request: Request; onPress: () => void }) {
+  const theme = useTheme();
+  const { voted, votes } = request;
+  const ink = voted ? theme.onAction : theme.ink;
+  const press = usePress(SQUARE_GIVE);
+  return (
+    <Pressable
+      role="button"
+      aria-label={`Upvote, ${String(votes)} so far`}
+      aria-pressed={voted}
+      onPress={onPress}
+      {...press.handlers}
+    >
+      <Animated.View
+        style={[styles.vote, { backgroundColor: voted ? theme.action : theme.soft }, press.style]}
+      >
+        <View style={[styles.chevron, styles.up, { borderColor: ink }]} />
+        <Text variant="label" color={ink} style={styles.number}>
+          {votes}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  parts: { gap: 32 },
+  heading: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 14 },
+  count: { fontFamily: FONT.light },
+  items: { gap: 20, paddingTop: 8 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
+  marked: { padding: 14, borderLeftWidth: 3 },
+  words: { flex: 1, minWidth: 0 },
+  vote: { width: 48, height: 52, alignItems: "center", justifyContent: "center" },
+  number: { fontVariant: ["tabular-nums"], lineHeight: 20 },
+  chevron: { width: 9, height: 9, borderTopWidth: 2, borderRightWidth: 2 },
+  chevronOpen: { transform: [{ rotate: "135deg" }], marginTop: -4 },
+  chevronClosed: { transform: [{ rotate: "45deg" }] },
+  pressed: { opacity: 0.6 },
+  up: { transform: [{ rotate: "-45deg" }], marginTop: 6 },
+});

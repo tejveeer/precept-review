@@ -21,7 +21,7 @@ import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { dayColumn, dayHeading, weekRange } from "../../ui/dates";
-import { usePress } from "../../ui/press";
+import { SQUARE_GIVE, usePress } from "../../ui/press";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
 import { STATUS_NAMES } from "../../ui/status-buttons";
 import { FONT, useTheme, type Theme } from "../../ui/theme";
@@ -389,7 +389,7 @@ function Square({
   strength: number;
   onPress: () => void;
 }) {
-  const press = usePress(0.94);
+  const press = usePress(SQUARE_GIVE);
   const colour = useStrength(strength);
   const status = isStatus(cell.state) ? cell.state : null;
   const quiet = isQuiet(cell.state);

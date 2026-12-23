@@ -8,9 +8,9 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 ## 1. Scope
 
-**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion and a public SEO site.
+**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, a Meta tab for requests and progress, and a public SEO site.
 
-**Not in v1:** payments, donations, ads, social features, AI features, Notion sync, streaks or scores, push reminders, offline editing.
+**Not in v1:** payments, donations, ads, social features beyond requests in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
 
 **Tone:** precepts are trainings a person takes on, not rules the app enforces. Never moralize, congratulate or console. State facts only. The five precepts are a starting point, not the scope: people keep whatever precepts they choose, and the wording should always make that plain. They are the only ones the app itself suggests. Keep wording neutral between traditions, and never explain what a precept requires; that is for the person and their teacher.
 
@@ -24,7 +24,7 @@ One pnpm monorepo:
     supabase/      Migrations, SQL functions, database tests
 
 - **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
-- **Web hosting:** Cloudflare, static assets only, for both site and app.
+- **Web hosting:** Cloudflare, static assets, for both site and app. The only server code is the check of requests made in Meta (`apps/app/worker`).
 - **Mobile:** Expo Build, Submit and Update.
 - **Environments:** try changes on your own computer with `pnpm local`, then one hosted project for everyone. There is no separate staging; the hosted project still has `staging` in its name.
 
@@ -117,7 +117,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 Quiet words beside one living picture. This replaces the look of the reference page, which now only shows behaviour.
 
 - White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight and grey, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line and fold to two lines until selected, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
-- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a meadow for Settings, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
+- One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Day, roses for Week, a meadow for Settings, a blossoming branch for Meta, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
 - Colour appears only in the photograph and the statuses: soft moss, straw and brick, the same in every view and theme.
 - The picture never reflects how a review went.
 
@@ -141,6 +141,13 @@ Quick and calm; people use this daily, so nothing should make them wait.
   - Use the PKCE flow and an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
 - **First run:** explain the three statuses in one screen, then show the five precepts as a starting point and add them all. The wording is `FIVE_PRECEPTS` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards: people can reword, reorder, add and remove.
+- **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away. They start closed on phones and open on wide screens.
+  - Anyone signed in can ask for a bug fix, a feature or something else, in up to 300 characters and ten times a day. They cannot take it back. Anyone can upvote, and undo it, until it is completed.
+  - Before a request is public, an AI (Claude) checks that it is about the app and fit for everyone, and rewrites it in plain, neutral wording. One that passes is published in that wording. One that does not, or could not be checked, waits for an admin, who corrects the wording and publishes it, or removes it. Its maker is told that an admin will read it.
+  - Requests are public to everyone signed in. Who made or upvoted one is never shown, not even to admins.
+  - For admins, Meta switches between two pages: Requests, where they also review, start, complete, move back and remove requests, and Observability, which is the admin page.
+  - When a request made by someone who is not an admin is completed, that person and everyone who upvoted it get a personal notice in the app, once: a small card floating at the top of a phone, or at the bottom of a wide screen. It leads to the completed request, highlighted, with only that part open. Everyone else, and everyone when an admin made it, sees a number beside Meta, which clears when they open it. Only completed requests count, and for admins those that came in for review.
+  - "Start over" leaves requests in place. Deleting the account removes them.
 - **Export:** one button in Settings saves every precept and review as a single file that opens in any spreadsheet (CSV). The app calls it only an export and never names the format. Days without a review are left out, not filled in.
 - **Delete account:** in the app, and from a public web page as well. Deletes all data, after confirmation. State how long backups keep it.
 - **Import:** a one-off script for the owner's Notion data, run locally. The old "Satisfied (legacy)" status has no equivalent; list those rows and ask the owner. Never convert them to Stable.
@@ -175,12 +182,12 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
-- **Admin page:** `/admin` in the app, not linked from anywhere. It needs a normal sign-in plus one admin password, which can be changed on the page. It shows totals (accounts, reviewing, errors, versions) and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
+- **Admin page:** `/admin` in the app. Admin accounts open it from Meta, as Observability, with only their normal sign-in. Any other account needs the admin password, which can be changed on the page. One superadmin, set when deploying and never named in the code, is the only one who can add or remove admins, on `/admin/accounts`. It shows totals (accounts, reviewing, errors, versions) and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
 - **Analytics:** cookieless, public site only.
 
 ## 8. Privacy
 
-Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
+Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. The text and kind of a request made in Meta go to Anthropic to be checked, without saying who wrote it; precepts, statuses and observations are never sent. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
 
 ## 9. Build order
 

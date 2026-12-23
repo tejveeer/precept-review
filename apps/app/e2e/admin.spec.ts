@@ -104,7 +104,7 @@ test("the accounts page shows who is active, but nothing they wrote", async ({ p
   await expect(row).toContainText(/1$/);
   await expect(page.getByText("Quiet hour")).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole("button", { name: "Back to admin" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByText("Finished setting up")).toBeVisible();
 });
 
