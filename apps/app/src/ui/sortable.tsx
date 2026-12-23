@@ -207,7 +207,7 @@ function Row({
           style={[styles.handle, { height: minHeight }]}
         >
           {[0, 1, 2, 3, 4, 5].map((dot) => (
-            <View key={dot} style={[styles.dot, { backgroundColor: theme.muted }]} />
+            <View key={dot} style={[styles.dot, { backgroundColor: theme.faint }]} />
           ))}
         </View>
       </GestureDetector>

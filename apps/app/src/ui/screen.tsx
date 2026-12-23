@@ -169,7 +169,7 @@ export function Screen({
 /** What is on the page, under the app's name, with its actions at the end of the line. */
 export const PageTitle = ({ children, actions }: { children: string; actions?: ReactNode }) => (
   <View style={styles.title}>
-    <Text variant="heading" style={styles.fill}>
+    <Text variant="heading" muted style={styles.fill}>
       {children}
     </Text>
     {actions}

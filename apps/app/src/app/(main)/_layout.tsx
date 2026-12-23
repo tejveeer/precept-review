@@ -129,10 +129,10 @@ function Tabs() {
                   testID="news"
                   style={[
                     styles.news,
-                    { backgroundColor: theme.news, borderColor: theme.background },
+                    { backgroundColor: theme.accentBlock, borderColor: theme.background },
                   ]}
                 >
-                  <Text color="#ffffff" style={styles.number}>
+                  <Text color={theme.onAccent} style={styles.number}>
                     {news > 9 ? "9+" : news}
                   </Text>
                 </View>

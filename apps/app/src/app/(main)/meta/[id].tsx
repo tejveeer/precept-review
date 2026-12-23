@@ -22,6 +22,7 @@ import { RequestMenu, Review } from "../../../ui/request-admin";
 import { RequestAbout, Upvote } from "../../../ui/requests";
 import { useRequests } from "../../../ui/requests-state";
 import { Loading, Screen } from "../../../ui/screen";
+import { useTheme } from "../../../ui/theme";
 
 /** One request: what it asks for, and what people say about it. */
 export default function RequestPage() {
@@ -39,7 +40,7 @@ export default function RequestPage() {
     <Screen key={id} underHeader>
       <Stack gap={24}>
         <View style={styles.back}>
-          <Button give={SQUARE_GIVE} label="All requests" onPress={back} />
+          <Button kind="quiet" give={SQUARE_GIVE} label="All requests" onPress={back} />
           {admin && request && request.status !== "review" ? (
             <RequestMenu request={request} busy={busy} change={change} onRemoved={back} />
           ) : null}
@@ -101,6 +102,7 @@ const BY: Record<Comment["by"], string> = {
 };
 
 function Comments({ request: { id }, admin }: { request: Request; admin: boolean }) {
+  const theme = useTheme();
   const { timeZone } = useAccount();
   const { reload } = useRequests();
   const { busy, problem, setProblem, run } = useTask(explain);
@@ -137,7 +139,7 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
           style={{ zIndex: comments.length - n }}
         >
           <View style={styles.by}>
-            <Text variant="label">
+            <Text variant="label" {...(c.by === "developer" ? { color: theme.accent } : {})}>
               {BY[c.by]}
               {c.mine ? " (you)" : ""}
             </Text>

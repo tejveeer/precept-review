@@ -135,6 +135,8 @@ export default function RecordTab() {
     Object.entries(draft).filter(([id]) => ids.includes(id)),
   );
   const summary = summarizeDay(kept, saved, ids);
+  // Coral leads down the page, one precept at a time, and then to Save.
+  const next = ids.find((id) => currentEntry(kept, saved, id).status === null);
   const name = (id: string) => shown.find((v) => v.id === id)?.title ?? "A precept";
   const names = (list: string[]) => list.map(name).join(", ");
 
@@ -212,6 +214,7 @@ export default function RecordTab() {
           kind="primary"
           label={busy ? "Saving…" : "Save review"}
           disabled={busy || summary.unsaved === 0}
+          calm={next !== undefined}
           onPress={() => {
             run(save);
           }}
@@ -237,6 +240,7 @@ export default function RecordTab() {
                 <StatusButtons
                   label={`${v.title} status`}
                   value={entry.status}
+                  next={v.id === next}
                   disabled={busy}
                   onPress={(status) => {
                     change(pressStatus(kept, saved, v.id, status));

@@ -63,6 +63,8 @@ const lit = (button: HTMLElement, on: boolean) => {
 function drawDay() {
   for (const button of findAll("button", day))
     lit(button, statusOf(Number(button.dataset["row"]), SUNDAY) === button.dataset["status"]);
+  const next = WEEK.findIndex((_, row) => !statusOf(row, SUNDAY));
+  items.forEach((item, row) => item.classList.toggle("next", row === next));
   items[VISITOR]?.classList.toggle("told", statusOf(VISITOR, SUNDAY) !== null);
   invite();
 }

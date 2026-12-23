@@ -22,6 +22,7 @@ import { Button, Notice, Problem, Stack, Text, useTask } from "../../ui/controls
 import { explainChange, PreceptFields } from "../../ui/precept-fields";
 import { PageTitle, Screen } from "../../ui/screen";
 import { Sortable } from "../../ui/sortable";
+import { useTheme } from "../../ui/theme";
 import { TourTarget } from "../../ui/tour";
 
 export default function Precepts() {
@@ -152,6 +153,7 @@ export default function Precepts() {
             <View style={styles.top}>
               <Button
                 label="Add"
+                next={!dirty}
                 end
                 accessibilityLabel="Add precept"
                 disabled={busy}
@@ -174,6 +176,7 @@ export default function Precepts() {
                   New precept
                 </Text>
                 <Button
+                  kind="quiet"
                   label="Discard"
                   end
                   disabled={busy}
@@ -240,6 +243,7 @@ function VersionItem({
   disabled: boolean;
   onChange: (draft: VersionDraft | null) => void;
 }) {
+  const theme = useTheme();
   const removing = draft?.type === "remove";
   const text = { title: v.title, boundary: v.boundary ?? "" };
   return (
@@ -249,10 +253,15 @@ function VersionItem({
           <Text variant="item" style={removing && styles.struck}>
             {v.title}
           </Text>
-          {draft?.type === "edit" ? null : <Text muted>{v.boundary ?? "No boundary set"}</Text>}
+          {draft?.type === "edit" ? null : (
+            <Text muted {...(v.boundary ? {} : { color: theme.faint })}>
+              {v.boundary ?? "No boundary set"}
+            </Text>
+          )}
         </View>
         {draft ? (
           <Button
+            kind="quiet"
             label={removing ? "Undo" : "Cancel"}
             end
             disabled={disabled}
@@ -263,6 +272,7 @@ function VersionItem({
         ) : (
           <>
             <Button
+              kind="quiet"
               label="Edit"
               accessibilityLabel={`Edit ${v.title}`}
               disabled={disabled}
@@ -271,6 +281,7 @@ function VersionItem({
               }}
             />
             <Button
+              kind="quiet"
               label="Remove"
               end
               accessibilityLabel={`Remove ${v.title}`}

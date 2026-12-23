@@ -199,7 +199,7 @@ function Ask({ onSent }: { onSent: (published: boolean) => Promise<void> }) {
               });
             }}
           />
-          <Button give={SQUARE_GIVE} label="Cancel" disabled={busy} onPress={close} />
+          <Button kind="quiet" give={SQUARE_GIVE} label="Cancel" disabled={busy} onPress={close} />
         </View>
       </Stack>
     </View>

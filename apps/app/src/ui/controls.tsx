@@ -19,7 +19,7 @@ import { FONT, useTheme } from "./theme";
 
 type Variant = "body" | "small" | "label" | "item" | "heading" | "title" | "name";
 
-/** Three sizes, and a larger one for the app's name alone. Rank comes from weight and grey. */
+/** Three sizes, and a larger one for the app's name alone. Rank comes from weight, grey and coral. */
 const TEXT = StyleSheet.create({
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 21 },
   body: { fontFamily: FONT.regular, fontSize: 16, lineHeight: 24 },
@@ -50,14 +50,17 @@ export function Text({
 }
 
 /**
- * Primary is a block of ink, which gives under a press and springs back a little past its size.
- * Secondary is an underlined word, and stays still unless `give` is set.
+ * Primary is a block of coral, which gives under a press and springs back a little past its size. It
+ * is grey while there is nothing to press it for, or, if `calm`, while something else comes first. Secondary is an underlined word, and stays
+ * still unless `give` is set. Quiet is the same in grey, for what changes, removes or goes back.
  */
 export function Button({
   label,
   onPress,
   kind = "secondary",
   disabled = false,
+  calm = false,
+  next = false,
   end = false,
   give,
   accessibilityLabel,
@@ -66,8 +69,12 @@ export function Button({
   /** Says more than the label, for screen readers. Must contain the label. */
   accessibilityLabel?: string;
   onPress: () => void;
-  kind?: "primary" | "secondary";
+  kind?: "primary" | "secondary" | "quiet";
   disabled?: boolean;
+  /** For a primary one that can be pressed, but isn't what to do next. */
+  calm?: boolean;
+  /** For a secondary one that is what to do next. */
+  next?: boolean;
   /** Whether it sits at the end of a line, so its word lines up with the right edge. */
   end?: boolean;
   /** The size it presses in to. */
@@ -77,6 +84,7 @@ export function Button({
   const primary = kind === "primary";
   const press = usePress(give ?? 0.97);
   const moves = primary || give !== undefined;
+  const word = kind === "quiet" ? theme.muted : next ? theme.accent : theme.ink;
   return (
     <Pressable
       role="button"
@@ -85,19 +93,33 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       {...(moves ? press.handlers : {})}
-      style={({ pressed }) => [styles.button, (disabled || (pressed && !moves)) && styles.faded]}
+      style={({ pressed }) => [
+        styles.button,
+        ((disabled && !primary) || (pressed && !moves)) && styles.faded,
+      ]}
     >
       {primary ? (
-        <Animated.View style={[styles.primary, { backgroundColor: theme.action }, press.style]}>
-          <Text variant="label" color={theme.onAction}>
+        <Animated.View
+          style={[
+            styles.primary,
+            { backgroundColor: disabled ? theme.soft : calm ? theme.chosen : theme.accentBlock },
+            press.style,
+          ]}
+        >
+          <Text variant="label" color={disabled ? theme.muted : calm ? theme.ink : theme.onAccent}>
             {label}
           </Text>
         </Animated.View>
       ) : (
         <Animated.View
-          style={[styles.underline, end && styles.end, { borderColor: theme.outline }, press.style]}
+          style={[
+            styles.underline,
+            end && styles.end,
+            { borderColor: kind === "quiet" ? theme.chosen : next ? theme.accent : theme.outline },
+            press.style,
+          ]}
         >
-          <Text>{label}</Text>
+          <Text color={word}>{label}</Text>
         </Animated.View>
       )}
     </Pressable>
@@ -208,7 +230,7 @@ export function Field({
           <View style={styles.words}>
             <TextInput
               aria-label={label}
-              placeholderTextColor={theme.muted}
+              placeholderTextColor={ruled ? theme.faint : theme.muted}
               selectionColor={theme.ink}
               {...input}
               onFocus={(event) => {
