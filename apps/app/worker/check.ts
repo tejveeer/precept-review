@@ -26,7 +26,7 @@ Hold a request back when it:
 Always write the wording, also for a request you hold back:
 - one or two short, plain sentences in English, in sentence case, with correct spelling and punctuation, at most 300 characters
 - keep what the person meant and every useful detail, and add nothing
-- leave out swearing, insults, greetings, thanks and personal details
+- leave out swearing, insults, greetings, thanks and personal details, such as the writer's health
 - describe the problem or the change itself, without "I" or "please"
 - stay neutral between Buddhist traditions, and never say what a precept requires
 
