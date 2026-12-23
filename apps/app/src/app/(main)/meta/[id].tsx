@@ -17,7 +17,7 @@ import { Button, Field, Problem, Stack, Text, useTask } from "../../../ui/contro
 import { monthDay } from "../../../ui/dates";
 import { Menu } from "../../../ui/menu";
 import { SQUARE_GIVE } from "../../../ui/press";
-import { RequestMenu } from "../../../ui/request-admin";
+import { RequestMenu, Review } from "../../../ui/request-admin";
 import { RequestAbout, Upvote } from "../../../ui/requests";
 import { useRequests } from "../../../ui/requests-state";
 import { Loading, Screen } from "../../../ui/screen";
@@ -29,7 +29,7 @@ export default function RequestPage() {
   const { admin } = useNews();
   const { requests, busy, problem, load, vote, change } = useRequests();
   useEffect(load, [load, id]);
-  const request = requests?.find((r) => r.id === id && r.status !== "review");
+  const request = requests?.find((r) => r.id === id);
   const back = () => {
     // Leaves no second list behind in the browser's history.
     router.dismissTo("/meta");
@@ -39,7 +39,7 @@ export default function RequestPage() {
       <Stack gap={24}>
         <View style={styles.back}>
           <Button give={SQUARE_GIVE} label="All requests" onPress={back} />
-          {admin && request ? (
+          {admin && request && request.status !== "review" ? (
             <RequestMenu request={request} busy={busy} change={change} onRemoved={back} />
           ) : null}
         </View>
@@ -60,7 +60,7 @@ export default function RequestPage() {
                   </Text>
                 ) : null}
               </View>
-              {request.status === "completed" ? null : (
+              {request.status === "completed" || request.status === "review" ? null : (
                 <Upvote
                   request={request}
                   onPress={() => {
@@ -69,8 +69,14 @@ export default function RequestPage() {
                 />
               )}
             </View>
-            <Text>{request.body}</Text>
-            <Comments request={request} admin={admin} />
+            {request.status === "review" ? (
+              <Review request={request} busy={busy} change={change} onRemoved={back} />
+            ) : (
+              <>
+                <Text>{request.body}</Text>
+                <Comments request={request} admin={admin} />
+              </>
+            )}
           </>
         ) : requests ? (
           <Text muted>This request is no longer here.</Text>

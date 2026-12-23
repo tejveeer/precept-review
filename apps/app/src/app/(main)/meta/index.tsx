@@ -14,7 +14,6 @@ import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../u
 import { useLayout } from "../../../ui/layout";
 import { MetaPages } from "../../../ui/meta-pages";
 import { SQUARE_GIVE } from "../../../ui/press";
-import { Review } from "../../../ui/request-admin";
 import {
   RequestAbout,
   RequestList,
@@ -35,8 +34,7 @@ export default function Meta() {
 
 function Requests({ show }: { show: string }) {
   const router = useRouter();
-  const { requests, busy, problem, folds, setFolds, last, setLast, load, reload, vote, change } =
-    useRequests();
+  const { requests, problem, folds, setFolds, last, setLast, load, reload, vote } = useRequests();
   const { beside } = useLayout();
   useEffect(load, [load]);
 
@@ -78,33 +76,29 @@ function Requests({ show }: { show: string }) {
         <Problem message={problem} />
         {requests ? (
           <RequestList requests={requests} open={open} onFold={fold}>
-            {(r) =>
-              r.status === "review" ? (
-                <Review key={r.id} request={r} busy={busy} change={change} />
-              ) : (
-                <RequestRow
-                  key={r.id}
-                  request={r}
-                  marked={shown.includes(r.id)}
-                  reveal={r.id === target}
-                  about={<RequestAbout request={r} />}
-                  end={
-                    r.status === "completed" ? null : (
-                      <Upvote
-                        request={r}
-                        onPress={() => {
-                          vote(r);
-                        }}
-                      />
-                    )
-                  }
-                  onOpen={() => {
-                    setLast(r.id);
-                    router.push(`/meta/${r.id}`);
-                  }}
-                />
-              )
-            }
+            {(r) => (
+              <RequestRow
+                key={r.id}
+                request={r}
+                marked={shown.includes(r.id)}
+                reveal={r.id === target}
+                about={<RequestAbout request={r} />}
+                end={
+                  r.status === "completed" || r.status === "review" ? null : (
+                    <Upvote
+                      request={r}
+                      onPress={() => {
+                        vote(r);
+                      }}
+                    />
+                  )
+                }
+                onOpen={() => {
+                  setLast(r.id);
+                  router.push(`/meta/${r.id}`);
+                }}
+              />
+            )}
           </RequestList>
         ) : problem ? null : (
           <Loading />

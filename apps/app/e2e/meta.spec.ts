@@ -114,22 +114,27 @@ test("a request that isn't let through waits for an admin, who can correct and p
   await send(page, "Feature", body);
   await expect(page.getByText("An admin will read it")).toBeVisible();
   await expect(request(page, body)).toHaveCount(0);
-  await expect(part(page, "To review")).toHaveCount(0);
+  await expect(part(page, "Needs approval")).toHaveCount(0);
   await expectAccessible(page);
 
   const admins = await (await browser.newContext()).newPage();
   await signIn(admins, admin);
   await admins.getByRole("link", { name: /^Meta, \d+ new$/ }).click();
-  const waiting = request(part(admins, "To review"), body);
-  await expect(waiting).toContainText("Not checked by AI.");
+  const waiting = request(part(admins, "Needs approval"), body);
+  await expect(waiting).toContainText("Not checked by AI");
   // Opening Meta clears the number, even with requests still to review.
   await expect(admins.getByRole("link", { name: "Meta", exact: true })).toBeVisible();
   await unfold(admins);
   await expectAccessible(admins);
   const corrected = words("Corrected");
-  await waiting.getByRole("textbox", { name: "Headline" }).fill(corrected);
-  await waiting.getByRole("textbox", { name: "Wording" }).fill("In better words.");
-  await waiting.getByRole("button", { name: "Publish" }).click();
+  await waiting.getByRole("link").click();
+  await expect(admins.getByText("AI couldn’t check it.")).toBeVisible();
+  await expectAccessible(admins);
+  await admins.getByRole("textbox", { name: "Headline" }).fill(corrected);
+  await admins.getByRole("textbox", { name: "Description" }).fill("In better words.");
+  await admins.getByRole("button", { name: "Approve" }).click();
+  await expect(admins.getByText("Feature · Requested")).toBeVisible();
+  await admins.getByRole("button", { name: "All requests" }).click();
   await expect(request(part(admins, "Requests"), corrected)).toBeVisible();
   await admins.context().close();
 

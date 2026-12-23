@@ -1,14 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { moveRequest, publishRequest, removeRequest } from "../data/admin";
-import {
-  HEADLINE_LIMIT,
-  KIND,
-  REQUEST_LIMIT,
-  type Request,
-  type RequestStatus,
-} from "../data/meta";
-import { Button, Field, Text } from "./controls";
+import { HEADLINE_LIMIT, REQUEST_LIMIT, type Request, type RequestStatus } from "../data/meta";
+import { Button, Field, Stack, Text } from "./controls";
 import { Menu } from "./menu";
 import { SQUARE_GIVE } from "./press";
 
@@ -28,16 +22,25 @@ export interface Managed {
   change: (work: () => Promise<unknown>) => void;
 }
 
-/** One request held back from everyone else, with its wording ready to publish or correct. */
-export function Review({ request, busy, change }: Managed) {
+/** A request that isn't public yet: all there is to know about it, and its wording to correct. */
+export function Review({ request, busy, change, onRemoved }: Managed & { onRemoved: () => void }) {
   const [headline, setHeadline] = useState(request.headline);
   const [body, setBody] = useState(request.body);
   const [removing, setRemoving] = useState(false);
   return (
-    <View role="group" aria-label={request.headline}>
+    <Stack gap={24}>
+      <View>
+        <Text variant="label">What they wrote</Text>
+        <Text>{request.original ?? request.body}</Text>
+      </View>
+      <View>
+        <Text variant="label">Why it’s here</Text>
+        <Text>
+          {request.reason ? `AI held it back: ${request.reason}` : "AI couldn’t check it."}
+        </Text>
+      </View>
       <Field
         label="Headline"
-        labelHidden
         ruled
         value={headline}
         maxLength={HEADLINE_LIMIT}
@@ -45,8 +48,7 @@ export function Review({ request, busy, change }: Managed) {
         onChangeText={setHeadline}
       />
       <Field
-        label="Wording"
-        labelHidden
+        label="Description"
         ruled
         multiline
         value={body}
@@ -54,16 +56,6 @@ export function Review({ request, busy, change }: Managed) {
         editable={!busy}
         onChangeText={setBody}
       />
-      <View style={styles.why}>
-        <Text variant="small" muted>
-          {KIND[request.kind]}. {request.reason ?? "Not checked by AI."}
-        </Text>
-        {request.original && request.original !== request.body ? (
-          <Text variant="small" muted>
-            Written as: {request.original}
-          </Text>
-        ) : null}
-      </View>
       <View style={styles.actions}>
         {removing ? (
           <>
@@ -72,7 +64,10 @@ export function Review({ request, busy, change }: Managed) {
               label="Remove for everyone"
               disabled={busy}
               onPress={() => {
-                change(() => removeRequest(request.id));
+                change(async () => {
+                  await removeRequest(request.id);
+                  onRemoved();
+                });
               }}
             />
             <Button
@@ -88,7 +83,8 @@ export function Review({ request, busy, change }: Managed) {
           <>
             <Button
               give={SQUARE_GIVE}
-              label="Publish"
+              kind="primary"
+              label="Approve"
               disabled={busy || !headline.trim() || !body.trim()}
               onPress={() => {
                 change(() => publishRequest(request.id, headline, body));
@@ -105,7 +101,7 @@ export function Review({ request, busy, change }: Managed) {
           </>
         )}
       </View>
-    </View>
+    </Stack>
   );
 }
 
@@ -143,6 +139,5 @@ export function RequestMenu({
 }
 
 const styles = StyleSheet.create({
-  why: { paddingTop: 8 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 24 },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 24 },
 });

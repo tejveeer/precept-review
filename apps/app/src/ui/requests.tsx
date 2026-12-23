@@ -10,7 +10,7 @@ import { FONT, useTheme } from "./theme";
 /** The parts of the list, in order. */
 const PARTS: { status: RequestStatus; title: string; empty?: string }[] = [
   // Only admins get these, so an empty part would mean nothing to anyone else.
-  { status: "review", title: "To review" },
+  { status: "review", title: "Needs approval" },
   { status: "in_progress", title: "In progress", empty: "Nothing right now." },
   { status: "requested", title: "Requests", empty: "None yet." },
   { status: "completed", title: "Completed", empty: "Nothing yet." },
@@ -138,7 +138,10 @@ export function RequestRow({
     >
       <Pressable role="link" onPress={onOpen} style={styles.words} {...press.handlers}>
         <Animated.View style={[styles.link, press.style]}>
-          <Text>{request.headline}</Text>
+          {/* Underlined as every word that can be pressed is. */}
+          <View style={[styles.underline, { borderColor: theme.outline }]}>
+            <Text>{request.headline}</Text>
+          </View>
           <Text variant="small" muted>
             {about}
           </Text>
@@ -150,7 +153,7 @@ export function RequestRow({
 }
 
 const STATUS: Record<RequestStatus, string> = {
-  review: "To review",
+  review: "Needs approval",
   in_progress: "In progress",
   requested: "Requested",
   completed: "Completed",
@@ -161,6 +164,8 @@ export function RequestAbout({ request: r, full }: { request: Request; full?: bo
   const theme = useTheme();
   const kind = `${KIND[r.kind]}${r.status === "completed" ? `, ${OUTCOME[r.kind]}` : ""}${r.mine ? ", yours" : ""}`;
   const talk = r.comments === 1 ? "1 comment" : `${String(r.comments)} comments`;
+  if (r.status === "review" && !full)
+    return `${kind} · ${r.reason ? "Held back by AI" : "Not checked by AI"}`;
   if (full) return `${kind} · ${STATUS[r.status]}`;
   return (
     <>
@@ -210,6 +215,7 @@ const styles = StyleSheet.create({
   marked: { padding: 14, borderLeftWidth: 3 },
   words: { flex: 1, minWidth: 0 },
   // As tall as the upvote beside it, and pressed in from the left edge that everything shares.
+  underline: { alignSelf: "flex-start", borderBottomWidth: 1, marginBottom: 4 },
   link: { minHeight: 52, justifyContent: "center", transformOrigin: "left" },
   vote: { width: 48, height: 52, alignItems: "center", justifyContent: "center" },
   number: { fontVariant: ["tabular-nums"], lineHeight: 20 },
