@@ -13,8 +13,9 @@ import {
   type Comment,
   type Request,
 } from "../../../data/meta";
-import { Button, Field, Problem, Stack, Text, useTask } from "../../../ui/controls";
+import { Button, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { monthDay } from "../../../ui/dates";
+import { WritingBox, Images } from "../../../ui/images";
 import { Menu } from "../../../ui/menu";
 import { SQUARE_GIVE } from "../../../ui/press";
 import { RequestMenu, Review } from "../../../ui/request-admin";
@@ -27,7 +28,7 @@ export default function RequestPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { admin } = useNews();
-  const { requests, busy, problem, load, vote, change } = useRequests();
+  const { requests, busy, problem, load, reload, vote, change } = useRequests();
   useEffect(load, [load, id]);
   const request = requests?.find((r) => r.id === id);
   const back = () => {
@@ -70,10 +71,15 @@ export default function RequestPage() {
               )}
             </View>
             {request.status === "review" ? (
-              <Review request={request} busy={busy} change={change} onRemoved={back} />
+              <Review request={request} busy={busy} change={change} onRemoved={back}>
+                <Images ids={request.images} admin={admin} onRemoved={reload} />
+              </Review>
             ) : (
               <>
-                <Text>{request.body}</Text>
+                <View>
+                  <Text>{request.body}</Text>
+                  <Images ids={request.images} admin={admin} onRemoved={reload} />
+                </View>
                 <Comments request={request} admin={admin} />
               </>
             )}
@@ -100,6 +106,7 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
   const { busy, problem, setProblem, run } = useTask(explain);
   const [comments, setComments] = useState<Comment[]>();
   const [body, setBody] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const zone = timeZone ?? "UTC";
   const today = todayIn(zone);
 
@@ -159,22 +166,24 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
             ) : null}
           </View>
           <Text>{c.body}</Text>
+          <Images ids={c.images} admin={admin} onRemoved={refresh} />
         </View>
       ))}
       <View>
-        <Field
+        <WritingBox
           label="Your comment"
           labelHidden
-          ruled
           multiline
           placeholder="Write a comment"
           value={body}
           maxLength={COMMENT_LIMIT}
           editable={!busy}
           onChangeText={setBody}
+          images={images}
+          onImages={setImages}
         />
         <Text variant="small" muted style={styles.public}>
-          Everyone can read it. Your name isn’t shown.
+          Everyone can see it. Your name isn’t shown.
         </Text>
       </View>
       <Problem message={problem} />
@@ -186,8 +195,9 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
           disabled={busy || !body.trim()}
           onPress={() => {
             run(async () => {
-              await addComment(id, body);
+              await addComment(id, body, images);
               setBody("");
+              setImages([]);
               await refresh();
             });
           }}

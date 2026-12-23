@@ -41,8 +41,8 @@ export async function handle(request: Request, env: Env, send: typeof fetch): Pr
   try {
     const { request: id } = (await request.json()) as { request?: unknown };
     const started = await call("start_check", { request: id, key });
-    const client = new Anthropic({ apiKey, fetch: send, timeout: 20_000, maxRetries: 1 });
-    const verdict = await check(client, (await started.json()) as { kind: string; body: string });
+    const client = new Anthropic({ apiKey, fetch: send, timeout: 30_000, maxRetries: 1 });
+    const verdict = await check(client, (await started.json()) as Parameters<typeof check>[1]);
     await call("finish_check", { request: id, key, ...verdict });
     return answer(200, { published: verdict.publish });
   } catch (error) {

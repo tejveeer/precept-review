@@ -31,6 +31,8 @@ export interface Request {
   /** Whether this person upvoted it. */
   voted: boolean;
   comments: number;
+  /** The ids of its images. */
+  images: string[];
   /** Made public or completed since this person last opened Meta. */
   new: boolean;
   /** For admins, while in review: what the person wrote, if it was reworded. */
@@ -50,6 +52,8 @@ export interface Comment {
   /** Whether this person wrote it. */
   mine: boolean;
   body: string;
+  /** The ids of its images. */
+  images: string[];
   created_at: string;
 }
 
@@ -74,8 +78,12 @@ export const openMeta = () => call<Request[]>("open_meta");
  * Saves a request, then has it checked and reworded by apps/app/worker. Says whether it is public.
  * If the check doesn't happen, the request waits for an admin.
  */
-export async function addRequest(kind: RequestKind, body: string): Promise<boolean> {
-  const request = await call<string>("add_request", { kind, body });
+export async function addRequest(
+  kind: RequestKind,
+  body: string,
+  images: string[],
+): Promise<boolean> {
+  const request = await call<string>("add_request", { kind, body, images });
   try {
     const { data } = await supabase.auth.getSession();
     const answer = await fetch(`${Platform.OS === "web" ? "" : SITE}/api/check-request`, {
@@ -98,8 +106,8 @@ export const voteRequest = (request: string, wanted: boolean) =>
 /** Oldest first. */
 export const loadComments = (request: string) => call<Comment[]>("request_comments", { request });
 
-export const addComment = (request: string, body: string) =>
-  call<null>("add_comment", { request, body });
+export const addComment = (request: string, body: string, images: string[]) =>
+  call<null>("add_comment", { request, body, images });
 
 interface News {
   /** Whether this account is an admin. */

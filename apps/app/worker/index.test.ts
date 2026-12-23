@@ -7,6 +7,7 @@ const ENV: Env = {
   ANTHROPIC_API_KEY: "invented",
   REVIEW_KEY: "invented review key",
 };
+const IMAGE = "/9j/invented";
 const WRITTEN = "make the damn squares biger";
 const VERDICT = {
   publish: true,
@@ -36,7 +37,10 @@ function outside(verdict: unknown, { stop = "end_turn", database = 200 } = {}) {
         ],
       });
     if (request.url.endsWith("/start_check"))
-      return Response.json({ kind: "feature", body: WRITTEN }, { status: database });
+      return Response.json(
+        { kind: "feature", body: WRITTEN, images: [IMAGE] },
+        { status: database },
+      );
     return new Response(null, { status: 204 });
   };
   return { sent, send };
@@ -69,11 +73,17 @@ describe("checking a request", () => {
     expect(sent[2]?.body).toEqual({ request: "r1", key: ENV.REVIEW_KEY, ...VERDICT });
   });
 
-  it("sends Claude the text and kind, and nothing about the person", async () => {
+  it("sends Claude the text, kind and images, and nothing about the person", async () => {
     const { sent, send } = outside(VERDICT);
     await ask(send);
     expect(sent[1]?.body["messages"]).toEqual([
-      { role: "user", content: `Kind: feature\n<request>\n${WRITTEN}\n</request>` },
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: IMAGE } },
+          { type: "text", text: `Kind: feature\n<request>\n${WRITTEN}\n</request>` },
+        ],
+      },
     ]);
     expect(JSON.stringify([sent[1]?.body, [...(sent[1]?.headers ?? [])]])).not.toContain(
       "ana-token",
