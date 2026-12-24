@@ -8,7 +8,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 ## 1. Scope
 
-**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, a Meta tab for requests and progress, and a public SEO site.
+**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, journals locked with a key only their writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
 
 **Not in v1:** payments, donations, ads, social features beyond requests and their comments in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
 
@@ -192,7 +192,9 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 ## Later: MCP server
 
-Planned after the web launch, not in v1. It will let people read and record reviews from AI apps, as a Supabase Edge Function using Supabase Auth's OAuth server. To keep this cheap, every read and write rule must live in the database functions or `packages/core`, never only in app screens.
+Planned after the web launch, not in v1. It would let people read and record reviews from AI apps. To keep this cheap, every read and write rule must live in the database functions or `packages/core`, never only in app screens.
+
+With locked journals (section 8), nothing hosted can read or write a review. It would have to run on the person's own computer, with their journal key.
 
 ## Later: iOS app
 
@@ -215,7 +217,21 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 
 ## 8. Privacy
 
-Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. The text, kind and images of a request made in Meta go to Anthropic to be checked, without saying who wrote it; comments, precepts, statuses and observations are never sent. Be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The privacy policy and store privacy forms must match actual behaviour.
+Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. The text, kind and images of a request made in Meta go to Anthropic to be checked, without saying who wrote it; comments, precepts, statuses and observations are never sent. The privacy policy and store privacy forms must match actual behaviour.
+
+### Locked journals
+
+**Being built, not live yet.** Until it is, be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The wording changes in the same release as the app.
+
+- Every journal is end-to-end encrypted, for everyone, with no option to turn it off. It is locked and unlocked only on the person's device, by `packages/core/src/journal-lock.ts`.
+- **Journal key:** six random words, made by the app on the device and never chosen by the person. It is never sent, and the server holds no copy of it, not even a locked one. Losing it with no device still signed in means losing the journal, so the app asks people to save it and checks that they did.
+- A device remembers the opened key in a form that can't be copied out, until sign-out. On a new device, the person enters the words once. Someone signed in elsewhere can make a new key, which locks the whole journal again.
+- **Locked:** precept titles, boundaries, statuses and observations. **Readable to the server:** email, time zone, the days reviewed, the days a precept joined or left the list, and the number and order of precepts. Meta is public and is not locked.
+- What the database can't read, it can't check. `packages/core` then holds the rules for titles, lengths and a missing status. The database keeps those for dates and ownership, and compares revisions to notice a change made elsewhere.
+- **Existing journals** are locked the next time their writer opens the app, all in one step or not at all. The database then refuses readable text from that account.
+- **Be honest about the limit:** a browser runs whatever code the site sends, so this relies on the site serving the published code. Say so on the privacy page, publish fingerprints of each release with a way to compare them, run no outside scripts in the app, and never claim that reading a journal is impossible.
+
+Build it in five pull requests: the locking code; the database; the app with its wording, previewed first; the means to check it; and removing the readable columns once no account uses them. Have someone who knows encryption read the locking code before the third goes live.
 
 ## 9. Build order
 
