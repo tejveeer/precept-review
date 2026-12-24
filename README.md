@@ -68,4 +68,4 @@ GitHub does not run these. Run them yourself after changing a screen. With the l
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The photographs in `apps/app/assets/pictures`, and the sharing image made from one, `apps/site/public/landing-card.jpg`, are not covered by it. The words journal keys are made of, in `packages/core/src/journal-words.ts`, are the [EFF's](https://www.eff.org/dice), under [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/).
+The code is under the [MIT licence](LICENSE). The photographs in `apps/app/assets/pictures`, and the sharing image made from one, `apps/site/public/landing-card.jpg`, are not covered by it.

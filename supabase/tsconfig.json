@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "lib": ["DOM", "ES2022"], "types": ["node"] },
   "include": ["test", "vitest.config.ts"]
 }

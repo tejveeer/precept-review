@@ -8,7 +8,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 ## 1. Scope
 
-**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, journals locked with a key only their writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
+**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, the choice to lock a journal with a key only its writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
 
 **Not in v1:** payments, donations, ads, social features beyond requests and their comments in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
 
@@ -55,6 +55,8 @@ Each precept has one wording, which applies to its whole history. There are no v
     profiles
       user_id uuid pk, timezone text not null, created_at
 
+While a journal is locked (section 8), `profiles.journal_lock` is set, and each precept and assessment has its title, boundary, status and observation in one `locked` text instead.
+
 **A precept applies on date D when** `(effective_from is null or effective_from <= D) and (retired_on is null or retired_on > D)`.
 
 Constraints, enforced in the database:
@@ -70,7 +72,7 @@ Dates are plain dates, never timestamps. "Today" comes from the user's profile t
 ### Access rules
 
 - Row-level security on every table: `user_id = auth.uid()`. Users have no permission to delete rows; history goes only with the account.
-- Multi-row changes go through SQL functions that run as the caller (`security invoker`) in one transaction: `save_day`, `change_precepts`, `reorder_precepts`.
+- Multi-row changes go through SQL functions that run as the caller (`security invoker`) in one transaction: `save_day`, `change_precepts`, `reorder_precepts`, and for locked journals `save_locked_day`, `change_locked_precepts`, `set_journal_lock`.
 - Revoke table access from the anonymous role.
 - **Automated tests with two users** must prove that neither can read, write, link to or delete the other's rows. A failure blocks merging.
 
@@ -194,7 +196,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 Planned after the web launch, not in v1. It would let people read and record reviews from AI apps. To keep this cheap, every read and write rule must live in the database functions or `packages/core`, never only in app screens.
 
-With locked journals (section 8), nothing hosted can read or write a review. It would have to run on the person's own computer, with their journal key.
+Nothing hosted can read or write a locked journal (section 8), so it could serve only people who haven't locked theirs.
 
 ## Later: iOS app
 
@@ -223,15 +225,17 @@ Entries can be very personal, and here they also reveal religious belief and may
 
 **Being built, not live yet.** Until it is, be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The wording changes in the same release as the app.
 
-- Every journal is end-to-end encrypted, for everyone, with no option to turn it off. It is locked and unlocked only on the person's device, by `packages/core/src/journal-lock.ts`.
-- **Journal key:** six random words, made by the app on the device and never chosen by the person. It is never sent, and the server holds no copy of it, not even a locked one. Losing it with no device still signed in means losing the journal, so the app asks people to save it and checks that they did.
-- A device remembers the opened key in a form that can't be copied out, until sign-out. On a new device, the person enters the words once. Someone signed in elsewhere can make a new key, which locks the whole journal again.
+- Locking is each person's choice, offered in the first run and at any time in Settings, where it can also be turned off or given a new key. Journals that aren't locked work as before.
+- A locked journal is end-to-end encrypted: locked and unlocked only on the person's device, by `packages/core/src/journal-lock.ts`.
+- **Journal key:** the person writes their own, at least 12 characters. The app never suggests one, never sends it, and the server holds no copy of it, not even a locked one. Losing it means losing the journal. There is no recovery, and the app says so before locking.
+- A device remembers the opened key in a form that can't be copied out, until sign-out. On a new device, the person writes the key once.
 - **Locked:** precept titles, boundaries, statuses and observations. **Readable to the server:** email, time zone, the days reviewed, the days a precept joined or left the list, and the number and order of precepts. Meta is public and is not locked.
-- What the database can't read, it can't check. `packages/core` then holds the rules for titles, lengths and a missing status. The database keeps those for dates and ownership, and compares revisions to notice a change made elsewhere.
-- **Existing journals** are locked the next time their writer opens the app, all in one step or not at all. The database then refuses readable text from that account.
+- What the database can't read, it can't check. `packages/core` then holds the rules for titles, lengths and a missing status. The database keeps those for dates and ownership, and compares the locked text itself, which differs with every save, to notice a change made elsewhere.
+- Turning locking on or off, or changing the key, rewrites the whole journal in one step or not at all. While a journal is locked, the database refuses readable text from that account.
+- Copies made before a journal was locked stay in the backups for up to 30 days. Say so.
 - **Be honest about the limit:** a browser runs whatever code the site sends, so this relies on the site serving the published code. Say so on the privacy page, publish fingerprints of each release with a way to compare them, run no outside scripts in the app, and never claim that reading a journal is impossible.
 
-Build it in five pull requests: the locking code; the database; the app with its wording, previewed first; the means to check it; and removing the readable columns once no account uses them. Have someone who knows encryption read the locking code before the third goes live.
+Build it in four pull requests: the locking code; the database; the app with its wording, previewed first; and the means to check it. Have someone who knows encryption read the locking code before the third goes live.
 
 ## 9. Build order
 

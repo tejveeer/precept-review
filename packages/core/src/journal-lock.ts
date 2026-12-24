@@ -4,23 +4,26 @@
  *
  * This is all of it, in one file, so that anyone can check it:
  *
- * 1. A journal key is six random words, made on the device (`makeJournalKey`).
- * 2. PBKDF2-SHA-256 turns the words into an AES-256 key (`openJournal`). The browser lets the app use
- *    that key but never read it back.
+ * 1. A journal key is words the person writes themselves. Nothing here suggests, sends or saves it.
+ * 2. PBKDF2-SHA-256 turns it into an AES-256 key (`openJournal`). The browser lets the app use that
+ *    key but never read it back.
  * 3. AES-256-GCM locks each precept and each review (`lockPrecept`, `lockReview`).
  *
- * The cryptography itself is the browser's own Web Crypto. Not covered: the server still sees whose
+ * The cryptography itself is the browser's own Web Crypto. Not covered: someone who has the locked text
+ * can try guesses, so a key that is easy to guess protects little. The server still sees whose
  * entry it is, its precept's id, its date and its rough size, and could return an older copy of an
  * entry in place of a newer one.
  *
  * Journals depend on every detail here. To change any, add a new version beside this one.
  */
 import type { PlainDate } from "./dates";
-import { JOURNAL_WORDS } from "./journal-words";
-import { STATUSES, type Status } from "./model";
+import { STATUSES, textLength, type Status } from "./model";
 
 const VERSION = "v1";
-const WORDS_IN_KEY = 6;
+/** Shorter keys are too easy to guess. */
+export const JOURNAL_KEY_MIN = 12;
+/** Fewer different characters than this is something like "aaaaaaaaaaaa". */
+const DIFFERENT_CHARACTERS = 6;
 /** What OWASP recommends for PBKDF2-SHA-256. */
 const ROUNDS = 600_000;
 /** AES-GCM's own size for the random start of each lock. */
@@ -51,29 +54,19 @@ export class CannotUnlock extends Error {
   override name = "CannotUnlock";
 }
 
-/** Six words, each equally likely: about 77 bits, too many to guess. */
-export function makeJournalKey(): string {
-  const words: string[] = [];
-  // Numbers past the last whole multiple are drawn again. Otherwise some words would be likelier.
-  const fair = 65_536 - (65_536 % JOURNAL_WORDS.length);
-  while (words.length < WORDS_IN_KEY) {
-    const [drawn = fair] = crypto.getRandomValues(new Uint16Array(1));
-    const word = drawn < fair ? JOURNAL_WORDS[drawn % JOURNAL_WORDS.length] : undefined;
-    if (word) words.push(word);
-  }
-  return words.join(" ");
-}
+/** The same key gives the same text, however a keyboard writes its accents or spaces around it. */
+const plain = (journalKey: string) => journalKey.normalize("NFKC").trim();
 
-/** The journal key someone typed, however they spaced or capitalised it. Null if it can't be one. */
-export function readJournalKey(typed: string): string | null {
-  const words = typed.trim().toLowerCase().split(/\s+/);
-  const known = words.every((word) => JOURNAL_WORDS.includes(word));
-  return known && words.length === WORDS_IN_KEY ? words.join(" ") : null;
+/** Why a new journal key is too easy to guess, or null. Only for new keys: old ones still open. */
+export function journalKeyProblem(journalKey: string): "too_short" | "too_simple" | null {
+  const text = plain(journalKey);
+  if (textLength(text) < JOURNAL_KEY_MIN) return "too_short";
+  return new Set(text.toLowerCase()).size < DIFFERENT_CHARACTERS ? "too_simple" : null;
 }
 
 /** Turns a journal key into what locks and unlocks one person's journal. Slow on purpose. */
 export async function openJournal(journalKey: string, userId: string): Promise<CryptoKey> {
-  const words = await crypto.subtle.importKey("raw", bytes(journalKey), "PBKDF2", false, [
+  const typed = await crypto.subtle.importKey("raw", bytes(plain(journalKey)), "PBKDF2", false, [
     "deriveKey",
   ]);
   return crypto.subtle.deriveKey(
@@ -84,7 +77,7 @@ export async function openJournal(journalKey: string, userId: string): Promise<C
       salt: bytes(`precepts journal ${VERSION} ${userId}`),
       iterations: ROUNDS,
     },
-    words,
+    typed,
     { name: "AES-GCM", length: 256 },
     false, // Can't be read back, not even by this app.
     ["encrypt", "decrypt"],
