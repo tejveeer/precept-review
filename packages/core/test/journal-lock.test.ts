@@ -2,16 +2,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { LIMITS } from "../src";
 import {
   CannotUnlock,
+  journalKeyProblem,
   lockPrecept,
   lockReview,
-  makeJournalKey,
   openJournal,
-  readJournalKey,
   unlockPrecept,
   unlockReview,
   type ReviewText,
 } from "../src/journal-lock";
-import { JOURNAL_WORDS } from "../src/journal-words";
 
 const JOURNAL_KEY = "acid blimp crux dodge ebony fable";
 const userId = "11111111-1111-4111-8111-111111111111";
@@ -26,24 +24,20 @@ beforeAll(async () => {
 });
 
 describe("journal keys", () => {
-  it("are six words from a list of 7,776, new each time", () => {
-    expect(new Set(JOURNAL_WORDS).size).toBe(7776);
-    const made = Array.from({ length: 50 }, makeJournalKey);
-    expect(new Set(made).size).toBe(50);
-    for (const one of made) {
-      expect(one.split(" ")).toHaveLength(6);
-      expect(readJournalKey(one)).toBe(one);
-    }
+  it("open the same journal however spaces and accents are typed", async () => {
+    const locked = await lockReview(await openJournal("Café by the river", userId), place, review);
+    const again = await openJournal("  Cafe\u0301 by the river\n", userId);
+    expect(await unlockReview(again, place, locked)).toEqual(review);
+    const capitals = await openJournal("café by the river", userId);
+    await expect(unlockReview(capitals, place, locked)).rejects.toThrow(CannotUnlock);
   });
 
-  it("can be typed with other spacing and capitals", () => {
-    expect(readJournalKey("  Acid blimp\nCRUX   dodge ebony fable ")).toBe(JOURNAL_KEY);
-  });
-
-  it("are refused with a word missing, extra or unknown", () => {
-    for (const typed of ["", "acid blimp crux dodge ebony", `${JOURNAL_KEY} gag`])
-      expect(readJournalKey(typed)).toBeNull();
-    expect(readJournalKey("acid blimp crux dodge ebony fabel")).toBeNull();
+  it("are refused when new and too easy to guess", () => {
+    expect(journalKeyProblem("")).toBe("too_short");
+    expect(journalKeyProblem("  eleven char  ")).toBe("too_short");
+    expect(journalKeyProblem("Aaaaaaaaaaaaaaa")).toBe("too_simple");
+    expect(journalKeyProblem("121212121212")).toBe("too_simple");
+    expect(journalKeyProblem(JOURNAL_KEY)).toBeNull();
   });
 
   it("can't be read back once open", async () => {
