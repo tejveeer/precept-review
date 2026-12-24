@@ -16,6 +16,7 @@ import { watchForCrashes } from "../data/report";
 import { SessionProvider, signOut } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
 import { useTheme } from "../ui/theme";
+import { Unlock } from "../ui/unlock";
 import { Frame, Loading, Screen } from "../ui/screen";
 
 watchForCrashes();
@@ -47,6 +48,7 @@ function Navigation() {
   const { state } = useAccountState();
   if (state.status === "loading") return <Loading />;
   if (state.status === "failed") return <LoadFailed message={state.message} />;
+  if (state.status === "locked") return <Unlock />;
   const signedOut = state.status === "signed_out";
   if (signedOut && HAS_LANDING && path !== "/start" && path !== "/auth/callback")
     return <ToLanding />;

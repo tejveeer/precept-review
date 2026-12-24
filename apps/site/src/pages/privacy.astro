@@ -7,7 +7,7 @@ import { EMAIL } from "../links";
 <Document
   name="Privacy"
   description="How Precepts keeps journals private, what it stores and why."
-  changed="December 23, 2026"
+  changed="December 24, 2026"
 >
   <p>
     A journal is personal, and we treat it that way. Everything written in Precepts belongs to the
@@ -22,14 +22,44 @@ import { EMAIL } from "../links";
     to anyone.
   </p>
   <p>
-    They are encrypted on the way to us and in storage. This isn’t end-to-end encryption, which is why
-    a journal opens on any device after signing in, with no extra key to keep. The only thing that
-    could ever override our promise is a binding legal order.
+    They are always encrypted on the way to us and in storage. Without a key of your own, this isn’t
+    end-to-end encryption: a journal opens on any device after signing in, and our promise is what
+    keeps it private. The only thing that could ever override that promise is a binding legal order.
   </p>
   <p>
     Because a journal can touch on religion and other personal matters, it is stored only with the
     agreement given at sign-up. That agreement can be withdrawn at any time by erasing the journal.
   </p>
+
+  <h2>Encrypting with your own key</h2>
+  <p>
+    Anyone who prefers not to rely on a promise can turn on end-to-end encryption, at sign-up or at
+    any time in Settings. You write your own key. Precepts, boundaries, statuses and observations are
+    then encrypted on your device before they are saved, and the key is never sent to us. What we
+    store is unreadable without it, for us and for anyone who asks us for it.
+  </p>
+  <ul>
+    <li>
+      <b>A lost key can’t be recovered.</b> We don’t have a copy, so a journal whose key is lost is
+      lost too.
+    </li>
+    <li>
+      <b>On your device,</b> the browser remembers the opened key until you sign out. A new device asks
+      for the key once.
+    </li>
+    <li>
+      <b>Some details stay readable to us:</b> the email address, the time zone, which days were
+      reviewed, when precepts joined or left the list, and their number and order.
+    </li>
+    <li>
+      <b>Earlier copies:</b> what was saved before encryption was turned on can remain in our backups
+      for up to 30 days.
+    </li>
+    <li>
+      <b>The limit:</b> as on any website, the encryption is done by code that we deliver. It protects
+      a journal as long as that code is what we say it is. The code is public, so anyone can read it.
+    </li>
+  </ul>
 
   <h2>What we store</h2>
   <ul>
@@ -38,7 +68,7 @@ import { EMAIL } from "../links";
       A time zone. When location is used to find it, that happens once, on the device. The location
       itself is never sent to us or kept.
     </li>
-    <li>Precepts, statuses and observations.</li>
+    <li>Precepts, statuses and observations, unreadable to us when encrypted with your own key.</li>
     <li>Requests, upvotes and comments made in Meta, with any images attached to them. Location and other hidden details are removed from images before they are sent.</li>
     <li>Basic sign-in and connection records, used only to keep accounts secure.</li>
     <li>Anonymous counts of app errors, for about 30 days.</li>
@@ -78,8 +108,8 @@ import { EMAIL } from "../links";
   <h2>Cookies</h2>
   <p>
     There are no advertising or tracking cookies. The browser only remembers the sign-in, the choice
-    of light or dark, whether Review opens by week or month, and whether the tour is still to be
-    shown.
+    of light or dark, whether Review opens by week or month, whether the tour is still to be
+    shown and, when a journal is encrypted, its opened key.
   </p>
 
   <h2>Control over data</h2>

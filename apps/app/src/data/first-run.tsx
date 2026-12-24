@@ -33,6 +33,7 @@ interface Choices {
   /** Keys in the order someone dragged them into. */
   order: Readonly<Partial<Record<StartName, readonly string[]>>>;
   timeZone: string | null;
+  journalKey: string | null;
 }
 
 interface FirstRun {
@@ -49,6 +50,9 @@ interface FirstRun {
   /** Null until it is chosen. */
   timeZone: string | null;
   setTimeZone: (zone: string | null) => void;
+  /** What to lock the journal with, or null to leave it readable. Kept only until the end. */
+  journalKey: string | null;
+  setJournalKey: (key: string | null) => void;
   /** What saving would write, or what has to be settled first. */
   plan: () => ChangePlan;
 }
@@ -64,10 +68,11 @@ export function FirstRunProvider({ children }: { children: ReactNode }) {
     added: [],
     order: {},
     timeZone: account.timeZone,
+    journalKey: null,
   });
   const { versions } = account;
   const value = useMemo((): FirstRun => {
-    const { start, changed, added, order, timeZone } = choices;
+    const { start, changed, added, order, timeZone, journalKey } = choices;
     const update = (next: Partial<Choices>) => {
       setChoices((current) => ({ ...current, ...next }));
     };
@@ -110,6 +115,10 @@ export function FirstRunProvider({ children }: { children: ReactNode }) {
       timeZone,
       setTimeZone: (next) => {
         update({ timeZone: next });
+      },
+      journalKey,
+      setJournalKey: (next) => {
+        update({ journalKey: next });
       },
       plan: () =>
         planChanges({
