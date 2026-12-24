@@ -65,3 +65,7 @@ They also run on ordinary Postgres if `TEST_DATABASE_URL` points to an empty loc
 GitHub does not run these. Run them yourself after changing a screen. With the local database running, set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the values from `pnpm exec supabase status`, set the admin password to `browser-tests-only` and the superadmin to `superadmin@example.test` ([how](docs/operating.md#admin-page)), then:
 
     pnpm test:e2e
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The photographs in `apps/app/assets/pictures`, and the sharing image made from one, `apps/site/public/landing-card.jpg`, are not covered by it.
