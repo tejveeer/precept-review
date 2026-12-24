@@ -4,6 +4,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { useFirstRun } from "../../data/first-run";
+import { CAN_LOCK } from "../../data/journal";
 import { planTour } from "../../data/tour";
 import { Button, Problem, Row, Text, useTask } from "../../ui/controls";
 import { explainChange } from "../../ui/precept-fields";
@@ -14,7 +15,7 @@ export default function Confirm() {
   const account = useAccount();
   const router = useRouter();
   const step = useStep();
-  const { start, precepts, timeZone, plan } = useFirstRun();
+  const { start, precepts, timeZone, journalKey, plan } = useFirstRun();
   const { busy, problem, run } = useTask(explain);
   if (!start || !timeZone) return <Redirect href="/welcome" />;
 
@@ -22,6 +23,9 @@ export default function Confirm() {
     const planned = plan();
     if (!planned.ok) throw explainChange(planned.problem);
     if (timeZone !== account.timeZone) await account.setTimeZone(timeZone);
+    // Before the first precept is saved, so that nothing is ever stored readable. A lock without a
+    // key chosen now is left over from an earlier try.
+    if (journalKey !== null || account.lock !== null) await account.setLock(journalKey);
     // First, because the app opens as soon as there are precepts.
     await planTour(account.userId);
     await account.changePrecepts(planned.operations);
@@ -29,7 +33,7 @@ export default function Confirm() {
   };
 
   return (
-    <WelcomePage back="/welcome/time-zone" title="All set?">
+    <WelcomePage back={CAN_LOCK ? "/welcome/lock" : "/welcome/time-zone"} title="All set?">
       <View style={styles.precepts}>
         <View role="list" style={styles.list}>
           {precepts
@@ -62,6 +66,19 @@ export default function Confirm() {
           }}
         />
       </Row>
+      {CAN_LOCK ? (
+        <Row name="Encryption" detail={journalKey === null ? "Off" : "On, with your own key"}>
+          <Button
+            label="Change"
+            end
+            accessibilityLabel="Change encryption"
+            disabled={busy}
+            onPress={() => {
+              step("/welcome/lock");
+            }}
+          />
+        </Row>
+      ) : null}
       <Text variant="small">
         By starting, you agree to the <PageLink to="/terms">terms</PageLink> and{" "}
         <PageLink to="/privacy">privacy policy</PageLink>.

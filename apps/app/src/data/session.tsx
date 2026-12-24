@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 import { deleteMyAccount } from "./api";
 import { AppError } from "./errors";
 import { canAskGoogleDirectly, finishWithGoogle, googleAddress } from "./google";
+import { forgetJournal } from "./journal";
 import { rememberDeleted } from "./landing";
 import { supabase } from "./supabase";
 
@@ -15,7 +16,8 @@ const SessionContext = createContext<Session | null | undefined>(undefined);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>();
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_, next) => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "SIGNED_OUT") void forgetJournal();
       setSession(next);
     });
     return () => {
@@ -94,6 +96,7 @@ async function exchange(code: string): Promise<void> {
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) throw error;
+  await forgetJournal();
 }
 
 /** Deletes the account, then forgets it on this device. Trying again after a failure is safe. */

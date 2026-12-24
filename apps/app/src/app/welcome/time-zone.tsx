@@ -1,6 +1,7 @@
 import { Redirect } from "expo-router";
 import { useState } from "react";
 import { useFirstRun } from "../../data/first-run";
+import { CAN_LOCK } from "../../data/journal";
 import { CAN_LOCATE, deviceTimeZone, locateTimeZone } from "../../data/location";
 import { Button, Notice, Stack, Text } from "../../ui/controls";
 import { TimeZonePicker } from "../../ui/time-zone";
@@ -62,7 +63,7 @@ export default function ChooseTimeZone() {
         label="Continue"
         onPress={() => {
           setTimeZone(timeZone ?? deviceTimeZone());
-          step("/welcome/confirm");
+          step(CAN_LOCK ? "/welcome/lock" : "/welcome/confirm");
         }}
       />
     </WelcomePage>

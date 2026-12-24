@@ -126,7 +126,7 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 
 ### Settings
 
-- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, start over) and Account (who is signed in, sign out, delete account).
+- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, encryption, start over) and Account (who is signed in, sign out, delete account).
 - Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
@@ -164,7 +164,8 @@ Quick and calm; people use this daily, so nothing should make them wait.
   1. Choose where to start: five precepts, eight precepts or custom. Only the choice, with none of the precepts shown yet. An arrow after each one shows that it leads somewhere.
   2. The precepts of that choice, changed in place: reword, write a boundary, remove, add, and drag into order by a handle that is always there. Custom starts empty. The wording is in `starting-precepts.ts` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards.
   3. Time zone, found from their location if they allow it. The place is looked up on the device, never sent or kept. Otherwise it starts as the device's, and they can choose another.
-  4. Everything once more, with links to the terms and privacy policy, then the app opens.
+  4. Whether to encrypt the journal with a key of their own (section 8). Continuing without is one click away.
+  5. Everything once more, with links to the terms and privacy policy, then the app opens.
 - **Tour:** starts by itself after sign-up, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. In Review it shows made-up weeks and a month of those precepts, marked as examples and never saved: the week as a whole, then a square, a whole day and a precept with what was written, then the month. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
 - **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away, and all start open.
   - The list shows only a headline of a few words for each request, such as "MCP design". Selecting it opens the request's own page within Meta, with the description and comments.
@@ -223,7 +224,7 @@ Entries can be very personal, and here they also reveal religious belief and may
 
 ### Locked journals
 
-**Being built, not live yet.** Until it is, be plain that data is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it. The wording changes in the same release as the app.
+The app calls this encryption. Be plain that a journal that isn't locked is encrypted in transit and at rest but **not end-to-end encrypted**, so the operator could technically access it.
 
 - Locking is each person's choice, offered in the first run and at any time in Settings, where it can also be turned off or given a new key. Journals that aren't locked work as before.
 - A locked journal is end-to-end encrypted: locked and unlocked only on the person's device, by `packages/core/src/journal-lock.ts`.

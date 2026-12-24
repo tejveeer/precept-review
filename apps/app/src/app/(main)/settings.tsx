@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { useAccount } from "../../data/account";
 import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
+import { CAN_LOCK } from "../../data/journal";
 import { useReviewDraft } from "../../data/review-draft";
 import { chooseDefaultView, useDefaultView } from "../../data/review-view";
 import { saveFile } from "../../data/save-file";
@@ -12,6 +13,7 @@ import { deleteAccount, signOut, useSession } from "../../data/session";
 import { useTour } from "../../data/tour";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
+import { JournalKeyForm } from "../../ui/journal-key";
 import { PageTitle, Screen } from "../../ui/screen";
 import { TimeZonePicker } from "../../ui/time-zone";
 import { TourTarget } from "../../ui/tour";
@@ -48,6 +50,7 @@ export default function Settings() {
           <TourTarget name="export">
             <ExportData timeZone={zone} />
           </TourTarget>
+          {CAN_LOCK ? <Encryption /> : null}
           <StartOver />
         </Group>
         <Group name="Account">
@@ -137,6 +140,63 @@ function ExportData({ timeZone }: { timeZone: string }) {
         />
       </Row>
       <Problem message={problem} />
+    </>
+  );
+}
+
+function Encryption() {
+  const { lock, setLock } = useAccount();
+  const { busy, problem, run } = useTask(explain);
+  const [open, setOpen] = useState(false);
+  const on = lock !== null;
+  const save = (journalKey: string | null) => {
+    run(async () => {
+      await setLock(journalKey);
+      setOpen(false);
+    });
+  };
+  return (
+    <>
+      <Row name="Encryption" detail={on ? "On, with your own key." : "Off."}>
+        {open ? null : (
+          <Button
+            label={on ? "Change" : "Turn on"}
+            end
+            accessibilityLabel={on ? "Change encryption" : "Turn on encryption"}
+            onPress={() => {
+              setOpen(true);
+            }}
+          />
+        )}
+      </Row>
+      {open ? (
+        <Stack>
+          <JournalKeyForm
+            name={on ? "New key" : "Your key"}
+            label={on ? "Use this key" : "Turn on encryption"}
+            busy={busy}
+            onDone={save}
+          />
+          {on ? (
+            <Button
+              label="Turn off encryption"
+              disabled={busy}
+              onPress={() => {
+                save(null);
+              }}
+            />
+          ) : null}
+          <Button
+            kind="quiet"
+            label="Cancel"
+            disabled={busy}
+            onPress={() => {
+              setOpen(false);
+            }}
+          />
+          <Problem message={problem} />
+        </Stack>
+      ) : null}
     </>
   );
 }

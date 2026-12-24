@@ -12,12 +12,15 @@ import {
 import { AppState } from "react-native";
 import * as api from "./api";
 import { explain } from "./errors";
+import { forgetJournal, openWith } from "./journal";
 import { useSession } from "./session";
 
 type State =
   | { status: "loading" }
   | { status: "signed_out" }
   | { status: "failed"; message: string }
+  /** Signed in, but this device doesn’t have the journal key yet. */
+  | { status: "locked" }
   | { status: "ready"; userId: string; account: api.Account };
 
 interface AccountContextValue {
@@ -26,6 +29,10 @@ interface AccountContextValue {
   setTimeZone: (timeZone: string) => Promise<void>;
   changePrecepts: (operations: readonly PreceptOperation[]) => Promise<void>;
   reorderPrecepts: (preceptIds: readonly string[]) => Promise<void>;
+  /** Opens a locked journal on this device. */
+  unlock: (journalKey: string) => Promise<void>;
+  /** Locks the journal with a new key, or makes it readable again for null. */
+  setLock: (journalKey: string | null) => Promise<void>;
   eraseData: () => Promise<void>;
 }
 
@@ -46,7 +53,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     let state: State;
     try {
-      state = { status: "ready", userId, account: await api.loadAccount() };
+      const account = await api.loadAccount(userId);
+      state = account.needsKey ? { status: "locked" } : { status: "ready", userId, account };
     } catch (error) {
       state = { status: "failed", message: explain(error) };
     }
@@ -95,9 +103,24 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           await reload();
         }
       },
+      unlock: async (journalKey) => {
+        if (!userId) return;
+        await api.tryJournalKey(journalKey, userId);
+        await reload();
+      },
+      setLock: async (journalKey) => {
+        if (!userId || state.status !== "ready") return;
+        try {
+          const next = journalKey === null ? null : await openWith(journalKey, userId);
+          await api.setJournalLock(next, state.account.lock);
+        } finally {
+          await reload();
+        }
+      },
       eraseData: async () => {
         try {
           await api.eraseMyData();
+          await forgetJournal();
         } finally {
           await reload();
         }
