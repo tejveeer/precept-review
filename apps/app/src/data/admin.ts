@@ -43,6 +43,15 @@ export type LandingEvent =
   | "source_end"
   | "demo";
 
+/** One of the last 24, oldest first. The last is still going. */
+export interface Hour {
+  at: string;
+  visits: number;
+  /** Visits that pressed Start reviewing or Sign in. */
+  starts: number;
+  new_accounts: number;
+}
+
 /** The last 14 days, newest first. An event that didn't happen is left out. */
 export type Landing = { date: PlainDate; counts: Partial<Record<LandingEvent, number>> }[];
 
@@ -63,12 +72,15 @@ export interface AdminAccount {
 export const ACCOUNT_LIMIT = 500;
 
 /** Null when the admin password has to be entered first. */
-export async function loadOverview(): Promise<(Overview & { landing: Landing }) | null> {
-  const [overview, landing] = await Promise.all([
+export type FullOverview = Overview & { landing: Landing; hours: Hour[] };
+
+export async function loadOverview(): Promise<FullOverview | null> {
+  const [overview, landing, hours] = await Promise.all([
     load<Overview>("admin_overview"),
     load<Landing>("admin_landing"),
+    load<Hour[]>("admin_hours"),
   ]);
-  return overview && landing && { ...overview, landing };
+  return overview && landing && hours && { ...overview, landing, hours };
 }
 
 /** The most recently active first. Null when the admin password has to be entered first. */

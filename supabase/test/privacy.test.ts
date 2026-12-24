@@ -129,6 +129,7 @@ describe("someone signed out", () => {
       "public.admin_accounts()",
       "public.admin_overview()",
       "public.admin_landing()",
+      "public.admin_hours()",
       "public.report_error('x', '/', 'x')",
       "private.begin_save()",
     ])
@@ -168,6 +169,7 @@ describe("everything in the API", () => {
       "add_request",
       "admin_accounts",
       "admin_change_password",
+      "admin_hours",
       "admin_landing",
       "admin_lock",
       "admin_move_request",

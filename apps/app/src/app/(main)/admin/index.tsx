@@ -6,17 +6,18 @@ import {
   changeAdminPassword,
   loadOverview,
   lockAdmin,
+  type FullOverview,
+  type Hour,
   type Landing,
   type LandingEvent,
-  type Overview,
 } from "../../../data/admin";
 import { explain } from "../../../data/errors";
 import { useNews } from "../../../data/meta";
 import { BUILD } from "../../../data/report";
 import { AdminHeading, AdminPage, Facts, Section, Table } from "../../../ui/admin";
-import { BarGraph, ShareBars } from "../../../ui/bar-graph";
+import { BarGraph, ShareBars, type Bar } from "../../../ui/bar-graph";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
-import { monthDay, shortDate } from "../../../ui/dates";
+import { dayColumn, monthDay, shortDate } from "../../../ui/dates";
 import { MetaPages } from "../../../ui/meta-pages";
 
 /**
@@ -37,7 +38,7 @@ function Contents({
   at,
   reload,
 }: {
-  overview: Overview & { landing: Landing };
+  overview: FullOverview;
   at: Date;
   reload: () => Promise<void>;
 }) {
@@ -49,8 +50,6 @@ function Contents({
   const today = todayIn(zone);
   const time = (value: Date, options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat("en-CA", { timeZone: zone, ...options }).format(value);
-  const graph = (value: (day: Overview["days"][number]) => number) =>
-    overview.days.map((d) => ({ date: d.date, value: value(d) })).reverse();
   const dayWords = (date: PlainDate) => (date === today ? "today" : `on ${shortDate(date, today)}`);
   return (
     <Stack gap={32}>
@@ -86,26 +85,29 @@ function Contents({
         />
       </Section>
 
-      <LandingPage landing={overview.landing} today={today} dayWords={dayWords} />
+      <LandingPage landing={overview.landing} hours={overview.hours} zone={zone} today={today} />
 
       <Section title="New people">
-        <BarGraph
-          label="New accounts each day, last 14 days"
-          bars={graph((d) => d.new_accounts)}
-          today={today}
-          describe={(date) => `joined ${dayWords(date)}`}
+        <HourGraph
+          label="New accounts"
+          hours={overview.hours}
+          zone={zone}
+          value={(h) => h.new_accounts}
+          words={() => "joined"}
         />
       </Section>
 
       <Section title="Retained from the day before">
         <BarGraph
           label="People retained from the day before, last 14 days"
-          bars={graph((d) => d.retained)}
-          today={today}
-          describe={(date) => {
-            const before = overview.days.find((d) => d.date === date)?.people_before ?? 0;
-            return `${before > 0 ? `of ${String(before)} ` : ""}retained ${dayWords(date)}`;
-          }}
+          bars={overview.days
+            .map(({ date, retained, people_before: before }) => ({
+              key: date,
+              value: retained,
+              tick: dayColumn(date).day,
+              words: `${before > 0 ? `of ${String(before)} ` : ""}retained ${dayWords(date)}`,
+            }))
+            .reverse()}
         />
         <Text variant="small" muted>
           Someone is retained when they save a review on a day and also did the day before. Today’s
@@ -182,6 +184,54 @@ function Contents({
   );
 }
 
+/** A count for each of the last 24 hours, in the time zone of whoever is looking. */
+function HourGraph({
+  label,
+  hours,
+  zone,
+  value,
+  words,
+}: {
+  label: string;
+  hours: Hour[];
+  zone: string;
+  value: (hour: Hour) => number;
+  /** What the counted people did, such as "joined", for one hour or for all of them. */
+  words: (hours: Hour[]) => string;
+}) {
+  const at = (hour: Hour) => new Date(hour.at);
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, ...options });
+  // Some time zones are half an hour off, so their hours don't start at :00.
+  const offHour = hours.some((h) => format({ minute: "numeric" }).format(at(h)) !== "0");
+  const clock = format({ hour: "numeric", ...(offHour ? { minute: "2-digit" } : {}) });
+  const hourOf = format({ hour: "numeric", hourCycle: "h23" });
+  const today = todayIn(zone);
+  const last = hours.at(-1);
+  const when = (hour: Hour) => {
+    const from = clock.format(at(hour));
+    if (hour === last) return `since ${from}`;
+    const to = clock.format(new Date(at(hour).getTime() + 3_600_000));
+    const day = todayIn(zone, at(hour)) === today ? "today" : "yesterday";
+    return `from ${from} to ${to} ${day}`;
+  };
+  const bars: Bar[] = hours.map((hour) => ({
+    key: hour.at,
+    value: value(hour),
+    words: `${words([hour])} ${when(hour)}`,
+    ...(Number(hourOf.format(at(hour))) % 6 === 0 ? { tick: clock.format(at(hour)) } : {}),
+  }));
+  const total = bars.reduce((sum, bar) => sum + bar.value, 0);
+  const said = bars.filter((bar) => bar.value > 0).map((bar) => `${bar.value} ${bar.words}`);
+  return (
+    <BarGraph
+      label={`${label} each hour, last 24 hours: ${said.join(", ") || "none"}`}
+      bars={bars}
+      whole={{ value: total, words: `${words(hours)} in the last 24 hours` }}
+    />
+  );
+}
+
 const PARTS: [LandingEvent, string][] = [
   ["choose", "Choose your precepts"],
   ["record", "Record each day"],
@@ -201,51 +251,54 @@ const PRESSES: [LandingEvent, string][] = [
 
 function LandingPage({
   landing,
+  hours,
+  zone,
   today,
-  dayWords,
 }: {
   landing: Landing;
+  hours: Hour[];
+  zone: string;
   today: PlainDate;
-  dayWords: (date: PlainDate) => string;
 }) {
-  const daily = (event: LandingEvent) =>
-    landing.map((d) => ({ date: d.date, value: d.counts[event] ?? 0 })).reverse();
-  const total = (event: LandingEvent) => daily(event).reduce((sum, d) => sum + d.value, 0);
+  const total = (event: LandingEvent) =>
+    landing.reduce((sum, d) => sum + (d.counts[event] ?? 0), 0);
   const visits = total("visit");
   const bars = (events: [LandingEvent, string][]) =>
     events.map(([event, name]) => ({ name, value: total(event) }));
   return (
     <>
       <Section title="Landing page visits">
-        <BarGraph
-          label="Landing page visits each day, last 14 days"
-          bars={daily("visit")}
-          today={today}
-          describe={(date) => `visited ${dayWords(date)}`}
+        <HourGraph
+          label="Landing page visits"
+          hours={hours}
+          zone={zone}
+          value={(h) => h.visits}
+          words={() => "visited"}
         />
       </Section>
 
       <Section title="Pressed Start reviewing or Sign in">
-        <BarGraph
-          label="Visits that pressed Start reviewing or Sign in each day, last 14 days"
-          bars={daily("start")}
-          today={today}
-          describe={(date) => {
-            const of = landing.find((d) => d.date === date)?.counts.visit ?? 0;
-            return `${of > 0 ? `of ${String(of)} ` : ""}pressed ${dayWords(date)}`;
+        <HourGraph
+          label="Visits that pressed Start reviewing or Sign in"
+          hours={hours}
+          zone={zone}
+          value={(h) => h.starts}
+          words={(counted) => {
+            const of = counted.reduce((sum, h) => sum + h.visits, 0);
+            return of > 0 ? `of ${String(of)} pressed` : "pressed";
           }}
         />
       </Section>
 
-      <Section title="How far down the landing page">
+      <Section title="How far down the landing page, last 14 days">
         <ShareBars bars={bars(PARTS)} whole={visits} />
       </Section>
 
-      <Section title="What was pressed on the landing page">
+      <Section title="Pressed on the landing page, last 14 days">
         <ShareBars bars={bars(PRESSES)} whole={visits} />
         <Text variant="small" muted>
-          Visits in the last 14 days, and their share of all visits. Each counts once a visit.
-          Someone who comes back is a new visit, and people already signed in aren’t counted.
+          Visits, and their share of all visits. Each counts once a visit. Someone who comes back is
+          a new visit, and people already signed in aren’t counted.
         </Text>
       </Section>
 

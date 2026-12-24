@@ -1,8 +1,6 @@
-import type { PlainDate } from "@precept-review/core";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./controls";
-import { dayColumn } from "./dates";
 import { useTheme } from "./theme";
 
 const HEIGHT = 120;
@@ -13,31 +11,40 @@ function roundUp(value: number): number {
     for (const step of [1, 2, 5]) if (step * ten >= value) return step * ten;
 }
 
+export interface Bar {
+  key: string;
+  value: number;
+  /** Written under the bar. It may be wider than the bar when its neighbours have none. */
+  tick?: string;
+  /** Follows the number in the line above, such as "joined today". */
+  words: string;
+}
+
 /**
- * A count for each day, oldest first. The line above it reads out the last day, or the one that is
- * pointed at or pressed. Screen readers get the label only, so show the same numbers in a table too.
+ * A count for each day or hour, oldest first. The line above it reads out the one that is pointed at
+ * or pressed, and otherwise the whole, or the last one if no whole is given. Screen readers get the
+ * label only, so say the numbers there or in a table.
  */
 export function BarGraph({
   label,
   bars,
-  today,
-  describe,
+  whole,
 }: {
   label: string;
-  bars: { date: PlainDate; value: number }[];
-  today: PlainDate;
-  /** Follows the number in the line above, such as "joined today". */
-  describe: (date: PlainDate) => string;
+  bars: Bar[];
+  whole?: { value: number; words: string };
 }) {
   const theme = useTheme();
-  const [chosen, setChosen] = useState<PlainDate | null>(null);
-  const shown = bars.find((b) => b.date === chosen) ?? bars.at(-1);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const last = bars.at(-1);
+  const pointed = bars.find((b) => b.key === chosen) ?? (whole ? undefined : last);
+  const shown = pointed ?? whole;
   if (!shown) return null;
   const top = roundUp(Math.max(...bars.map((b) => b.value)));
   return (
     <View style={styles.graph}>
       <Text>
-        <Text variant="item">{shown.value}</Text> {describe(shown.date)}
+        <Text variant="item">{shown.value}</Text> {shown.words}
       </Text>
       <View role="img" aria-label={label} style={styles.plot}>
         <View aria-hidden style={styles.scale}>
@@ -51,18 +58,18 @@ export function BarGraph({
         <View aria-hidden style={styles.bars}>
           <View style={[styles.line, { top: 0, backgroundColor: theme.line }]} />
           <View style={[styles.line, { top: HEIGHT, backgroundColor: theme.outline }]} />
-          {bars.map(({ date, value }) => {
-            const on = date === shown.date;
+          {bars.map(({ key, value, tick }) => {
+            const on = key === pointed?.key;
             return (
               <Pressable
-                key={date}
+                key={key}
                 testID="bar"
                 tabIndex={-1}
                 onPress={() => {
-                  setChosen(date);
+                  setChosen(key);
                 }}
                 onHoverIn={() => {
-                  setChosen(date);
+                  setChosen(key);
                 }}
                 onHoverOut={() => {
                   setChosen(null);
@@ -82,11 +89,10 @@ export function BarGraph({
                 </View>
                 <Text
                   variant="small"
-                  color={on || date === today ? theme.ink : theme.muted}
-                  numberOfLines={1}
+                  color={on || key === last?.key ? theme.ink : theme.muted}
                   style={styles.date}
                 >
-                  {dayColumn(date).day}
+                  {tick ?? " "}
                 </Text>
               </Pressable>
             );
@@ -152,5 +158,12 @@ const styles = StyleSheet.create({
   day: { flex: 1, minWidth: 0 },
   column: { height: HEIGHT, alignItems: "center", justifyContent: "flex-end" },
   bar: { width: "64%", maxWidth: 24, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  date: { marginTop: 4, textAlign: "center", fontVariant: ["tabular-nums"] },
+  // Room for "12 AM" even under a thin bar, and centred on it.
+  date: {
+    alignSelf: "center",
+    width: 56,
+    marginTop: 4,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
 });

@@ -237,8 +237,31 @@ describe("the landing page counts", () => {
     expect(days[1]).toEqual({ date: addDays(today(), -1), counts: { visit: 7 } });
   });
 
+  it("shows the last 24 hours, up to now, with who joined", async () => {
+    type Hour = { at: string; visits: number; starts: number; new_accounts: number };
+    const hours = () => call<Hour[]>(user, session, "admin_hours()");
+    await unlock(user, session);
+    const before = await hours();
+    await count(["visit", "start"]);
+    await count(["visit"]);
+    const joined = await createUser();
+    await owner("update auth.users set created_at = now() - interval '5 hours' where id = $1", [
+      joined,
+    ]);
+    await owner(`insert into private.landing_counts (hour, event, count) values
+      (date_trunc('hour', now() - interval '23 hours'), 'visit', 7),
+      (date_trunc('hour', now() - interval '24 hours'), 'visit', 9)`);
+    const after = await hours();
+    expect(after).toHaveLength(24);
+    expect(after.map((h) => h.visits)).toEqual([7, ...Array<number>(22).fill(0), 2]);
+    expect(after.at(-1)?.starts).toBe(1);
+    expect(Date.now() - Date.parse(after.at(-1)?.at ?? "")).toBeLessThan(3_600_000);
+    expect(after.at(-6)?.new_accounts).toBe((before.at(-6)?.new_accounts ?? 0) + 1);
+  });
+
   it("shows them only to admins", async () => {
     expect((await errorFrom(landing())).message).toBe("admin_locked");
+    expect((await errorFrom(call(user, session, "admin_hours()"))).message).toBe("admin_locked");
   });
 
   it("takes them only from the server, and only the names it knows", async () => {
