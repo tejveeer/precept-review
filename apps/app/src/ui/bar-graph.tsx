@@ -97,8 +97,52 @@ export function BarGraph({
   );
 }
 
+/** Named counts, each a bar for its share of the whole. Every number is written out. */
+export function ShareBars({
+  bars,
+  whole,
+}: {
+  bars: { name: string; value: number }[];
+  whole: number;
+}) {
+  const theme = useTheme();
+  return (
+    <View role="list" style={styles.shares}>
+      {bars.map(({ name, value }) => {
+        const share = whole > 0 ? Math.min(1, value / whole) : 0;
+        return (
+          <View key={name} role="listitem" style={styles.share}>
+            <View style={styles.named}>
+              <Text style={styles.name}>{name}</Text>
+              <Text style={styles.number}>
+                <Text variant="item">{value}</Text>
+                {whole > 0 ? ` · ${String(Math.round(share * 100))}%` : ""}
+              </Text>
+            </View>
+            <View aria-hidden style={[styles.track, { backgroundColor: theme.line }]}>
+              <View
+                style={[
+                  styles.part,
+                  { width: `${String(share * 100)}%` as `${number}%`, backgroundColor: theme.ink },
+                ]}
+              />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   graph: { gap: 16 },
+  shares: { gap: 16 },
+  share: { gap: 6 },
+  named: { flexDirection: "row", alignItems: "baseline", gap: 12 },
+  name: { flex: 1 },
+  number: { fontVariant: ["tabular-nums"] },
+  track: { height: 8 },
+  part: { height: 8, borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   plot: { flexDirection: "row", gap: 8 },
   // The numbers sit level with their lines.
   scale: { height: HEIGHT + 21, marginTop: -10.5, justifyContent: "space-between" },

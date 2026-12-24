@@ -60,6 +60,54 @@ const ask = async (send: typeof fetch, env = ENV, init: RequestInit = {}) => {
   return { status: response.status, body: (await response.json()) as unknown };
 };
 
+describe("counting a visit to the landing page", () => {
+  const BROWSER = {
+    "User-Agent": "Mozilla/5.0 (iPhone) Safari/604.1",
+    "Sec-Fetch-Site": "same-origin",
+    Cookie: "private",
+    "CF-Connecting-IP": "192.0.2.1",
+  };
+  const visit = (send: typeof fetch, init: RequestInit = {}, env = ENV) =>
+    handle(
+      new Request("https://app.test/api/count-landing", {
+        method: "POST",
+        headers: BROWSER,
+        body: JSON.stringify(["visit", "start"]),
+        ...init,
+      }),
+      env,
+      send,
+    );
+
+  it("passes on what happened, and nothing about the visitor", async () => {
+    const { sent, send } = outside(VERDICT);
+    expect((await visit(send)).status).toBe(200);
+    expect(sent.map((s) => s.url)).toEqual(["https://database.test/rest/v1/rpc/count_landing"]);
+    expect(sent[0]?.body).toEqual({ key: ENV.REVIEW_KEY, events: ["visit", "start"] });
+    expect([...(sent[0]?.headers.keys() ?? [])]).toEqual(["apikey", "content-type"]);
+  });
+
+  it("leaves out programs, other sites, and anything too long or not JSON", async () => {
+    const { sent, send } = outside(VERDICT);
+    const status = async (init: RequestInit) => (await visit(send, init)).status;
+    expect(await status({ headers: { ...BROWSER, "User-Agent": "Googlebot/2.1" } })).toBe(403);
+    expect(await status({ headers: { ...BROWSER, "Sec-Fetch-Site": "cross-site" } })).toBe(403);
+    expect(await status({ headers: {} })).toBe(403);
+    expect(await status({ method: "GET", body: null })).toBe(405);
+    expect(await status({ body: JSON.stringify(["x".repeat(400)]) })).toBe(400);
+    expect(await status({ body: "not JSON" })).toBe(400);
+    expect(sent).toEqual([]);
+  });
+
+  it("counts nothing while the key is missing", async () => {
+    const env = { ...ENV };
+    delete env.REVIEW_KEY;
+    const { sent, send } = outside(VERDICT);
+    expect((await visit(send, {}, env)).status).toBe(200);
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("checking a request", () => {
   it("publishes the new wording, as the person who asked", async () => {
     const { sent, send } = outside(VERDICT);

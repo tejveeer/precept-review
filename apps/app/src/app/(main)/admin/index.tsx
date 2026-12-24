@@ -2,12 +2,19 @@ import { todayIn, type PlainDate } from "@precept-review/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useAccount } from "../../../data/account";
-import { changeAdminPassword, loadOverview, lockAdmin, type Overview } from "../../../data/admin";
+import {
+  changeAdminPassword,
+  loadOverview,
+  lockAdmin,
+  type Landing,
+  type LandingEvent,
+  type Overview,
+} from "../../../data/admin";
 import { explain } from "../../../data/errors";
 import { useNews } from "../../../data/meta";
 import { BUILD } from "../../../data/report";
 import { AdminHeading, AdminPage, Facts, Section, Table } from "../../../ui/admin";
-import { BarGraph } from "../../../ui/bar-graph";
+import { BarGraph, ShareBars } from "../../../ui/bar-graph";
 import { Button, Field, Notice, Problem, Stack, Text, useTask } from "../../../ui/controls";
 import { monthDay, shortDate } from "../../../ui/dates";
 import { MetaPages } from "../../../ui/meta-pages";
@@ -30,7 +37,7 @@ function Contents({
   at,
   reload,
 }: {
-  overview: Overview;
+  overview: Overview & { landing: Landing };
   at: Date;
   reload: () => Promise<void>;
 }) {
@@ -78,6 +85,8 @@ function Contents({
           }}
         />
       </Section>
+
+      <LandingPage landing={overview.landing} today={today} dayWords={dayWords} />
 
       <Section title="New people">
         <BarGraph
@@ -170,6 +179,88 @@ function Contents({
         )}
       </Section>
     </Stack>
+  );
+}
+
+const PARTS: [LandingEvent, string][] = [
+  ["choose", "Choose your precepts"],
+  ["record", "Record each day"],
+  ["week", "Review your week"],
+  ["month", "Or your whole month"],
+  ["questions", "Questions"],
+  ["end", "Start with today, the end"],
+];
+const PRESSES: [LandingEvent, string][] = [
+  ["start_top", "Start reviewing, at the top"],
+  ["start_end", "Start reviewing, at the end"],
+  ["sign_in", "Sign in"],
+  ["source_top", "Open source, at the top"],
+  ["source_end", "Open source, at the end"],
+  ["demo", "Anything in the example"],
+];
+
+function LandingPage({
+  landing,
+  today,
+  dayWords,
+}: {
+  landing: Landing;
+  today: PlainDate;
+  dayWords: (date: PlainDate) => string;
+}) {
+  const daily = (event: LandingEvent) =>
+    landing.map((d) => ({ date: d.date, value: d.counts[event] ?? 0 })).reverse();
+  const total = (event: LandingEvent) => daily(event).reduce((sum, d) => sum + d.value, 0);
+  const visits = total("visit");
+  const bars = (events: [LandingEvent, string][]) =>
+    events.map(([event, name]) => ({ name, value: total(event) }));
+  return (
+    <>
+      <Section title="Landing page visits">
+        <BarGraph
+          label="Landing page visits each day, last 14 days"
+          bars={daily("visit")}
+          today={today}
+          describe={(date) => `visited ${dayWords(date)}`}
+        />
+      </Section>
+
+      <Section title="Pressed Start reviewing or Sign in">
+        <BarGraph
+          label="Visits that pressed Start reviewing or Sign in each day, last 14 days"
+          bars={daily("start")}
+          today={today}
+          describe={(date) => {
+            const of = landing.find((d) => d.date === date)?.counts.visit ?? 0;
+            return `${of > 0 ? `of ${String(of)} ` : ""}pressed ${dayWords(date)}`;
+          }}
+        />
+      </Section>
+
+      <Section title="How far down the landing page">
+        <ShareBars bars={bars(PARTS)} whole={visits} />
+      </Section>
+
+      <Section title="What was pressed on the landing page">
+        <ShareBars bars={bars(PRESSES)} whole={visits} />
+        <Text variant="small" muted>
+          Visits in the last 14 days, and their share of all visits. Each counts once a visit.
+          Someone who comes back is a new visit, and people already signed in aren’t counted.
+        </Text>
+      </Section>
+
+      <Section title="Landing page, last 14 days">
+        <Table
+          label="Landing page, last 14 days"
+          columns={["Day", "Visits", "Reached the end", "Pressed start"]}
+          rows={landing.map(({ date, counts }) => ({
+            key: date,
+            cells: [monthDay(date, today), counts.visit ?? 0, counts.end ?? 0, counts.start ?? 0],
+            quiet: !counts.visit,
+          }))}
+        />
+      </Section>
+    </>
   );
 }
 
