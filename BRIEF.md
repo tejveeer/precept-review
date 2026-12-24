@@ -8,7 +8,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 ## 1. Scope
 
-**In v1:** everything the current page does (section 4), plus sign-up, first-run setup, data export, account deletion, the choice to lock a journal with a key only its writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
+**In v1:** everything the current page does (section 4), plus optional sign-in, first-run setup, data export, account deletion, the choice to lock a journal with a key only its writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
 
 **Not in v1:** payments, donations, ads, social features beyond requests and their comments in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
 
@@ -67,13 +67,13 @@ Constraints, enforced in the database:
 - Length limits: title 120, boundary 500, observation 2,000.
 - All private user data cascades on deletion of the auth user. What was shared in Meta stays without its writer.
 
-Dates are plain dates, never timestamps. "Today" comes from the user's profile time zone. Default it from the device at sign-up and let the user change it.
+Dates are plain dates, never timestamps. "Today" comes from the user's profile time zone. Default it from the device in the first run and let the user change it.
 
 ### Access rules
 
 - Row-level security on every table: `user_id = auth.uid()`. Users have no permission to delete rows; history goes only with the account.
 - Multi-row changes go through SQL functions that run as the caller (`security invoker`) in one transaction: `save_day`, `change_precepts`, `reorder_precepts`, and for locked journals `save_locked_day`, `change_locked_precepts`, `set_journal_lock`.
-- Revoke table access from the anonymous role.
+- Revoke table access from the anonymous role. Signed-out visitors can only read the list of time zones and add to the landing page's counts.
 - **Automated tests with two users** must prove that neither can read, write, link to or delete the other's rows. A failure blocks merging.
 
 ## 4. Features carried over
@@ -126,7 +126,7 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 
 ### Settings
 
-- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, encryption, start over) and Account (who is signed in, sign out, delete account).
+- Three groups: Preferences (time zone, appearance, the view Review opens on, tour), Your data (save a copy, encryption, start over) and Account (who is signed in, sign out, delete account). Without signing in, Account only offers to sign in, and there is no encryption.
 - Every line has the same form: what it is, how it stands, and one action at the end. New settings join a group in that form.
 
 ### Look
@@ -155,18 +155,24 @@ Quick and calm; people use this daily, so nothing should make them wait.
 
 ## 5. New features
 
+- **Without signing in:** signing in is optional. "Start reviewing" opens the first run directly, and the journal is kept in the browser's local storage, never sent.
+  - Record, Review, Precepts, Settings and Export work the same. The rules are in `packages/core/src/device-journal.ts` and match the database's. Meta needs an account, so its tab offers to sign in.
+  - Say plainly that such a journal is only on this device, that clearing the browser's data erases it, and that signing in brings it to other devices.
+  - Signing in on a device that holds a journal asks what to do with it, before anything is sent. It can move to the account, encrypted first if the person wants, or be erased. "Not now" signs out again and leaves it as it was.
+  - If the account already has a journal, the two are joined and nothing in the account is replaced. A precept with the same title is the same one, in the account's wording. Where both have a review of a precept on a day, the account's stays.
+  - The move is saved whole or not at all, and can safely be sent twice. The device's copy is erased only after that.
 - **Sign-in:** OAuth only, through Supabase Auth. No passwords in v1.
   - Google only, on web and Android.
-  - On the web there is no sign-in page. Signed-out visitors always land on the landing page, whose buttons go straight to Google.
+  - On the web there is no sign-in page. Visitors with no journal on the device always land on the landing page, whose "Sign in" goes straight to Google.
   - On the web, Google returns to `precepts.me` itself, so that is the name people see. The app checks the state and a one-time nonce, and passes Google's signed answer to Supabase. Elsewhere, use the PKCE flow. Keep an exact allowlist of redirect addresses. Request only basic identity (email and profile); store the email and discard the name and photo.
   - Provider secrets live in Supabase and local environment files, never in the repo or a client.
 - **First run:** one step at a time, over one photograph that fills the screen, with the landing page's texture and movement. Nothing is saved until the end, and Back works at every step.
   1. Choose where to start: five precepts, eight precepts or custom. Only the choice, with none of the precepts shown yet. An arrow after each one shows that it leads somewhere.
   2. The precepts of that choice, changed in place: reword, write a boundary, remove, add, and drag into order by a handle that is always there. Custom starts empty. The wording is in `starting-precepts.ts` in `packages/core`. They have no boundaries; those are for each person to write. They are ordinary precepts afterwards.
   3. Time zone, found from their location if they allow it. The place is looked up on the device, never sent or kept. Otherwise it starts as the device's, and they can choose another.
-  4. Whether to encrypt the journal with a key of their own (section 8). Continuing without is one click away.
+  4. Only when signed in: whether to encrypt the journal with a key of their own (section 8). Continuing without is one click away.
   5. Everything once more, with links to the terms and privacy policy, then the app opens.
-- **Tour:** starts by itself after sign-up, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. In Review it shows made-up weeks and a month of those precepts, marked as examples and never saved: the week as a whole, then a square, a whole day and a precept with what was written, then the month. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
+- **Tour:** starts by itself after the first run, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. People who aren't signed in are also shown where to sign in. In Review it shows made-up weeks and a month of those precepts, marked as examples and never saved: the week as a whole, then a square, a whole day and a precept with what was written, then the month. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
 - **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away, and all start open.
   - The list shows only a headline of a few words for each request, such as "MCP design". Selecting it opens the request's own page within Meta, with the description and comments.
   - Anyone signed in can ask for a bug fix, a feature or something else, in up to 300 characters and ten times a day. They cannot take it back. Anyone can upvote, and undo it, until it is completed.
@@ -215,12 +221,12 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
-- **Admin page:** `/admin` in the app. Admin accounts open it from Meta, as Observability, with only their normal sign-in. Any other account needs the admin password, which can be changed on the page. One superadmin, set when deploying and never named in the code, is the only one who can add or remove admins, on `/admin/accounts`. It shows totals (accounts, reviewing, errors, versions), graphs of the landing page's visits and presses and of how many people joined in each of the last 24 hours, and of how many were retained on each of the last 14 days, and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Someone is retained on a day when they saved a review on it and on the day before. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
+- **Admin page:** `/admin` in the app. Admin accounts open it from Meta, as Observability, with only their normal sign-in. Any other account needs the admin password, which can be changed on the page. One superadmin, set when deploying and never named in the code, is the only one who can add or remove admins, on `/admin/accounts`. It shows totals (accounts, reviewing, errors, versions), graphs of the landing page's visits and presses and of how many people joined in each of the last 24 hours, and of how many were retained on each of the last 14 days, and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. People who don't sign in are never counted there, because nothing about them is sent. Someone is retained on a day when they saved a review on it and on the day before. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
 - **Analytics:** cookieless, public site only. The landing page counts visits, how far down they go and which buttons they press, each once a visit, as hourly totals kept for a year. They never say who, and are shown on the admin page. Cloudflare Web Analytics adds where visitors come from; its script is only on the public site, never in the app.
 
 ## 8. Privacy
 
-Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write. No ad or tracking SDKs. The text, kind and images of a request made in Meta go to Anthropic to be checked, without saying who wrote it; comments, precepts, statuses and observations are never sent. The privacy policy and store privacy forms must match actual behaviour.
+Entries can be very personal, and here they also reveal religious belief and may touch on sexual conduct and intoxicants. Many privacy laws give such data extra protection, so ask for clear consent before the public launch and get the privacy policy checked. Collect only email, time zone and what users write, and none of it from people who don't sign in. No ad or tracking SDKs. The text, kind and images of a request made in Meta go to Anthropic to be checked, without saying who wrote it; comments, precepts, statuses and observations are never sent. The privacy policy and store privacy forms must match actual behaviour.
 
 ### Locked journals
 

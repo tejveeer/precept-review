@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useTour, type Place } from "../data/tour";
-import { TOUR, type TourStep, type TourTargetName } from "../data/tour-steps";
+import { type TourStep, type TourTargetName } from "../data/tour-steps";
 import { Text } from "./controls";
 import { COLUMN, useLayout } from "./layout";
 import { useReveal, type RevealTo } from "./screen";
@@ -79,7 +79,7 @@ const EASE = Easing.out(Easing.cubic);
 
 /** Pales the page around one thing, as Review does around a square, and says a few words beside it. */
 export function Tour() {
-  const { step, index, place, next, end } = useTour();
+  const { length, step, index, place, next, end } = useTour();
   const router = useRouter();
   const { gutter } = useLayout();
   const area = useRef<ViewRef>(null);
@@ -115,7 +115,7 @@ export function Tour() {
   const fade = useAnimatedStyle(() => ({ opacity: shown.get() }));
 
   if (!step) return null;
-  const last = index === TOUR.length - 1;
+  const last = index === length - 1;
   const height = frame?.height ?? 0;
   const top = place && frame ? Math.max(0, place.y - frame.y - AIR) : height;
   const bottom = place && frame ? Math.min(height, place.y - frame.y + place.height + AIR) : height;
@@ -146,7 +146,7 @@ export function Tour() {
           >
             <Card
               step={step}
-              count={`${String(index + 1)} of ${String(TOUR.length)}`}
+              count={`${String(index + 1)} of ${String(length)}`}
               last={last}
               onNext={() => {
                 if (!last) next();

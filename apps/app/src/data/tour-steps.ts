@@ -11,6 +11,8 @@ export interface TourStep {
   about: string;
   /** What each status means, said once. */
   meanings?: Readonly<Record<Status, string>>;
+  /** Only for people who aren't signed in. */
+  onDevice?: true;
   /** Shows made-up reviews of the person's own precepts, since a new Review is empty. */
   example?: "week" | "square" | "day" | "precept" | "month";
 }
@@ -75,11 +77,22 @@ export const TOUR = [
     about: "Export a copy of all your precepts and reviews whenever you like.",
   },
   {
+    tab: "/settings",
+    target: "sign-in",
+    title: "Your journal is on this device.",
+    about: "Sign in here whenever you want it on your other devices too.",
+    onDevice: true,
+  },
+  {
     tab: "/meta",
     target: "requests",
     title: "Help shape the app.",
     about: "Ask for a change, or upvote what others ask for.",
   },
 ] as const satisfies readonly TourStep[];
+
+/** The steps for someone who is signed in, or isn't. */
+export const tourFor = (local: boolean): readonly (typeof TOUR)[number][] =>
+  TOUR.filter((step) => local || !("onDevice" in step));
 
 export type TourTargetName = (typeof TOUR)[number]["target"];

@@ -1,8 +1,10 @@
 import {
   changePreceptsOperations,
   exportHistory,
+  planMove,
   type saveDayEntries,
   type Assessment,
+  type DeviceJournal,
   type PlainDate,
   type PreceptOperation,
   type PreceptVersion,
@@ -23,6 +25,7 @@ import {
   rememberJournal,
   type Journal,
 } from "./journal";
+import { LAST_DAY, type JournalStore } from "./journal-store";
 import { supabase } from "./supabase";
 
 export interface Account {
@@ -69,6 +72,7 @@ export async function loadAccount(userId: string): Promise<Account> {
 
 /** The API returns at most this many rows at a time. */
 const PAGE = 1000;
+const FIRST_DAY: PlainDate = "0001-01-01";
 
 /**
  * The locked text of what was last loaded, by precept, or by precept and day. Saving sends it back,
@@ -156,12 +160,12 @@ function preceptOf(versionId: string): string {
   return id;
 }
 
-export async function saveTimeZone(userId: string, timezone: string): Promise<void> {
+async function saveTimeZone(userId: string, timezone: string): Promise<void> {
   const { error } = await supabase.from("profiles").upsert({ user_id: userId, timezone });
   if (error) throw error;
 }
 
-export async function changePrecepts(
+async function changePrecepts(
   operations: readonly PreceptOperation[],
   versions: readonly PreceptVersion[],
 ): Promise<void> {
@@ -215,7 +219,7 @@ async function changeLockedPrecepts(
   if (error) throw error;
 }
 
-export async function reorderPrecepts(preceptIds: readonly string[]): Promise<void> {
+async function reorderPrecepts(preceptIds: readonly string[]): Promise<void> {
   const { error } = await supabase.rpc("reorder_precepts", { precept_ids: preceptIds });
   if (error) throw error;
 }
@@ -246,11 +250,7 @@ const readAssessments = (
     }),
   );
 
-/** Every assessment on or after a date. */
-export const loadAssessmentsFrom = (date: PlainDate) => loadAssessments(date, "9999-12-31");
-
-/** Every assessment from one date to another, both included. */
-export async function loadAssessments(from: PlainDate, to: PlainDate): Promise<Assessment[]> {
+async function loadAssessments(from: PlainDate, to: PlainDate): Promise<Assessment[]> {
   const rows = await loadAssessmentRows(from, to);
   // A precept added on another device since the list was loaded.
   if (rows.some((row) => row.locked !== null && !preceptIds.has(row.version_id)))
@@ -276,8 +276,7 @@ async function loadAssessmentRows(from: PlainDate, to: PlainDate): Promise<Asses
   return rows;
 }
 
-/** Saves one day's review, all of it or none of it, and returns that day's assessments. */
-export async function saveDay(
+async function saveDay(
   day: PlainDate,
   entries: ReturnType<typeof saveDayEntries>,
 ): Promise<Assessment[]> {
@@ -303,10 +302,9 @@ export async function saveDay(
   return readAssessments(saved.data as AssessmentRow[], journal);
 }
 
-/** Every precept and review the user has saved, as the text of one file. */
-export async function loadHistoryFile(): Promise<string> {
+async function loadHistoryFile(): Promise<string> {
   // Reviews first: a precept added in between is then only listed without reviews.
-  const assessments = await loadAssessments("0001-01-01", "9999-12-31");
+  const assessments = await loadAssessments(FIRST_DAY, LAST_DAY);
   return exportHistory(await readVersions(await loadVersionRows(), openedJournal()), assessments);
 }
 
@@ -317,7 +315,7 @@ export async function loadHistoryFile(): Promise<string> {
 export async function setJournalLock(next: Journal | null, current: string | null): Promise<void> {
   const journal = openedJournal();
   const versionRows = await loadVersionRows();
-  const reviewRows = await loadAssessmentRows("0001-01-01", "9999-12-31");
+  const reviewRows = await loadAssessmentRows(FIRST_DAY, LAST_DAY);
   const [versions, reviews] = await Promise.all([
     readVersions(versionRows, journal),
     readAssessments(reviewRows, journal),
@@ -366,8 +364,60 @@ function check(before: object, after: object): void {
 
 const restore = (journal: Journal | null) => (journal ? rememberJournal(journal) : forgetJournal());
 
+/**
+ * Adds a journal kept on this device to the account, all of it or none of it. It is locked first if
+ * the account's is. Sending the same one twice is safe.
+ */
+export async function addDeviceJournal(device: DeviceJournal): Promise<void> {
+  const rows = await loadVersionRows();
+  const journal = openedJournal();
+  const { precepts, reviews } = planMove(device, {
+    versions: await readVersions(rows, journal),
+    assessments: await loadAssessments(FIRST_DAY, LAST_DAY),
+  });
+  const preceptFor = new Map([
+    ...rows.map((row) => [row.id, row.precept_id] as const),
+    ...precepts.map((v) => [v.id, v.preceptId] as const),
+  ]);
+  const { error } = await supabase.rpc("add_device_journal", {
+    lock: journal?.lock ?? null,
+    precepts: await Promise.all(
+      precepts.map(async ({ id, preceptId, title, boundary, effectiveFrom, retiredOn }) => ({
+        precept_id: preceptId,
+        version_id: id,
+        effective_from: effectiveFrom,
+        retired_on: retiredOn,
+        ...(journal
+          ? {
+              locked: await lockPrecept(
+                journal.key,
+                { userId: journal.userId, preceptId },
+                { title, boundary },
+              ),
+            }
+          : { title, boundary }),
+      })),
+    ),
+    reviews: await Promise.all(
+      reviews.map(async ({ versionId, date, status, observation }) => {
+        const preceptId = preceptFor.get(versionId);
+        if (!preceptId) throw new Error("stale");
+        const place = journal && { userId: journal.userId, preceptId, date };
+        return {
+          version_id: versionId,
+          date,
+          ...(place
+            ? { locked: await lockReview(journal.key, place, { status, observation }) }
+            : { status, observation }),
+        };
+      }),
+    ),
+  });
+  if (error) throw error;
+}
+
 /** Deletes every precept, review and setting the user has. Their sign-in stays. */
-export async function eraseMyData(): Promise<void> {
+async function eraseMyData(): Promise<void> {
   const { error } = await supabase.rpc("erase_my_data");
   if (error) throw error;
 }
@@ -383,3 +433,17 @@ export async function loadTimeZones(): Promise<string[]> {
   if (zones.error) throw zones.error;
   return zones.data as string[];
 }
+
+/** The journal of a signed-in person. */
+export const accountStore = (userId: string): JournalStore => ({
+  loadAssessments,
+  saveDay,
+  loadHistoryFile,
+  saveTimeZone: (timeZone) => saveTimeZone(userId, timeZone),
+  changePrecepts,
+  reorderPrecepts,
+  erase: async () => {
+    await eraseMyData();
+    await forgetJournal();
+  },
+});

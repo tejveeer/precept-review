@@ -11,8 +11,8 @@ import {
 
 const landing = (page: Page) => page.getByRole("link", { name: "Start reviewing" }).first();
 
-test("signed-out visitors always see the landing page", async ({ page }) => {
-  for (const path of ["/", "/precepts", "/settings", "/welcome", "/sign-in", "/nowhere"]) {
+test("visitors with no journal always see the landing page", async ({ page }) => {
+  for (const path of ["/", "/precepts", "/settings", "/nowhere"]) {
     await page.goto(path);
     await expect(landing(page)).toBeVisible();
     await expect(page).toHaveURL("/");
@@ -29,6 +29,29 @@ test("a broken sign-in is explained, without repeating the address", async ({ pa
     await expect(page.getByRole("alert")).toHaveText("Google sign-in didn’t work. Try again.");
     await expect(page).toHaveURL("/");
   }
+});
+
+test("a journal can be kept on the device, without signing in", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (/\/(rest|auth)\/v1\//.test(request.url())) asked.push(request.url());
+  });
+  await page.goto("/");
+  await landing(page).click();
+  await page.getByRole("button", { name: "Five precepts" }).click();
+  await finish(page);
+  await page.getByRole("button", { name: "Skip the tour" }).click();
+  await page.getByRole("button", { name: "Stable" }).first().click();
+  await page.getByRole("button", { name: "Save review" }).click();
+  await expect(page.getByText("4 not assessed")).toBeVisible();
+  // The landing page opens the app from now on.
+  await page.goto("/");
+  await expect(page).toHaveURL("/record");
+  await expect(page.getByText("4 not assessed")).toBeVisible();
+  await page.getByRole("link", { name: "Meta" }).click();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expectAccessible(page);
+  expect(asked).toEqual([]);
 });
 
 const FIVE = ["No killing", "No stealing", "No cheating", "No lying", "No intoxicants"];

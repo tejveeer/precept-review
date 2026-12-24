@@ -10,8 +10,8 @@ import {
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
-import { loadAssessmentsFrom } from "../../data/api";
 import { explain } from "../../data/errors";
+import { LAST_DAY } from "../../data/journal-store";
 import {
   EMPTY_DRAFT,
   usePreceptDraft,
@@ -26,7 +26,7 @@ import { useTheme } from "../../ui/theme";
 import { TourTarget } from "../../ui/tour";
 
 export default function Precepts() {
-  const { versions, timeZone, changePrecepts, reorderPrecepts } = useAccount();
+  const { versions, timeZone, store, changePrecepts, reorderPrecepts } = useAccount();
   const { draft, update } = usePreceptDraft();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [saved, setSaved] = useState<string | null>(null);
@@ -106,7 +106,7 @@ export default function Precepts() {
     );
     const plan = planChanges({
       versions,
-      assessments: await loadAssessmentsFrom(today),
+      assessments: await store.loadAssessments(today, LAST_DAY),
       today,
       edits,
     });

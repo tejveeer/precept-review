@@ -131,17 +131,19 @@ const NewsContext = createContext<NewsContextValue | null>(null);
 
 /** What changed in the app. It is only extra, so when it can't load, nothing is said about it. */
 export function NewsProvider({ children }: { children: ReactNode }) {
-  const { userId } = useAccount();
+  const { userId, local } = useAccount();
   const [loaded, setLoaded] = useState<{ userId: string; news: News }>();
   const asked = useRef(0);
 
   const refresh = useCallback(async () => {
+    // Meta is for people who are signed in, and nothing is asked for anyone else.
+    if (local) return;
     const turn = ++asked.current;
     // After a failure it is asked for again the next time someone comes back to the app.
     const news = await call<News>("meta_news", { every_kind: true }).catch(() => null);
     // Only the latest answer counts, so an old one can't bring back a cleared number.
     if (news && turn === asked.current) setLoaded({ userId, news });
-  }, [userId]);
+  }, [userId, local]);
 
   useEffect(() => {
     void refresh();

@@ -1,15 +1,15 @@
 import { todayIn } from "@precept-review/core";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { useAccount } from "../../data/account";
-import { loadHistoryFile } from "../../data/api";
 import { explain } from "../../data/errors";
 import { CAN_LOCK } from "../../data/journal";
+import type { JournalStore } from "../../data/journal-store";
 import { useReviewDraft } from "../../data/review-draft";
 import { chooseDefaultView, useDefaultView } from "../../data/review-view";
 import { saveFile } from "../../data/save-file";
-import { deleteAccount, signOut, useSession } from "../../data/session";
+import { deleteAccount, signIn, signInProblem, signOut, useSession } from "../../data/session";
 import { useTour } from "../../data/tour";
 import { chooseAppearance, useAppearance } from "../../ui/appearance";
 import { Button, Notice, Problem, Row, Stack, Text, useTask } from "../../ui/controls";
@@ -20,12 +20,10 @@ import { TourTarget } from "../../ui/tour";
 
 /** Three groups of the same kind of line: what it is, how it stands, and one action. */
 export default function Settings() {
-  const session = useSession();
-  const { timeZone, setTimeZone } = useAccount();
+  const { timeZone, setTimeZone, local } = useAccount();
   const { start } = useTour();
   const zone = timeZone ?? "UTC";
   const timeZoneTask = useTask(explain);
-  const signOutTask = useTask(explain);
   return (
     <Screen underHeader>
       <Stack gap={40}>
@@ -50,23 +48,20 @@ export default function Settings() {
           <TourTarget name="export">
             <ExportData timeZone={zone} />
           </TourTarget>
-          {CAN_LOCK ? <Encryption /> : null}
+          {CAN_LOCK && !local ? <Encryption /> : null}
           <StartOver />
         </Group>
         <Group name="Account">
-          <Row name="Signed in as" detail={session?.user.email ?? ""}>
-            <Button
-              kind="quiet"
-              label="Sign out"
-              end
-              disabled={signOutTask.busy}
-              onPress={() => {
-                signOutTask.run(signOut);
-              }}
-            />
-          </Row>
-          <Problem message={signOutTask.problem} />
-          <DeleteAccount timeZone={zone} />
+          {local ? (
+            <TourTarget name="sign-in">
+              <SignIn />
+            </TourTarget>
+          ) : (
+            <>
+              <SignedIn />
+              <DeleteAccount timeZone={zone} />
+            </>
+          )}
         </Group>
       </Stack>
     </Screen>
@@ -83,6 +78,52 @@ const Group = ({ name, children }: { name: string; children: ReactNode }) => (
     </Stack>
   </View>
 );
+
+/** For a journal that is only on this device. */
+function SignIn() {
+  const { reason } = useLocalSearchParams<{ reason?: string }>();
+  const { busy, problem, run } = useTask(explain);
+  return (
+    <>
+      <Row
+        name="Not signed in"
+        detail="Your journal is only on this device, and clearing the browser’s data erases it. Sign in to keep it in an account and use it on your other devices."
+      >
+        <Button
+          label={busy ? "Opening…" : "Sign in"}
+          end
+          accessibilityLabel={busy ? "Opening…" : "Sign in with Google"}
+          disabled={busy}
+          onPress={() => {
+            run(signIn);
+          }}
+        />
+      </Row>
+      <Problem message={problem ?? signInProblem(reason)} />
+    </>
+  );
+}
+
+function SignedIn() {
+  const session = useSession();
+  const { busy, problem, run } = useTask(explain);
+  return (
+    <>
+      <Row name="Signed in as" detail={session?.user.email ?? ""}>
+        <Button
+          kind="quiet"
+          label="Sign out"
+          end
+          disabled={busy}
+          onPress={() => {
+            run(signOut);
+          }}
+        />
+      </Row>
+      <Problem message={problem} />
+    </>
+  );
+}
 
 function Appearance() {
   const chosen = useAppearance();
@@ -120,11 +161,12 @@ function DefaultView() {
   );
 }
 
-const exportAll = async (timeZone: string) => {
-  await saveFile(`precepts-${todayIn(timeZone)}.csv`, await loadHistoryFile());
+const exportAll = async (store: JournalStore, timeZone: string) => {
+  await saveFile(`precepts-${todayIn(timeZone)}.csv`, await store.loadHistoryFile());
 };
 
 function ExportData({ timeZone }: { timeZone: string }) {
+  const { store } = useAccount();
   const { busy, problem, run } = useTask(explain);
   return (
     <>
@@ -135,7 +177,7 @@ function ExportData({ timeZone }: { timeZone: string }) {
           accessibilityLabel={busy ? "Exporting…" : "Export your data"}
           disabled={busy}
           onPress={() => {
-            run(() => exportAll(timeZone));
+            run(() => exportAll(store, timeZone));
           }}
         />
       </Row>
@@ -202,7 +244,7 @@ function Encryption() {
 }
 
 function StartOver() {
-  const { eraseData } = useAccount();
+  const { eraseData, local } = useAccount();
   const { busy, problem, run } = useTask(explain);
   const [confirming, setConfirming] = useState(false);
   const router = useRouter();
@@ -224,8 +266,9 @@ function StartOver() {
       {confirming ? (
         <Notice>
           <Text>
-            This permanently deletes all your precepts and reviews, on every device. It can’t be
-            undone. You stay signed in and start again with the five precepts.
+            {local
+              ? "This permanently deletes all your precepts and reviews from this device. It can’t be undone."
+              : "This permanently deletes all your precepts and reviews, on every device. It can’t be undone. You stay signed in and start again with the five precepts."}
           </Text>
           <Button
             kind="primary"
@@ -254,6 +297,7 @@ function StartOver() {
 }
 
 function DeleteAccount({ timeZone }: { timeZone: string }) {
+  const { store } = useAccount();
   const deleting = useTask(explain);
   const exporting = useTask(explain);
   const [confirming, setConfirming] = useState(false);
@@ -283,7 +327,7 @@ function DeleteAccount({ timeZone }: { timeZone: string }) {
             label={exporting.busy ? "Exporting…" : "Export a copy"}
             disabled={busy}
             onPress={() => {
-              exporting.run(() => exportAll(timeZone));
+              exporting.run(() => exportAll(store, timeZone));
             }}
           />
           <Problem message={exporting.problem} />

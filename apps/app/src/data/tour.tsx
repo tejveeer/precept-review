@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useAccount } from "./account";
 import { useReviewDraft } from "./review-draft";
-import { TOUR, type TourStep, type TourTargetName } from "./tour-steps";
+import { tourFor, type TourStep, type TourTargetName } from "./tour-steps";
 
 /** Kept on this device from the end of sign-up until the tour is finished or skipped. */
 const waiting = (userId: string) => `tour-${userId}`;
@@ -30,6 +30,8 @@ export interface Place {
 }
 
 interface Tour {
+  /** How many steps there are. */
+  length: number;
   /** Null when there is no tour. */
   step: TourStep | null;
   index: number;
@@ -48,24 +50,25 @@ const same = (a: Place, b: Place) =>
 
 /** Leads someone through the tabs, one thing at a time. Moving to another tab moves the tour too. */
 export function TourProvider({ children }: { children: ReactNode }) {
-  const { userId } = useAccount();
+  const { userId, local } = useAccount();
+  const steps = useMemo(() => tourFor(local), [local]);
   const { setDay, setAround } = useReviewDraft();
   const router = useRouter();
   const path = usePathname();
   const [index, setIndex] = useState<number | null>(null);
   const [found, setFound] = useState<{ target: string; place: Place } | null>(null);
-  const wanted: TourStep | undefined = index === null ? undefined : TOUR[index];
+  const wanted: TourStep | undefined = index === null ? undefined : steps[index];
   // It waits while another page is open, such as a request's.
   const step = wanted?.tab === path ? wanted : null;
 
   const show = useCallback(
     (to: number) => {
-      const { tab } = TOUR[to] ?? TOUR[0];
+      const tab = steps[to]?.tab ?? "/record";
       setFound(null);
       setIndex(to);
       router.replace(tab);
     },
-    [router],
+    [router, steps],
   );
   const start = useCallback(() => {
     setDay(null);
@@ -92,8 +95,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const [at, setAt] = useState(path);
   if (path !== at) {
     setAt(path);
-    const there = TOUR.findIndex((one) => one.tab === path);
-    if (index !== null && there >= 0 && TOUR[index]?.tab !== path) {
+    const there = steps.findIndex((one) => one.tab === path);
+    if (index !== null && there >= 0 && steps[index]?.tab !== path) {
       setFound(null);
       setIndex(there);
     }
@@ -102,6 +105,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const target = step?.target;
   const value = useMemo(
     (): Tour => ({
+      length: steps.length,
       step,
       index: index ?? 0,
       start,
@@ -120,7 +124,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         );
       },
     }),
-    [step, index, start, show, found, target, userId],
+    [steps, step, index, start, show, found, target, userId],
   );
   return <TourContext value={value}>{children}</TourContext>;
 }

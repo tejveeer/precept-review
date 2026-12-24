@@ -13,9 +13,10 @@ import { AccountProvider, needsFirstRun, useAccountState } from "../data/account
 import { explain } from "../data/errors";
 import { HAS_LANDING, leaveForLanding } from "../data/landing";
 import { watchForCrashes } from "../data/report";
-import { SessionProvider, signOut } from "../data/session";
+import { SessionProvider, signOut, useSession } from "../data/session";
 import { Button, Problem, Stack, Text, useTask } from "../ui/controls";
 import { useTheme } from "../ui/theme";
+import { MoveJournal } from "../ui/move-journal";
 import { Unlock } from "../ui/unlock";
 import { Frame, Loading, Screen } from "../ui/screen";
 
@@ -49,33 +50,37 @@ function Navigation() {
   if (state.status === "loading") return <Loading />;
   if (state.status === "failed") return <LoadFailed message={state.message} />;
   if (state.status === "locked") return <Unlock />;
+  if (state.status === "ready" && state.waiting) return <MoveJournal device={state.waiting} />;
   const signedOut = state.status === "signed_out";
-  if (signedOut && HAS_LANDING && path !== "/start" && path !== "/auth/callback")
-    return <ToLanding />;
+  if (signedOut && HAS_LANDING && !TO_SIGN_IN.includes(path)) return <ToLanding />;
+  // Someone with a journal on this device can still sign in.
+  const canSignIn = signedOut || state.local;
   const firstRun = state.status === "ready" && needsFirstRun(state.account);
-  // Where a page that is no longer allowed gives way to, such as Settings after signing out.
-  const home = signedOut ? "sign-in" : firstRun ? "welcome" : "(main)";
   return (
     <Routes
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}
     >
+      {/* Also where a page that is no longer allowed gives way to, such as Settings after signing out. */}
       <Routes.Screen name="index" />
-      <Routes.Protected guard={signedOut} redirectTo={home}>
+      <Routes.Protected guard={canSignIn} redirectTo="index">
         <Routes.Screen name="sign-in" />
         <Routes.Screen name="start" />
         <Routes.Screen name="auth/callback" />
       </Routes.Protected>
-      <Routes.Protected guard={firstRun} redirectTo={home}>
+      <Routes.Protected guard={firstRun} redirectTo="index">
         <Routes.Screen name="welcome" options={{ contentStyle: { backgroundColor: "#0b0c0e" } }} />
       </Routes.Protected>
-      <Routes.Protected guard={!signedOut && !firstRun} redirectTo={home}>
+      <Routes.Protected guard={!signedOut && !firstRun} redirectTo="index">
         <Routes.Screen name="(main)" />
       </Routes.Protected>
     </Routes>
   );
 }
 
-/** Signed-out visitors belong on the landing page, whatever address they opened. */
+/** Where the landing page's buttons lead, and where Google returns to. */
+const TO_SIGN_IN = ["/start", "/sign-in", "/auth/callback"];
+
+/** Visitors with no journal here belong on the landing page, whatever address they opened. */
 function ToLanding() {
   useEffect(() => {
     leaveForLanding();
@@ -85,6 +90,7 @@ function ToLanding() {
 
 function LoadFailed({ message }: { message: string }) {
   const { reload } = useAccountState();
+  const session = useSession();
   const { busy, problem, run } = useTask(explain);
   return (
     <Screen>
@@ -99,13 +105,15 @@ function LoadFailed({ message }: { message: string }) {
             run(reload);
           }}
         />
-        <Button
-          label="Sign out"
-          disabled={busy}
-          onPress={() => {
-            run(signOut);
-          }}
-        />
+        {session ? (
+          <Button
+            label="Sign out"
+            disabled={busy}
+            onPress={() => {
+              run(signOut);
+            }}
+          />
+        ) : null}
       </Stack>
     </Screen>
   );

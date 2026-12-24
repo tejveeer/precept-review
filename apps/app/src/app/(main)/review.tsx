@@ -17,7 +17,6 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useAccount } from "../../data/account";
-import { loadAssessments } from "../../data/api";
 import { explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { REVIEW_VIEWS, useDefaultView, type ReviewView } from "../../data/review-view";
@@ -85,7 +84,11 @@ export default function ReviewTab() {
   const tourRow = (rows: number) =>
     Math.max(26, Math.min(ROW, Math.floor((height - (compact ? 450 : 405)) / rows) - 3));
   const touring = useTour().step?.example;
-  const { versions, timeZone } = useAccount();
+  const {
+    versions,
+    timeZone,
+    store: { loadAssessments },
+  } = useAccount();
   const review = useReviewDraft();
   const defaultView = useDefaultView();
   // The tour shows both views in turn, whichever someone prefers.
@@ -125,7 +128,7 @@ export default function ReviewTab() {
     return () => {
       current = false;
     };
-  }, [from, to, versions, attempt]);
+  }, [from, to, versions, attempt, loadAssessments]);
 
   const go = (next: PlainDate | null) => {
     setSelected(null);

@@ -1,5 +1,7 @@
-/** Where "Start reviewing" and "Sign in" lead: through the app, straight on to Google. */
+/** Where "Start reviewing" leads: into the app, with no need to sign in. */
 export const START = "/start";
+/** Through the app, straight on to Google. */
+export const SIGN_IN = "/sign-in";
 
 /** The pages named at the bottom of every page. */
 export const PAGES = [
