@@ -19,7 +19,6 @@ import {
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useAccount } from "../../data/account";
-import { loadAssessments, saveDay } from "../../data/api";
 import { AppError, explain } from "../../data/errors";
 import { useReviewDraft } from "../../data/review-draft";
 import { Button, Field, IconButton, Problem, Stack, Text, useTask } from "../../ui/controls";
@@ -32,7 +31,8 @@ import { blow } from "../../ui/wind";
 type Loaded = { day: PlainDate; assessments: Assessment[] } | { day: PlainDate; problem: string };
 
 export default function RecordTab() {
-  const { versions, timeZone, reload } = useAccount();
+  const { versions, timeZone, reload, store } = useAccount();
+  const { loadAssessments, saveDay } = store;
   const review = useReviewDraft();
   const today = todayIn(timeZone ?? "UTC");
   // A day picked before midnight, or before a time zone change, may now be in the future.
@@ -57,7 +57,7 @@ export default function RecordTab() {
     return () => {
       current = false;
     };
-  }, [day, versions, attempt]);
+  }, [day, versions, attempt, loadAssessments]);
 
   const go = (next: PlainDate | null) => {
     setNotice(null);
@@ -155,7 +155,7 @@ export default function RecordTab() {
       if (plan.problem === "changed_elsewhere") {
         review.setDraft(day, plan.draft);
         throw new AppError(
-          `${names(plan.versionIds)} changed on another device. The newer review is shown, with your edits on top. Save again to keep them.`,
+          `${names(plan.versionIds)} changed somewhere else. The newer review is shown, with your edits on top. Save again to keep them.`,
         );
       }
       if (plan.problem === "status_missing")
@@ -182,7 +182,7 @@ export default function RecordTab() {
         setLoaded({ day, assessments: newer });
         review.setDraft(day, rebaseDraft(kept, savedDay(newer, day)));
         throw new AppError(
-          "Something changed on another device just now. The newer review is shown, with your edits on top. Save again to keep them.",
+          "Something changed somewhere else just now. The newer review is shown, with your edits on top. Save again to keep them.",
         );
       }
       if (code === "not_in_effect" || code === "stale") await reload();

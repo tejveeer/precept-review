@@ -10,9 +10,10 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAccount } from "../../data/account";
 import { explain } from "../../data/errors";
 import { START_NAMES, STARTS, useFirstRun, type StartName } from "../../data/first-run";
-import { signOut } from "../../data/session";
+import { signIn, signOut } from "../../data/session";
 import { Button, Problem, Text, useTask } from "../../ui/controls";
 import { useLayout } from "../../ui/layout";
 import { usePress } from "../../ui/press";
@@ -22,6 +23,7 @@ import { useStep } from "../../ui/welcome-page";
 export default function Choose() {
   const { setStart } = useFirstRun();
   const step = useStep();
+  const { local } = useAccount();
   const insets = useSafeAreaInsets();
   const { gutter } = useLayout();
   const { busy, problem, run } = useTask(explain);
@@ -40,11 +42,11 @@ export default function Choose() {
     >
       <View style={styles.out}>
         <Button
-          label="Sign out"
+          label={local ? "Sign in" : "Sign out"}
           end
           disabled={busy}
           onPress={() => {
-            run(signOut);
+            run(local ? signIn : signOut);
           }}
         />
         <Problem message={problem} />

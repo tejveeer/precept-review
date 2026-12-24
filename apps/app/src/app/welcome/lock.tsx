@@ -1,4 +1,5 @@
 import { Redirect } from "expo-router";
+import { useAccount } from "../../data/account";
 import { useFirstRun } from "../../data/first-run";
 import { Button } from "../../ui/controls";
 import { JournalKeyForm } from "../../ui/journal-key";
@@ -8,7 +9,9 @@ import { useStep, WelcomePage } from "../../ui/welcome-page";
 export default function Encrypt() {
   const { start, setJournalKey } = useFirstRun();
   const step = useStep();
-  if (!start) return <Redirect href="/welcome" />;
+  const { local } = useAccount();
+  // A journal that stays on this device is never sent, so there is nothing to encrypt it for yet.
+  if (!start || local) return <Redirect href="/welcome" />;
   const go = (journalKey: string | null) => {
     setJournalKey(journalKey);
     step("/welcome/confirm");

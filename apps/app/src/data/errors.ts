@@ -8,9 +8,9 @@ const LOCK_CHANGED =
   "Your journal was locked or unlocked on another device. Reload the page to continue.";
 
 const MESSAGES: Record<string, string> = {
-  stale: "Something changed on another device. The latest version is shown now, so try again.",
+  stale: "Something changed somewhere else. The latest version is shown now, so try again.",
   title_taken: "You already have a precept with that title.",
-  not_in_effect: "A precept changed on another device. The latest list is shown now.",
+  not_in_effect: "A precept changed somewhere else. The latest list is shown now.",
   future_day: "That day hasn’t started yet in your time zone.",
   request_changed: "That request changed in the meantime. The latest list is shown now.",
   too_many_requests: "You can make ten requests a day. Try again tomorrow.",

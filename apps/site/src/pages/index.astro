@@ -5,7 +5,7 @@ import meadow from "../../../app/assets/pictures/meadow.jpg?url";
 import Head from "../components/Head.astro";
 import Source from "../components/Source.astro";
 import { DAYS, OWN, STATUS_LOOK, SUNDAY, VISITOR, WEEK } from "../example";
-import { PAGES, START } from "../links";
+import { PAGES, SIGN_IN, START } from "../links";
 import "../styles/landing.css";
 
 const title = "Precepts";
@@ -14,6 +14,10 @@ const description =
 
 const QUESTIONS = [
   ["Is it free?", "Yes, all of it."],
+  [
+    "Do I need an account?",
+    "No. Without one, your journal stays on your device. Sign in with Google whenever you want it on your other devices too.",
+  ],
   [
     "Can I change the precepts?",
     "Yes. The first ones are only a start, and every one can be changed.",
@@ -44,8 +48,9 @@ const QUESTIONS = [
           document.documentElement.classList.add("from-app");
         }
         if (sent === "?sign-in-failed") document.documentElement.classList.add("failed");
-        // Someone already signed in came for the app. Supabase keeps the session under this name.
-        else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) {
+        // Someone signed in, or with a journal on this device, came for the app. These are the names
+        // that Supabase and the app (device-journal.ts) keep them under.
+        else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^(sb-.+-auth-token|precepts-journal)$/.test(key))) {
           document.documentElement.classList.add("from-app");
           location.replace("/record");
         }
@@ -60,13 +65,13 @@ const QUESTIONS = [
     <header class="open">
       <nav class="top">
         <Source count="source_top" />
-        <a href={START} data-count="sign_in">Sign in</a>
+        <a href={SIGN_IN} data-count="sign_in">Sign in</a>
       </nav>
       <h1>Precepts</h1>
       <div class="foot">
         <p class="say">Record, review.</p>
         <div class="act">
-          <p class="small free">Free. Android and iOS coming soon.</p>
+          <p class="small free">Free, no account needed. Android and iOS coming soon.</p>
           <p class="small failure" role="alert">Google sign-in didn’t work. Try again.</p>
           <a class="go" href={START} data-count="start_top">Start reviewing</a>
         </div>

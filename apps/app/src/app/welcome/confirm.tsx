@@ -16,6 +16,7 @@ export default function Confirm() {
   const router = useRouter();
   const step = useStep();
   const { start, precepts, timeZone, journalKey, plan } = useFirstRun();
+  const canLock = CAN_LOCK && !account.local;
   const { busy, problem, run } = useTask(explain);
   if (!start || !timeZone) return <Redirect href="/welcome" />;
 
@@ -33,7 +34,7 @@ export default function Confirm() {
   };
 
   return (
-    <WelcomePage back={CAN_LOCK ? "/welcome/lock" : "/welcome/time-zone"} title="All set?">
+    <WelcomePage back={canLock ? "/welcome/lock" : "/welcome/time-zone"} title="All set?">
       <View style={styles.precepts}>
         <View role="list" style={styles.list}>
           {precepts
@@ -66,7 +67,13 @@ export default function Confirm() {
           }}
         />
       </Row>
-      {CAN_LOCK ? (
+      {account.local ? (
+        <Row
+          name="Saved on this device"
+          detail="To use it on your other devices too, sign in later from Settings."
+        />
+      ) : null}
+      {canLock ? (
         <Row name="Encryption" detail={journalKey === null ? "Off" : "On, with your own key"}>
           <Button
             label="Change"

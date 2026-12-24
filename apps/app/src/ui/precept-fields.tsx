@@ -52,6 +52,6 @@ export function explainChange(problem: ChangeProblem): AppError {
     case "title_taken":
       return new AppError(`Two precepts would be called “${problem.title}”.`);
     case "not_editable":
-      return new AppError("A precept changed on another device. Check it and try again.");
+      return new AppError("A precept changed somewhere else. Check it and try again.");
   }
 }

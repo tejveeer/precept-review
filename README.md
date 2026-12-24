@@ -6,7 +6,7 @@ A free, non-profit daily review of the Buddhist precepts, at **[precepts.me](htt
 - **Record each day.** Mark each precept Stable, Fragile or Breached, with an observation if you like.
 - **Review.** See a week or a month at a glance.
 
-It works in any browser. Android comes next, and iOS if there is demand.
+It works in any browser, with no account. Signing in keeps your journal on all your devices. Android comes next, and iOS if there is demand.
 
 ## Run it on your computer
 
@@ -15,7 +15,7 @@ Install [Node 22 or later](https://nodejs.org), [pnpm](https://pnpm.io/installat
     pnpm install
     pnpm local
 
-This starts a local database and opens the app at http://localhost:8081. Choose **Continue as a local tester**; Google sign-in works only on the hosted app. Changes to the code appear as you save them.
+This starts a local database and opens the app at http://localhost:8081. Choose **Start reviewing** to keep a journal in the browser, or **Continue as a local tester** to use an account; Google sign-in works only on the hosted app. Changes to the code appear as you save them.
 
 What you enter stays on your computer and is kept between runs. Press Ctrl+C to stop the app, and run `pnpm local:stop` to stop the database.
 

@@ -278,7 +278,7 @@ export const Row = ({
 }: {
   name: string;
   detail: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) => (
   <View style={styles.row}>
     <View style={styles.rowText}>

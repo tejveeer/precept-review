@@ -1,4 +1,4 @@
-import { Link, Slot, usePathname, type Href } from "expo-router";
+import { Link, Redirect, Slot, usePathname, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAccount } from "../../data/account";
 import { NewsProvider, useNews } from "../../data/meta";
 import { PreceptDraftProvider } from "../../data/precept-draft";
 import { ReviewDraftProvider } from "../../data/review-draft";
@@ -31,6 +32,9 @@ const TABS = [
 const GAP = 28;
 
 export default function MainLayout() {
+  const path = usePathname();
+  // The admin pages need an account, and Meta offers to sign in.
+  const closed = useAccount().local && path.startsWith("/admin");
   return (
     <PreceptDraftProvider>
       <ReviewDraftProvider>
@@ -38,7 +42,7 @@ export default function MainLayout() {
           <TourProvider>
             <View style={styles.fill}>
               <View style={styles.fill}>
-                <Slot />
+                {closed ? <Redirect href="/meta" /> : <Slot />}
                 <Tour />
               </View>
               <PersonalNews />

@@ -60,6 +60,15 @@ export async function signInWithGoogle(): Promise<void> {
   if (result.type === "success") await finishSignIn(new URL(result.url).searchParams);
 }
 
+/** Why someone came back without being signed in. Never shows text taken from the address itself. */
+export const SIGN_IN_PROBLEMS = {
+  cancelled: "Sign-in was cancelled.",
+  failed: "Google sign-in didn’t work. Try again.",
+} as const;
+
+export const signInProblem = (reason: string | undefined): string | null =>
+  reason === "cancelled" || reason === "failed" ? SIGN_IN_PROBLEMS[reason] : null;
+
 /** One made-up account for `pnpm local`. Hosted databases accept only Google. */
 export async function signInLocally(): Promise<void> {
   const tester = { email: "tester@example.test", password: "only-on-this-computer" };
@@ -68,6 +77,9 @@ export async function signInLocally(): Promise<void> {
   const { error: failed } = await supabase.auth.signUp(tester);
   if (failed) throw failed;
 }
+
+/** For every place inside the app that offers to sign in. */
+export const signIn = process.env.EXPO_PUBLIC_LOCAL ? signInLocally : signInWithGoogle;
 
 let finishing: { answer: string; done: Promise<void> } | undefined;
 
@@ -78,7 +90,7 @@ export function finishSignIn(params: URLSearchParams): Promise<void> {
   if (!answer) {
     const cancelled = params.get("error") === "access_denied";
     return Promise.reject(
-      new AppError(cancelled ? "Sign-in was cancelled." : "Google sign-in didn’t work. Try again."),
+      new AppError(cancelled ? SIGN_IN_PROBLEMS.cancelled : SIGN_IN_PROBLEMS.failed),
     );
   }
   // An answer works once, and a screen can run its effects twice.

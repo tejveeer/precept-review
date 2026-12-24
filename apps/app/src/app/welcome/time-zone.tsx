@@ -1,5 +1,6 @@
 import { Redirect } from "expo-router";
 import { useState } from "react";
+import { useAccount } from "../../data/account";
 import { useFirstRun } from "../../data/first-run";
 import { CAN_LOCK } from "../../data/journal";
 import { CAN_LOCATE, deviceTimeZone, locateTimeZone } from "../../data/location";
@@ -11,6 +12,7 @@ import { useStep, WelcomePage } from "../../ui/welcome-page";
 export default function ChooseTimeZone() {
   const { start, timeZone, setTimeZone } = useFirstRun();
   const step = useStep();
+  const { local } = useAccount();
   const [looking, setLooking] = useState(false);
   const [missed, setMissed] = useState(false);
   if (!start) return <Redirect href="/welcome" />;
@@ -63,7 +65,7 @@ export default function ChooseTimeZone() {
         label="Continue"
         onPress={() => {
           setTimeZone(timeZone ?? deviceTimeZone());
-          step(CAN_LOCK ? "/welcome/lock" : "/welcome/confirm");
+          step(CAN_LOCK && !local ? "/welcome/lock" : "/welcome/confirm");
         }}
       />
     </WelcomePage>

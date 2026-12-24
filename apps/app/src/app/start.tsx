@@ -1,16 +1,14 @@
 import { Redirect } from "expo-router";
 import { useEffect } from "react";
-import { HAS_LANDING, leaveForLanding } from "../data/landing";
-import { signInWithGoogle } from "../data/session";
+import { useAccountState } from "../data/account";
 import { Loading } from "../ui/screen";
 
-/** Where the landing page's buttons lead: straight on to Google, with nothing to press. */
+/** Where "Start reviewing" leads: straight into the first run, without signing in. */
 export default function Start() {
+  const { state, startHere } = useAccountState();
+  const started = state.status === "ready";
   useEffect(() => {
-    if (HAS_LANDING)
-      signInWithGoogle().catch(() => {
-        leaveForLanding("sign-in-failed");
-      });
-  }, []);
-  return HAS_LANDING ? <Loading /> : <Redirect href="/sign-in" />;
+    if (!started) startHere();
+  }, [started, startHere]);
+  return started ? <Redirect href="/" /> : <Loading />;
 }

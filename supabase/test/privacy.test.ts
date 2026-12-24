@@ -120,7 +120,7 @@ describe("someone signed out", () => {
       "public.save_locked_day('2020-01-01', gen_random_uuid(), '[]')",
       "public.change_locked_precepts(gen_random_uuid(), '[]')",
       "public.set_journal_lock(gen_random_uuid(), null, '[]', '[]')",
-      "public.time_zones()",
+      "public.add_device_journal(null, '[]', '[]')",
       "public.erase_my_data()",
       "public.delete_my_account()",
       "public.admin_unlock('x')",
@@ -156,7 +156,7 @@ describe("everything in the API", () => {
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
         and has_function_privilege('anon', oid, 'execute')`);
     expect(tables).toEqual([]);
-    expect(functions).toEqual([{ proname: "count_landing" }]);
+    expect(functions.map((f) => f["proname"]).sort()).toEqual(["count_landing", "time_zones"]);
   });
 
   it("runs only these functions with the owner's rights", async () => {
