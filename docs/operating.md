@@ -20,11 +20,11 @@ New requests in Meta are checked and reworded by Claude, in `apps/app/worker`. T
 
 ## Backups
 
-Every night, the Backup action stores a copy of the live database under its run in the repository's **Actions** tab, for 30 days. It is encrypted with the repository secret `BACKUP_PASSWORD`, which can't be read back from GitHub: without another record of it, no copy can be opened. GitHub emails when a backup fails.
+Every night, the Backup action stores a copy of the live database in a private Cloudflare R2 bucket, `precepts-backups`, for at most 30 days. The Cloudflare token needs **Workers R2 Storage: Edit** for this. The copy is encrypted with the repository secret `BACKUP_PASSWORD`, which can't be read back from GitHub: without another record of it, no copy can be opened. GitHub emails when a backup fails.
 
 A copy holds the data, not the tables, which the migrations make. To restore one, into a new Supabase project:
 
-1. Download the copy from its run and unzip it. Check out the commit in its name.
+1. In Cloudflare, open **R2**, then `precepts-backups`, and download the copy. Check out the commit in its name.
 2. Set `DATABASE_URL` to the new project's Session pooler address and `BACKUP_PASSWORD` to the password.
 3. `pnpm exec supabase db push --remote="$DATABASE_URL"`
 4. `scripts/restore.sh backup.sql.gpg`
