@@ -44,3 +44,7 @@ The first deployment after `ADMIN_INITIAL_PASSWORD` is added as a repository sec
 If it is forgotten, run `delete from private.admin_password` in the Supabase SQL editor, set the secret again and re-run the last deployment. To set one locally:
 
     ADMIN_INITIAL_PASSWORD=... psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f supabase/initial-admin-password.sql
+
+## Visitors
+
+The landing page counts its own visits, scrolling and presses, shown on the admin page. Cloudflare **Web Analytics** adds where visitors come from and which public pages they view. It is on for `precepts.me` with the automatic setup, which adds Cloudflare's script to pages as they are delivered. `apps/app/public/_headers` keeps it out of the app: a new public page has to be named there to be measured.
