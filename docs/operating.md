@@ -33,7 +33,7 @@ It refuses a database that already has accounts, and changes nothing if it fails
 
 ## Admin page
 
-`/admin` shows usage totals and errors. Admins open it from Meta, as Observability, and manage the requests there. Anyone else signed in can open it with the admin password.
+`/admin` shows usage totals, what happens on the landing page, and errors. Admins open it from Meta, as Observability, and manage the requests there. Anyone else signed in can open it with the admin password.
 
 One account, the superadmin, chooses the admins, under **View accounts**. It is the account that signs in with the address in the repository secret `SUPERADMIN_EMAIL`; each deployment applies it. To set it locally:
 

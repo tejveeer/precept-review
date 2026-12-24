@@ -1,3 +1,4 @@
+import { reach, startCounting } from "./count";
 import { currentScene, measure, moment, play, show, startDemo } from "./demo";
 import { startPicture } from "./picture";
 import { calm, clamp, find, findAll, part } from "./tools";
@@ -88,7 +89,7 @@ function drift(y: number) {
 
 /* One loop drives everything. */
 
-/** Where the photographs belong, in windows from the top of this one. */
+/** Where the photographs belong, in windows from the top of this one. Also counts how far that is. */
 function place(y: number) {
   const top = (element: HTMLElement) => (element.offsetTop - y) / innerHeight;
   const start = top(close) - 0.1;
@@ -96,6 +97,9 @@ function place(y: number) {
     (scene) => how.offsetTop + scene.offsetTop - y < innerHeight * 0.4,
   );
   const scene = calm ? still.length - 1 : currentScene();
+  if (top(close) < 0.6) reach(6);
+  else if (top(plain) < 0.6) reach(5);
+  else if (y > innerHeight * 0.6) reach(scene + 1);
   return {
     y,
     end: top(plain) + 0.3,
@@ -107,6 +111,7 @@ function place(y: number) {
 }
 
 startDemo();
+startCounting();
 const draw = startPicture(measure);
 let felt = scrollY;
 let before = 0;

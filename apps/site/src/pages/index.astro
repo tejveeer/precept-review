@@ -39,11 +39,16 @@ const QUESTIONS = [
       try {
         // The app sends signed-out people here, and says so. Tidy that away.
         const sent = location.search;
-        if (sent === "?signed-out" || sent === "?sign-in-failed") history.replaceState(null, "", "/");
+        if (sent === "?signed-out" || sent === "?sign-in-failed") {
+          history.replaceState(null, "", "/");
+          document.documentElement.classList.add("from-app");
+        }
         if (sent === "?sign-in-failed") document.documentElement.classList.add("failed");
         // Someone already signed in came for the app. Supabase keeps the session under this name.
-        else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key)))
+        else if (sent !== "?signed-out" && Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key))) {
+          document.documentElement.classList.add("from-app");
           location.replace("/record");
+        }
       } catch {}
       // Without scripts, or with reduced motion, the page stays still and shows everything finished.
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -54,8 +59,8 @@ const QUESTIONS = [
     <canvas id="photo" aria-hidden="true"></canvas>
     <header class="open">
       <nav class="top">
-        <Source />
-        <a href={START}>Sign in</a>
+        <Source count="source_top" />
+        <a href={START} data-count="sign_in">Sign in</a>
       </nav>
       <h1>Precepts</h1>
       <div class="foot">
@@ -63,7 +68,7 @@ const QUESTIONS = [
         <div class="act">
           <p class="small free">Free. Android and iOS coming soon.</p>
           <p class="small failure" role="alert">Google sign-in didn’t work. Try again.</p>
-          <a class="go" href={START}>Start reviewing</a>
+          <a class="go" href={START} data-count="start_top">Start reviewing</a>
         </div>
       </div>
       <a class="more" href="#how" aria-label="How it works">
@@ -288,8 +293,8 @@ const QUESTIONS = [
     <section class="close">
       <h2 data-rise>Start with today.</h2>
       <div class="act">
-        <a class="go" href={START}>Start reviewing</a>
-        <Source />
+        <a class="go" href={START} data-count="start_end">Start reviewing</a>
+        <Source count="source_end" />
       </div>
       <footer>
         {PAGES.map(({ name, href }) => <a href={href}>{name}</a>)}

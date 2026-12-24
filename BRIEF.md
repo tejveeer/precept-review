@@ -24,7 +24,7 @@ One pnpm monorepo:
     supabase/      Migrations, SQL functions, database tests
 
 - **Backend:** Supabase (Postgres, Auth). Clients use only the public key. The service-role key never reaches a client or the repo.
-- **Web hosting:** Cloudflare, static assets, for both site and app. The only server code is the check of requests made in Meta (`apps/app/worker`).
+- **Web hosting:** Cloudflare, static assets, for both site and app. The only server code is the check of requests made in Meta and the landing page's counts (`apps/app/worker`).
 - **Mobile:** Expo Build, Submit and Update.
 - **Environments:** try changes on your own computer with `pnpm local`, then one hosted project for everyone. There is no separate staging; the hosted project still has `staging` in its name.
 
@@ -215,8 +215,8 @@ Deferred until there is concrete demand. iPhone users have the web app, which mu
 - **Over-the-air updates:** JavaScript fixes only, limited to a matching runtime version.
 - **Backups:** if on Supabase's free plan, run a nightly database dump, **encrypted before upload**, to private storage, kept 30 days. Test a restore before launch.
 - **Monitoring:** error reports and uptime checks. Never log titles, boundaries or observations.
-- **Admin page:** `/admin` in the app. Admin accounts open it from Meta, as Observability, with only their normal sign-in. Any other account needs the admin password, which can be changed on the page. One superadmin, set when deploying and never named in the code, is the only one who can add or remove admins, on `/admin/accounts`. It shows totals (accounts, reviewing, errors, versions), graphs of how many people joined and how many were retained on each of the last 14 days, and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Someone is retained on a day when they saved a review on it and on the day before. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
-- **Analytics:** cookieless, public site only.
+- **Admin page:** `/admin` in the app. Admin accounts open it from Meta, as Observability, with only their normal sign-in. Any other account needs the admin password, which can be changed on the page. One superadmin, set when deploying and never named in the code, is the only one who can add or remove admins, on `/admin/accounts`. It shows totals (accounts, reviewing, errors, versions), graphs of the landing page's visits and presses, and of how many people joined and how many were retained on each of the last 14 days, and, on `/admin/accounts`, each account's email, when it joined, when it was last active and how many days it reviewed. Someone is retained on a day when they saved a review on it and on the day before. Never precepts, statuses or observations. Error reports hold a short code, the screen and the app version, with no user.
+- **Analytics:** cookieless, public site only. The landing page counts visits, how far down they go and which buttons they press, each once a visit, as hourly totals kept for a year. They never say who, and are shown on the admin page. Cloudflare Web Analytics adds where visitors come from; its script is only on the public site, never in the app.
 
 ## 8. Privacy
 

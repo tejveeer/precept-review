@@ -25,6 +25,27 @@ export interface Overview {
   errors: { code: string; place: string; build: string; count: number; last_at: string }[];
 }
 
+/** What is counted on the landing page, each once a visit. The database knows the same names. */
+export type LandingEvent =
+  | "visit"
+  | "choose"
+  | "record"
+  | "week"
+  | "month"
+  | "questions"
+  | "end"
+  /** Any of the three that lead to Google. */
+  | "start"
+  | "start_top"
+  | "start_end"
+  | "sign_in"
+  | "source_top"
+  | "source_end"
+  | "demo";
+
+/** The last 14 days, newest first. An event that didn't happen is left out. */
+export type Landing = { date: PlainDate; counts: Partial<Record<LandingEvent, number>> }[];
+
 export interface AdminAccount {
   id: string;
   admin: boolean;
@@ -42,7 +63,13 @@ export interface AdminAccount {
 export const ACCOUNT_LIMIT = 500;
 
 /** Null when the admin password has to be entered first. */
-export const loadOverview = () => load<Overview>("admin_overview");
+export async function loadOverview(): Promise<(Overview & { landing: Landing }) | null> {
+  const [overview, landing] = await Promise.all([
+    load<Overview>("admin_overview"),
+    load<Landing>("admin_landing"),
+  ]);
+  return overview && landing && { ...overview, landing };
+}
 
 /** The most recently active first. Null when the admin password has to be entered first. */
 export const loadAdminAccounts = () => load<AdminAccount[]>("admin_accounts");

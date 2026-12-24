@@ -128,6 +128,7 @@ describe("someone signed out", () => {
       "public.admin_change_password('x', 'x')",
       "public.admin_accounts()",
       "public.admin_overview()",
+      "public.admin_landing()",
       "public.report_error('x', '/', 'x')",
       "private.begin_save()",
     ])
@@ -144,7 +145,7 @@ describe("everything in the API", () => {
     expect(open).toEqual([]);
   });
 
-  it("gives signed-out visitors no table or function", async () => {
+  it("gives signed-out visitors no table, and only the function that needs the server's key", async () => {
     const tables = await owner(`
       select relname from pg_class
       where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm')
@@ -153,7 +154,8 @@ describe("everything in the API", () => {
       select proname from pg_proc
       where pronamespace in ('public'::regnamespace, 'private'::regnamespace)
         and has_function_privilege('anon', oid, 'execute')`);
-    expect([...tables, ...functions]).toEqual([]);
+    expect(tables).toEqual([]);
+    expect(functions).toEqual([{ proname: "count_landing" }]);
   });
 
   it("runs only these functions with the owner's rights", async () => {
@@ -166,6 +168,7 @@ describe("everything in the API", () => {
       "add_request",
       "admin_accounts",
       "admin_change_password",
+      "admin_landing",
       "admin_lock",
       "admin_move_request",
       "admin_overview",
@@ -176,6 +179,7 @@ describe("everything in the API", () => {
       "admin_set_admin",
       "admin_unlock",
       "close_notices",
+      "count_landing",
       "delete_my_account",
       "erase_my_data",
       "finish_check",

@@ -213,6 +213,49 @@ describe("the overview", () => {
   });
 });
 
+describe("the landing page counts", () => {
+  const KEY = "invented server key";
+  type Day = { date: string; counts: Record<string, number> };
+  const landing = () => call<Day[]>(user, session, "admin_landing()");
+  const count = (events: string[], who: string | null = null, key = KEY) =>
+    as(who, (q) => q("select public.count_landing($1, $2)", [key, events]));
+
+  beforeEach(async () => {
+    await owner("delete from private.landing_counts");
+    await owner("select private.set_review_key($1)", [KEY]);
+  });
+
+  it("adds up visits, each event once a visit", async () => {
+    await unlock(user, session);
+    await Promise.all([count(["visit", "start", "start"]), count(["visit"])]);
+    await owner(`insert into private.landing_counts (hour, event, count) values
+      (date_trunc('hour', now() - interval '1 day'), 'visit', 7),
+      (date_trunc('hour', now() - interval '20 days'), 'visit', 9)`);
+    const days = await landing();
+    expect(days).toHaveLength(14);
+    expect(days[0]).toEqual({ date: today(), counts: { visit: 2, start: 1 } });
+    expect(days[1]).toEqual({ date: addDays(today(), -1), counts: { visit: 7 } });
+  });
+
+  it("shows them only to admins", async () => {
+    expect((await errorFrom(landing())).message).toBe("admin_locked");
+  });
+
+  it("takes them only from the server, and only the names it knows", async () => {
+    expect((await errorFrom(count(["visit"], null, "a guess"))).message).toBe("wrong_key");
+    expect((await errorFrom(count(["visit"], user))).code).toBe(DENIED);
+    expect((await errorFrom(count(["visit", "someone@example.test"]))).code).toBe(BROKEN_CHECK);
+    expect(await owner("select 1 from private.landing_counts")).toEqual([]);
+  });
+
+  it("go after a year", async () => {
+    await owner(`insert into private.landing_counts (hour, event)
+      values (now() - interval '367 days', 'visit')`);
+    await count(["visit"]);
+    expect(await owner("select count from private.landing_counts")).toEqual([{ count: 1 }]);
+  });
+});
+
 describe("the account list", () => {
   interface AccountRow {
     email: string;
@@ -309,7 +352,13 @@ describe("error reports", () => {
 describe("the admin tables", () => {
   it("cannot be reached directly", async () => {
     await unlock(user, session);
-    for (const table of ["admin_password", "admin_attempts", "admin_sessions", "app_errors"])
+    for (const table of [
+      "admin_password",
+      "admin_attempts",
+      "admin_sessions",
+      "app_errors",
+      "landing_counts",
+    ])
       for (const who of [user, null])
         expect(
           (await errorFrom(as(who, (q) => q(`select * from private.${table}`), session))).code,
