@@ -84,10 +84,18 @@ button {
   flex-direction: column;
   justify-content: flex-end;
 }
-.open .in {
+.top {
   position: absolute;
   top: 18px;
   right: calc(var(--gutter) - 14px);
+  display: flex;
+}
+.top a,
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
   padding: 10px 14px;
   text-decoration: none;
   font-weight: 600;
@@ -752,6 +760,9 @@ button {
   line-height: 0.9;
   letter-spacing: -0.045em;
   margin-left: -0.04em;
+}
+.close .source {
+  padding-left: 0;
 }
 .close .act {
   margin: clamp(24px, 4vh, 44px) 0 clamp(64px, 13vh, 140px);

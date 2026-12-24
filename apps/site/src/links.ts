@@ -10,3 +10,6 @@ export const PAGES = [
 
 export const EMAIL = "tejveerrehsi@gmail.com";
 export const DISCORD = "efe240";
+
+/** The code, where anyone can read it and contribute. */
+export const SOURCE = "https://github.com/tejveeer/precept-review";

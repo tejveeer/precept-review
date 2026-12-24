@@ -3,6 +3,7 @@ import { FIVE_PRECEPTS, STATUSES } from "@precept-review/core";
 import tree from "../../../app/assets/pictures/tree.jpg?url";
 import meadow from "../../../app/assets/pictures/meadow.jpg?url";
 import Head from "../components/Head.astro";
+import Source from "../components/Source.astro";
 import { DAYS, OWN, STATUS_LOOK, SUNDAY, VISITOR, WEEK } from "../example";
 import { PAGES, START } from "../links";
 import "../styles/landing.css";
@@ -49,7 +50,10 @@ const QUESTIONS = [
   <body style={`--tree: url(${tree}); --meadow: url(${meadow})`}>
     <canvas id="photo" aria-hidden="true"></canvas>
     <header class="open">
-      <a class="in" href={START}>Sign in</a>
+      <nav class="top">
+        <Source />
+        <a href={START}>Sign in</a>
+      </nav>
       <h1>Precepts</h1>
       <div class="foot">
         <p class="say">Record, review.</p>
@@ -280,7 +284,10 @@ const QUESTIONS = [
 
     <section class="close">
       <h2 data-rise>Start with today.</h2>
-      <div class="act"><a class="go" href={START}>Start reviewing</a></div>
+      <div class="act">
+        <a class="go" href={START}>Start reviewing</a>
+        <Source />
+      </div>
       <footer>
         {PAGES.map(({ name, href }) => <a href={href}>{name}</a>)}
         <span class="by">By Tejveer Rehsi</span>
