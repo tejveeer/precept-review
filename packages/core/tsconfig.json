@@ -1,1 +1,6 @@
-{ "extends": "../../tsconfig.base.json", "include": ["src", "test", "vitest.config.ts"] }
+{
+  "extends": "../../tsconfig.base.json",
+  // DOM only for Web Crypto and text encoding, which Node and browsers both have.
+  "compilerOptions": { "lib": ["DOM", "ES2022"] },
+  "include": ["src", "test", "vitest.config.ts"]
+}
