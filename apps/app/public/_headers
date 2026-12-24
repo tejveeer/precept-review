@@ -2,9 +2,32 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Cloudflare Web Analytics adds its script to every page that may be changed on the way. The app runs no
+# outside scripts, so "no-transform" above keeps it out everywhere but these public pages.
+# Cloudflare applies these in the order of their paths, not of this file. Written as "/" alone, the
+# landing page would come before "/*" and lose to it.
+https://precepts.me/
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/privacy
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/terms
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/contact
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/delete-account
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
 
 /_astro/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 /_expo/static/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
