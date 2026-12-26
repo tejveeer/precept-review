@@ -71,12 +71,7 @@ export function MonthTrend({
               highlight={highlight}
               upright
               side={i === 0 ? "left" : i === months.length - 1 ? "right" : "middle"}
-              style={[
-                styles.month,
-                styles.column,
-                { borderColor: theme.outline },
-                one.month === open && { backgroundColor: theme.soft },
-              ]}
+              style={[styles.month, styles.column, { borderColor: theme.outline }]}
             />
           ))}
         </View>
@@ -418,7 +413,7 @@ const Line = ({
   </View>
 );
 
-/** The month that is open is one tinted column, with its name on a solid block, like a day in Weekly. */
+/** The name of the month that is open is coral, and its numbers are ink. */
 function Cell({
   header = false,
   open,
@@ -429,20 +424,12 @@ function Cell({
   children: string;
 }) {
   const theme = useTheme();
-  const block = header && open;
   return (
-    <View
-      role={header ? "columnheader" : "cell"}
-      style={[
-        styles.month,
-        styles.cell,
-        open && { backgroundColor: block ? theme.action : theme.soft },
-      ]}
-    >
+    <View role={header ? "columnheader" : "cell"} style={[styles.month, styles.cell]}>
       <Text
         variant="small"
-        color={block ? theme.onAction : open ? theme.ink : theme.muted}
-        style={[styles.centre, open && styles.bold]}
+        color={open ? (header ? theme.accent : theme.ink) : theme.muted}
+        style={styles.centre}
       >
         {children}
       </Text>
