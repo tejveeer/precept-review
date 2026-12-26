@@ -32,6 +32,8 @@ interface Requests {
   /** As `reload`, for when a page opens. */
   load: () => void;
   vote: (request: Request) => void;
+  /** For when a request's comments are on screen, so it is no longer marked in the list. */
+  markRead: (id: string) => void;
   /** Runs an admin's change, then loads everything again. */
   change: (work: () => Promise<unknown>) => void;
 }
@@ -61,6 +63,10 @@ export function RequestsProvider({ children }: { children: ReactNode }) {
     });
   }, [reload, setProblem]);
 
+  const markRead = useCallback((id: string) => {
+    setRequests((now) => now?.map((r) => (r.id === id ? { ...r, new_comments: 0 } : r)));
+  }, []);
+
   const value: Requests = {
     requests,
     busy,
@@ -71,6 +77,7 @@ export function RequestsProvider({ children }: { children: ReactNode }) {
     setLast,
     reload,
     load,
+    markRead,
     vote: ({ id, voted }) => {
       const show = (on: boolean) => {
         setRequests((now) =>
