@@ -10,7 +10,7 @@ The original page (`reference/index.html`, exported from Claude) is the behaviou
 
 **In v1:** everything the current page does (section 4), plus optional sign-in, first-run setup, data export, account deletion, the choice to lock a journal with a key only its writer has (section 8), a Meta tab for requests and progress, and a public SEO site.
 
-**Not in v1:** payments, donations, ads, social features beyond requests and their comments in Meta, AI features beyond checking those requests, Notion sync, streaks or scores, push reminders, offline editing.
+**Not in v1:** payments, donations, ads, social features beyond requests and their comments in Meta, AI features beyond checking those requests, Notion sync, streaks or scores (Monthly only counts what was recorded), push reminders, offline editing.
 
 **Tone:** precepts are trainings a person takes on, not rules the app enforces. Never moralize, congratulate or console. State facts only. The five precepts are a starting point, not the scope: people keep whatever precepts they choose, and the wording should always make that plain. They and the eight precepts are the only ones the app itself suggests. Keep wording neutral between traditions, and never explain what a precept requires; that is for the person and their teacher.
 
@@ -114,6 +114,11 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 - Previous and next month, and a This month button. Future months are unavailable.
 - The key counts days, and highlights them when pressed.
 - Selecting a day opens its week in Weekly. Days still to come, or with nothing on the list, can't be selected.
+- **By month**, under the calendar: a bar for each of the six months up to the open one, divided into its statuses, with how much was kept and how often it was breached written below. It shows all precepts together, or the one selected in By precept, which stays selected while moving between months. The open month's name is coral. It appears once two of those months have reviews.
+- **By precept**, under that: each precept's month, the most breached first, with the same bar and numbers.
+- Pointing at a colour in either kind of bar, or tapping it, shows its status, how many and what share, such as "Fragile 4 (17%)".
+- Kept is Stable or Fragile, as a percentage of the days assessed. Days not assessed are in none of the numbers. It says 100% only when nothing was breached.
+- The numbers stand without comment, praise or comparison with other people. There are no yearly ones for now.
 
 ### Precepts
 
@@ -135,7 +140,7 @@ Quiet words beside one living picture. This replaces the look of the reference p
 
 - White (or near-black in dark mode; it starts as the device's, and Settings switches between light and dark), ink and grey, all in Hanken Grotesk at 14, 16 and 20 px, with only the app's name larger. Rank comes from weight, grey and coral, not size. Arrows are drawn chevrons, easy to see even when there is nowhere further to go. Observations are written on a ruled line and fold to two lines until selected, and a line of ink draws along the foot of any text field in use. Words and blocks of colour share one left edge. No boxes, dividers or rounded corners.
 - One photograph per view, filling the right side of wide screens and the top of narrow ones, with a hard edge: daisies for Record, roses for Review, a meadow for Settings, a blossoming branch for Meta and the first run, a tree for Precepts and everything else. It is drawn as grain, moves in a slow wind with a gentle swell always passing through it, and follows scrolling late. It bends and springs back when a pointer brushes it or a finger presses it, and stirs, the same way each time, when a status is chosen. Between views, the new photograph surfaces through the grain of the old one, in place.
-- One colour: white (or near-black), ink, grey and the coral of the logo. Coral answers what to do next, so a page has one coral action at a time: in Record, the statuses of the next precept to assess, then Save review once all are; in Precepts, Add, then Save changes; in Meta, Make a request, then Comment. Settings has none. It also marks what is new or from the developer in Meta. In Review, the statuses themselves lead the eye.
+- One colour: white (or near-black), ink, grey and the coral of the logo. Coral answers what to do next, so a page has one coral action at a time: in Record, the statuses of the next precept to assess, then Save review once all are; in Precepts, Add, then Save changes; in Meta, Make a request, then Comment. Settings has none. It also marks what is new or from the developer in Meta, and names the open month among the months in Monthly. In Review, the statuses themselves lead the eye.
 - The tabs, links and everything else are ink. Links that change, remove or go back are grey, and so are dates and details. What is only a hint, such as "No boundary set", is fainter still.
 - The statuses are told apart by kind, not by tone: Stable is grey, Fragile is ink (white in dark mode) and Breached is coral, the same in every view. Their names are plain until one is chosen.
 - The picture never reflects how a review went.
@@ -172,7 +177,7 @@ Quick and calm; people use this daily, so nothing should make them wait.
   3. Time zone, found from their location if they allow it. The place is looked up on the device, never sent or kept. Otherwise it starts as the device's, and they can choose another.
   4. Only when signed in: whether to encrypt the journal with a key of their own (section 8). Continuing without is one click away.
   5. Everything once more, with links to the terms and privacy policy, then the app opens.
-- **Tour:** starts by itself after the first run, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. People who aren't signed in are also shown where to sign in. In Review it shows made-up weeks and a month of those precepts, marked as examples and never saved: the week as a whole, then a square, a whole day and a precept with what was written, then the month. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
+- **Tour:** starts by itself after the first run, and again from Settings. It leads through every tab with the person's own precepts, pointing at one thing at a time, and explains the three statuses. Skip ends it. People who aren't signed in are also shown where to sign in. In Review it shows made-up weeks and a month of those precepts, marked as examples and never saved: the week as a whole, then a square, a whole day and a precept with what was written, then the month and how it compares with earlier ones. An unfinished tour starts over when the app opens again on that device. A change to something the tour shows changes the tour in the same pull request.
 - **Meta:** a tab about the app itself, apart from the others at the right. It lists what is in progress, what people ask for and what was completed, in that order. Each folds away, and all start open.
   - The list shows only a headline of a few words for each request, such as "MCP design". Selecting it opens the request's own page within Meta, with the description and comments.
   - Anyone signed in can ask for a bug fix, a feature or something else, in up to 300 characters and ten times a day. They cannot take it back. Anyone can upvote, and undo it, until it is completed.

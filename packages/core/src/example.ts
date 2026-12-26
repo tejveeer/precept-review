@@ -1,6 +1,7 @@
 import { addDays, monthDates, weekDates, type PlainDate } from "./dates";
 import type { Assessment, PreceptVersion, Status } from "./model";
 import { buildMonth, type Month } from "./month";
+import { monthsUntil } from "./practice";
 import { currentVersions } from "./precepts";
 import { buildWeek, type Week } from "./week";
 
@@ -67,20 +68,33 @@ export function exampleWeek(
   };
 }
 
-/** A made-up month to go with it, under the same rule. */
-export function exampleMonth(versions: readonly PreceptVersion[], date: PlainDate): Month {
+/** Made-up reviews of the months shown together, up to the one with `date`, under the same rule. */
+export function exampleHistory(versions: readonly PreceptVersion[], date: PlainDate): Assessment[] {
   const list = ownPrecepts(versions);
-  const dates = monthDates(date);
-  const assessments = dates.flatMap((day, i): Assessment[] => {
-    const status = LETTERS[DAYS[i] ?? ""];
-    if (!status) return [];
-    // One precept decides the day, and the others were Stable.
-    return list.map((version, row) => ({
-      versionId: version.id,
-      date: day,
-      status: row === i % list.length ? status : "stable",
-      observation: null,
-    }));
-  });
-  return buildMonth(list, assessments, date, dates.at(-1) ?? date);
+  return monthsUntil(date)
+    .reverse()
+    .flatMap((month, ago) =>
+      monthDates(month).flatMap((day, i): Assessment[] => {
+        const status = LETTERS[DAYS[i] ?? ""];
+        if (!status) return [];
+        return list.map((version, row) => {
+          // In the latest month one precept decides the day. Before it, the further back, the more was
+          // breached.
+          const chance = (i * 7 + row * 3) % 20;
+          const earlier = chance < ago ? "breached" : chance < ago * 2 ? "fragile" : "stable";
+          return {
+            versionId: version.id,
+            date: day,
+            status: ago === 0 && row === i % list.length ? status : earlier,
+            observation: null,
+          };
+        });
+      }),
+    );
+}
+
+/** The calendar of the latest of those months. */
+export function exampleMonth(versions: readonly PreceptVersion[], date: PlainDate): Month {
+  const last = monthDates(date).at(-1) ?? date;
+  return buildMonth(ownPrecepts(versions), exampleHistory(versions, date), date, last);
 }

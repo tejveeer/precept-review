@@ -14,7 +14,7 @@ export interface TourStep {
   /** Only for people who aren't signed in. */
   onDevice?: true;
   /** Shows made-up reviews of the person's own precepts, since a new Review is empty. */
-  example?: "week" | "square" | "day" | "precept" | "month";
+  example?: "week" | "square" | "day" | "precept" | "month" | "months";
 }
 
 export const TOUR = [
@@ -63,6 +63,14 @@ export const TOUR = [
     title: "Or see your whole month.",
     about: "An example again: one status for each day. Pick a status to see where it falls.",
     example: "month",
+  },
+  {
+    tab: "/review",
+    target: "months",
+    title: "See how your practice changes.",
+    about:
+      "Under your month, compare it with earlier ones. Select a precept to follow only that one.",
+    example: "months",
   },
   {
     tab: "/precepts",

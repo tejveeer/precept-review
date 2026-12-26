@@ -64,3 +64,10 @@ export function dayColumn(date: PlainDate): { weekday: string; day: string } {
     day: String(at.getUTCDate()),
   };
 }
+
+/** "Dec", for a column of a table. */
+export const monthColumn = (date: PlainDate): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: "short" })
+    .format(new Date(`${date}T12:00:00Z`))
+    .replace(".", "")
+    .slice(0, 3);

@@ -2,11 +2,15 @@ import {
   addDays,
   buildMonth,
   buildWeek,
+  exampleHistory,
   exampleMonth,
   exampleWeek,
   isFutureDay,
   monthDates,
   monthStart,
+  monthsUntil,
+  monthTallies,
+  preceptTallies,
   todayIn,
   weekStart,
   type Assessment,
@@ -25,6 +29,7 @@ import { Choice, choiceRow } from "../../ui/choice";
 import { Button, IconButton, Problem, Stack, Text } from "../../ui/controls";
 import { monthName, weekRange } from "../../ui/dates";
 import { MONTH_WIDTH, MonthGrid } from "../../ui/month-grid";
+import { MonthPrecepts, MonthTrend } from "../../ui/month-practice";
 import { SQUARE_GIVE } from "../../ui/press";
 import { isQuiet, StatusKey, type Selected } from "../../ui/review-squares";
 import { Loading, PageTitle, Screen } from "../../ui/screen";
@@ -65,9 +70,9 @@ const VIEWS: Record<
     label: "Monthly",
     unit: "month",
     start: monthStart,
-    // Whole weeks, so that selecting any day has its week ready.
+    // Whole weeks, so that selecting any day has its week ready, and the months it is compared with.
     dates: (first) => ({
-      from: weekStart(first),
+      from: monthsUntil(first)[0] ?? first,
       to: addDays(weekStart(monthDates(first).at(-1) ?? first), 6),
     }),
     title: monthName,
@@ -93,7 +98,7 @@ export default function ReviewTab() {
   const defaultView = useDefaultView();
   // The tour shows both views in turn, whichever someone prefers.
   const view = touring
-    ? touring === "month"
+    ? touring === "month" || touring === "months"
       ? "monthly"
       : "weekly"
     : (review.view ?? defaultView);
@@ -108,11 +113,14 @@ export default function ReviewTab() {
   const [highlight, setHighlight] = useState<Status | null>(null);
   /** Undefined until something is selected or deselected, which leaves it to the tour. */
   const [picked, setSelected] = useState<Selected | null>();
+  /** The precept followed from month to month. It stays while moving between months. */
+  const [followed, setFollowed] = useState<string | null>(null);
   const [toured, setToured] = useState(touring);
   if (touring !== toured) {
     setToured(touring);
     setSelected(undefined);
     setHighlight(null);
+    setFollowed(null);
   }
 
   useEffect(() => {
@@ -296,6 +304,11 @@ export default function ReviewTab() {
       ? exampleMonth(versions, start)
       : buildMonth(versions, assessments, start, today);
     const days = month.weeks.flat();
+    const history = touring ? exampleHistory(versions, start) : assessments;
+    const precepts = preceptTallies(versions, history, start, today);
+    // With only one month reviewed there is nothing to compare.
+    const comparable =
+      monthTallies(history, start, null).filter(({ assessed }) => assessed > 0).length > 1;
     const key = (
       <StatusKey
         counts={month.counts}
@@ -329,23 +342,48 @@ export default function ReviewTab() {
     );
     // With room to spare, the key stands beside the calendar, so together they reach both edges.
     return (
-      <TourTarget name="month" style={compact ? styles.sheet : styles.spread}>
-        {compact ? (
-          <>
-            {key}
-            {grid}
-            {hint}
-          </>
-        ) : (
-          <>
-            <View style={styles.month}>{grid}</View>
-            <View style={styles.side}>
+      <Stack gap={32}>
+        <TourTarget name="month" style={compact ? styles.sheet : styles.spread}>
+          {compact ? (
+            <>
               {key}
+              {grid}
               {hint}
-            </View>
-          </>
-        )}
-      </TourTarget>
+            </>
+          ) : (
+            <>
+              <View style={styles.month}>{grid}</View>
+              <View style={styles.side}>
+                {key}
+                {hint}
+              </View>
+            </>
+          )}
+        </TourTarget>
+        {comparable ? (
+          <TourTarget name="months">
+            <MonthTrend
+              months={monthTallies(history, start, followed)}
+              open={start}
+              name={versions.find(({ id }) => id === followed)?.title ?? null}
+              highlight={highlight}
+              onClear={() => {
+                setFollowed(null);
+              }}
+            />
+          </TourTarget>
+        ) : null}
+        {precepts.some(({ assessed }) => assessed > 0) ? (
+          <MonthPrecepts
+            rows={precepts}
+            label={`Precepts in ${title(start, today)}`}
+            compact={compact}
+            highlight={highlight}
+            followed={comparable ? followed : null}
+            onFollow={comparable ? setFollowed : null}
+          />
+        ) : null}
+      </Stack>
     );
   }
 }
