@@ -114,7 +114,7 @@ Two views, Weekly and Monthly, with a switch between them. Review opens on the d
 - Previous and next month, and a This month button. Future months are unavailable.
 - The key counts days, and highlights them when pressed.
 - Selecting a day opens its week in Weekly. Days still to come, or with nothing on the list, can't be selected.
-- **By month**, under the calendar: a bar for each of the six months up to the open one, divided into its statuses, with how much was kept and how often it was breached written below. It shows all precepts together, or the one selected in By precept, which stays selected while moving between months. It appears once two of those months have reviews.
+- **By month**, under the calendar: a bar for each of the six months up to the open one, divided into its statuses, with how much was kept and how often it was breached written below. It shows all precepts together, or the one selected in By precept, which stays selected while moving between months. The open month stands out as a whole column, with its name on a solid block. It appears once two of those months have reviews.
 - **By precept**, under that: each precept's month, the most breached first, with the same bar and numbers.
 - Pointing at a colour in either kind of bar, or tapping it, shows its status, how many and what share, such as "Fragile 4 (17%)".
 - Kept is Stable or Fragile, as a percentage of the days assessed. Days not assessed are in none of the numbers. It says 100% only when nothing was breached.
