@@ -31,6 +31,8 @@ export interface Request {
   /** Whether this person upvoted it. */
   voted: boolean;
   comments: number;
+  /** How many of those others wrote since this person last opened its page. */
+  new_comments: number;
   /** The ids of its images. */
   images: string[];
   /** Made public or completed since this person last opened Meta. */
@@ -103,7 +105,7 @@ export async function addRequest(
 export const voteRequest = (request: string, wanted: boolean) =>
   call<null>("vote_request", { request, wanted });
 
-/** Oldest first. */
+/** Oldest first. They are no longer new after this. */
 export const loadComments = (request: string) => call<Comment[]>("request_comments", { request });
 
 export const addComment = (request: string, body: string, images: string[]) =>
@@ -114,7 +116,10 @@ interface News {
   admin: boolean;
   /** Whether this account chooses the admins. */
   superadmin: boolean;
-  /** New or completed since Meta was last opened, apart from completed ones in `notices`. */
+  /**
+   * Requests that are new or completed since Meta was last opened, apart from completed ones in
+   * `notices`, and new comments.
+   */
   count: number;
   /** What happened to requests that this person made or upvoted, until they close the notice. */
   notices: RequestNotice[];

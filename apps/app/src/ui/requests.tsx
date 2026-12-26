@@ -40,7 +40,7 @@ export function RequestList({
             <Fold
               title={title}
               count={inside.length}
-              fresh={inside.filter((r) => r.new).length}
+              fresh={inside.filter((r) => r.new || r.new_comments).length}
               open={open[status]}
               onPress={() => {
                 onFold(status, !open[status]);
@@ -100,7 +100,10 @@ function Fold({
   );
 }
 
-/** A request's headline, which opens its page, a quiet line about it, and its upvotes. */
+/**
+ * A request's headline, which opens its page, a quiet line about it, and its upvotes. Stands out while
+ * it has comments that this person hasn't read.
+ */
 export function RequestRow({
   request,
   about,
@@ -122,6 +125,7 @@ export function RequestRow({
   const row = useRef<ComponentRef<typeof View>>(null);
   const scrollTo = useReveal();
   const press = usePress(0.98);
+  const unread = request.new_comments > 0;
   useEffect(() => {
     if (reveal && row.current) scrollTo(row.current);
   }, [reveal, scrollTo]);
@@ -133,7 +137,11 @@ export function RequestRow({
       aria-current={marked || undefined}
       style={[
         styles.row,
-        marked && [styles.marked, { backgroundColor: theme.soft, borderColor: theme.ink }],
+        // Coral says that there is something new to read.
+        (marked || unread) && [
+          styles.marked,
+          { backgroundColor: theme.soft, borderColor: unread ? theme.accentBlock : theme.ink },
+        ],
       ]}
     >
       <Pressable role="link" onPress={onOpen} style={styles.words} {...press.handlers}>
@@ -171,6 +179,14 @@ export function RequestAbout({ request: r, full }: { request: Request; full?: bo
     <>
       {kind}
       {r.comments ? ` · ${talk}` : ""}
+      {r.new_comments ? (
+        <>
+          {", "}
+          <Text variant="small" color={theme.accent}>
+            {r.new_comments} new
+          </Text>
+        </>
+      ) : null}
       {r.new ? (
         <Text variant="small" color={theme.accent}>
           {" · New"}

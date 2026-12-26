@@ -9,6 +9,7 @@ interface Item {
   body: string;
   status: string;
   comments: number;
+  new_comments: number;
   mine: boolean;
   maker: string | null;
   votes: number;
@@ -353,6 +354,39 @@ describe("comments", () => {
     const own = await add(boss);
     await comment(boss, own, "A note");
     expect((await news(boss)).notices).toEqual([]);
+  });
+
+  it("add to everyone else's number, and mark the request until its page is opened", async () => {
+    const id = await add(ana);
+    const quiet = await add(ana, "Another");
+    for (const user of [ana, ben, admin]) await open(user);
+    await comment(ben, id, "Me too");
+    await comment(ben, id, "On my phone");
+    expect((await news(ana)).count).toBe(2);
+    expect((await news(admin)).count).toBe(2);
+    // Not one's own.
+    expect((await news(ben)).count).toBe(0);
+    const unread = async (user: string, request = id) =>
+      (await open(user)).find((r) => r.id === request)?.new_comments;
+    expect(await unread(ben)).toBe(0);
+
+    // Opening Meta clears the number, and the request stays marked.
+    expect(await unread(ana)).toBe(2);
+    expect((await news(ana)).count).toBe(0);
+    expect(await unread(ana)).toBe(2);
+    expect(await unread(ana, quiet)).toBe(0);
+    await comments(ana, id);
+    expect(await unread(ana)).toBe(0);
+    // Each person's own.
+    expect(await unread(admin)).toBe(2);
+
+    await comment(ben, id, "Still");
+    expect(await news(ana)).toMatchObject({ count: 1 });
+    // Going straight to its page is enough.
+    await comments(ana, id);
+    expect((await news(ana)).count).toBe(0);
+    // Nor what was there before someone joined.
+    expect(await unread(await createUser())).toBe(0);
   });
 
   it("are only on public requests, within limits, and removed only by admins", async () => {

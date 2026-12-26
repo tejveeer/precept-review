@@ -104,7 +104,7 @@ const BY: Record<Comment["by"], string> = {
 function Comments({ request: { id }, admin }: { request: Request; admin: boolean }) {
   const theme = useTheme();
   const { timeZone } = useAccount();
-  const { reload } = useRequests();
+  const { reload, markRead } = useRequests();
   const { busy, problem, setProblem, run } = useTask(explain);
   const [comments, setComments] = useState<Comment[]>();
   const [body, setBody] = useState("");
@@ -114,11 +114,14 @@ function Comments({ request: { id }, admin }: { request: Request; admin: boolean
 
   useEffect(() => {
     loadComments(id)
-      .then(setComments)
+      .then((loaded) => {
+        setComments(loaded);
+        markRead(id);
+      })
       .catch((error: unknown) => {
         setProblem(explain(error));
       });
-  }, [id, setProblem]);
+  }, [id, setProblem, markRead]);
   const refresh = async () => {
     setComments(await loadComments(id));
     // The list shows how many there are.
