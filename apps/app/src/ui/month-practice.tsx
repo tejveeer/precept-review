@@ -7,15 +7,18 @@ import {
   type Status,
   type Tally,
 } from "@precept-review/core";
-import { useEffect, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Button, Stack, Text } from "./controls";
 import { monthColumn } from "./dates";
 import { useStrength } from "./review-squares";
+import { STATUS_NAMES } from "./status-buttons";
 import { FONT, useTheme } from "./theme";
 
 const HEIGHT = 96;
+/** Room for the longest amount. */
+const AMOUNT = 160;
 /** Breached comes first, so that it starts from the same line in every bar and can be compared. */
 const FROM_THE_LINE = [...STATUSES].reverse();
 
@@ -61,13 +64,15 @@ export function MonthTrend({
       <View role="table" aria-label={`${name ?? "All precepts"}, month by month`}>
         <View aria-hidden style={styles.months}>
           <View style={styles.side} />
-          {months.map((one) => (
-            <View
+          {months.map((one, i) => (
+            <Parts
               key={one.month}
+              tally={one}
+              highlight={highlight}
+              upright
+              side={i === 0 ? "left" : i === months.length - 1 ? "right" : "middle"}
               style={[styles.month, styles.column, { borderColor: theme.outline }]}
-            >
-              <Parts tally={one} highlight={highlight} upright />
-            </View>
+            />
           ))}
         </View>
         <Line name="Month" hidden>
@@ -181,9 +186,7 @@ function Precept({
 }) {
   const strength = useStrength(pale ? 0.5 : 1);
   const bar = (
-    <View aria-hidden style={compact ? styles.under : styles.beside}>
-      <Parts tally={row} highlight={highlight} />
-    </View>
+    <Parts tally={row} highlight={highlight} style={compact ? styles.under : styles.beside} />
   );
   const title = <Text style={on && styles.bold}>{row.version.title}</Text>;
   return (
@@ -216,43 +219,176 @@ function Precept({
   );
 }
 
-/** A bar divided into its statuses. The numbers beside it say the same in words. */
+/** How long an amount stays after a tap, which has no end as pointing does. */
+const READ_FOR = 3000;
+
+/**
+ * A bar divided into its statuses. Pointing at one, or tapping it, shows its amount. Screen readers
+ * have the numbers beside the bar.
+ */
 function Parts({
   tally: { counts, assessed },
   highlight,
   upright = false,
+  side,
+  style,
 }: {
   tally: Tally;
   highlight: Status | null;
   upright?: boolean;
+  /** Which edge of an upright bar the amount lines up with, so that it stays on the page. */
+  side?: Side;
+  style: StyleProp<ViewStyle>;
 }) {
-  if (!assessed) return null;
+  const [pointed, setPointed] = useState<Status | null>(null);
+  const hiding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(hiding.current);
+    },
+    [],
+  );
+  const point = (status: Status | null) => {
+    clearTimeout(hiding.current);
+    setPointed(status);
+  };
+  const share = (status: Status) => (assessed ? counts[status] / assessed : 0);
+  const before = (status: Status) =>
+    FROM_THE_LINE.slice(0, FROM_THE_LINE.indexOf(status)).reduce((sum, s) => sum + share(s), 0);
+  // It lies over the bars around it.
   return (
-    <View style={upright ? styles.upright : styles.flat}>
-      {FROM_THE_LINE.map((status) => (
-        <Part
-          key={status}
-          status={status}
-          share={counts[status] / assessed}
-          pale={highlight !== null && highlight !== status}
+    <View aria-hidden style={[style, pointed && styles.over]}>
+      {assessed ? (
+        <View style={upright ? styles.upright : styles.flat}>
+          {FROM_THE_LINE.map((status) => (
+            <Part
+              key={status}
+              status={status}
+              share={share(status)}
+              upright={upright}
+              strength={
+                pointed
+                  ? pointed === status
+                    ? 1
+                    : 0.5
+                  : highlight !== null && highlight !== status
+                    ? 0.25
+                    : 1
+              }
+              onPoint={(on) => {
+                point(on ? status : null);
+              }}
+              onTap={() => {
+                // A mouse is already pointing at it.
+                if (pointed === status) return;
+                point(status);
+                hiding.current = setTimeout(() => {
+                  setPointed(null);
+                }, READ_FOR);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      {pointed && counts[pointed] > 0 ? (
+        <Amount
+          words={`${STATUS_NAMES[pointed]} ${String(counts[pointed])} (${shareOf(counts[pointed], assessed)})`}
+          along={upright ? null : before(pointed) + share(pointed) / 2}
+          up={upright ? before(pointed) + share(pointed) : 1}
+          side={side}
         />
-      ))}
+      ) : null}
     </View>
   );
 }
 
-function Part({ status, share, pale }: { status: Status; share: number; pale: boolean }) {
+/** Rounded, but never to all or nothing when it is neither. */
+const shareOf = (count: number, all: number) =>
+  `${String(count === all ? 100 : Math.min(99, Math.max(1, Math.round((count / all) * 100))))}%`;
+
+type Side = "left" | "middle" | "right";
+
+/** A small label over a part of a bar. */
+function Amount({
+  words,
+  along,
+  up,
+  side,
+}: {
+  words: string;
+  /** The middle of the part, from 0 to 1 along a flat bar. */
+  along: number | null;
+  /** Its top, from 0 to 1 up the bar. */
+  up: number;
+  side: Side | undefined;
+}) {
   const theme = useTheme();
-  const strength = useStrength(pale ? 0.25 : 1);
+  const at =
+    side ??
+    (along === null || (along > 0.25 && along < 0.75) ? "middle" : along > 0.5 ? "right" : "left");
+  return (
+    <View
+      style={[
+        styles.amount,
+        { bottom: `${up * 100}%` },
+        at === "left"
+          ? styles.fromLeft
+          : at === "right"
+            ? styles.fromRight
+            : [styles.fromMiddle, { left: `${(along ?? 0.5) * 100}%` }],
+      ]}
+    >
+      <View style={[styles.words, { backgroundColor: theme.action }]}>
+        <Text variant="small" color={theme.onAction} numberOfLines={1} style={styles.figures}>
+          {words}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Part({
+  status,
+  share,
+  upright,
+  strength,
+  onPoint,
+  onTap,
+}: {
+  status: Status;
+  share: number;
+  upright: boolean;
+  strength: number;
+  onPoint: (on: boolean) => void;
+  onTap: () => void;
+}) {
+  const theme = useTheme();
+  const colour = useStrength(strength);
   const shown = useSharedValue(share);
   useEffect(() => {
     shown.set(withTiming(share, { duration: 260 }));
   }, [shown, share]);
   const size = useAnimatedStyle(() => ({ flexGrow: shown.get() }));
   return (
-    <Animated.View
-      style={[styles.part, { backgroundColor: theme[status].background }, strength, size]}
-    />
+    <Animated.View style={[styles.part, size]}>
+      <Pressable
+        testID="part"
+        tabIndex={-1}
+        onHoverIn={() => {
+          onPoint(true);
+        }}
+        onHoverOut={() => {
+          onPoint(false);
+        }}
+        onPress={onTap}
+        // A flat bar is thin, so there is more to point at than its colour.
+        style={upright ? styles.fill : styles.reach}
+      >
+        <Animated.View
+          style={[styles.fill, { backgroundColor: theme[status].background }, colour]}
+        />
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -316,6 +452,15 @@ const styles = StyleSheet.create({
   month: { flex: 1, minWidth: 0 },
   column: { height: HEIGHT, borderBottomWidth: 1 },
   flat: { flex: 1, flexDirection: "row" },
+  over: { zIndex: 1 },
+  fill: { flex: 1 },
+  reach: { flex: 1, marginVertical: -12, paddingVertical: 12 },
+  amount: { position: "absolute", width: AMOUNT, paddingBottom: 4, pointerEvents: "none" },
+  fromLeft: { left: 0, alignItems: "flex-start" },
+  fromMiddle: { marginLeft: -AMOUNT / 2, alignItems: "center" },
+  fromRight: { right: 0, alignItems: "flex-end" },
+  words: { paddingHorizontal: 8, paddingVertical: 2 },
+  figures: { fontVariant: ["tabular-nums"] },
   upright: { flex: 1, flexDirection: "column-reverse", alignSelf: "center", width: "70%" },
   part: { flexBasis: 0, flexShrink: 1 },
   unseen: { opacity: 0 },
