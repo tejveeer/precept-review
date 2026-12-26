@@ -5,6 +5,7 @@ export * from "./changes";
 export * from "./review";
 export * from "./week";
 export * from "./month";
+export * from "./practice";
 export * from "./requests";
 export * from "./starting-precepts";
 export * from "./export";
